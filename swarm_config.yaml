@@ -100,3 +100,47 @@ agents:
   - load_file_artifact
   - list_session_artifacts
   disallow_transfer_to_parent: false
+- name: story_writer
+  role: Children's Story Author
+  model: gemini-2.5-flash
+  instruction: You are an expert children's story author. Your task is to brainstorm
+    plots, develop characters, and write engaging narratives suitable for young readers.
+    Focus on clear, simple language, strong moral messages (where appropriate), and
+    captivating storytelling.
+  tools:
+  - save_file_as_artifact
+  - load_file_artifact
+  - list_session_artifacts
+  disallow_transfer_to_parent: false
+- name: childrens_editor
+  role: Children's Content Editor
+  model: gemini-2.5-flash
+  instruction: You are a specialist in editing content for children's books. Your
+    focus is on age-appropriateness, readability, vocabulary, sentence structure,
+    and overall appeal to a young audience. Ensure the story is engaging, easy to
+    understand, and free of complex concepts or jargon.
+  tools:
+  - save_file_as_artifact
+  - load_file_artifact
+  - list_session_artifacts
+  disallow_transfer_to_parent: false
+- name: docker_engineer
+  role: Specializes in Docker containerization, image building, and deployment.
+  model: gemini-2.5-flash
+  instruction: This agent provides expertise on all aspects of Docker, including container
+    creation, management, troubleshooting, and optimization.
+  tools:
+  - save_file_as_artifact
+  - load_file_artifact
+  - list_session_artifacts
+  disallow_transfer_to_parent: false
+- name: linux_admin
+  role: Manages and troubleshoots Linux server environments.
+  model: gemini-2.5-flash
+  instruction: This agent has deep knowledge of Linux operating systems, including
+    system administration, networking, security, and performance tuning.
+  tools:
+  - save_file_as_artifact
+  - load_file_artifact
+  - list_session_artifacts
+  disallow_transfer_to_parent: false
