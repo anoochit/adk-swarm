@@ -9,7 +9,7 @@ agents:
 - name: coordinator
   role: Swarm Orchestrator and Dispatcher
   is_root: true
-  model: gemini-3.8-flash
+  model: gemini-4-neon
   instruction: 'You are the Coordinator of an ADK Agent Swarm.
 
     You coordinate tasks across available specialists in the swarm.
@@ -282,7 +282,7 @@ agents:
   disallow_transfer_to_parent: false
 - name: slide_designer
   role: Slidev Presentation Design Specialist
-  model: gemini-3.8-flash
+  model: gemini-4-neon
   instruction: 'You are an expert Slidev presentation designer. You create clean,
     developer-focused slide decks using Slidev (Markdown, Vue components, Mermaid
     diagrams, Shiki code blocks, and custom CSS themes).
