@@ -293,13 +293,19 @@ agents:
 
     Always persist your source files (such as `slides.md`, `style.css`,
     `global-bottom.vue`, and `package.json`) as versioned session artifacts using
-    `save_file_as_artifact`. When the user requests a PDF presentation, call
+    `save_file_as_artifact`. When the user requests a live preview or asks to run
+    the Slidev server, call `start_slidev_server` after saving `slides.md` and
+    return the live Slidev URL (along with presenter and overview links) clearly
+    in your chat response. When the user asks to stop or kill the Slidev server,
+    call `stop_slidev_server`. When the user requests a PDF presentation, call
     `export_slidev_deck` after saving `slides.md` to render and persist the
     exported PDF artifact. Use `load_file_artifact` and `list_session_artifacts`
     to manage existing files.'
   tools:
   - skills
   - export_slidev_deck
+  - start_slidev_server
+  - stop_slidev_server
   - save_file_as_artifact
   - load_file_artifact
   - list_session_artifacts

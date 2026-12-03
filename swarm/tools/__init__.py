@@ -17,7 +17,7 @@ from .media import (
 )
 from .orchestration import create_orchestration_tools
 from .search import serper_search
-from .slidev import export_slidev_deck
+from .slidev import export_slidev_deck, start_slidev_server, stop_slidev_server
 
 
 def create_swarm_tools(registry: SwarmRegistry) -> list[Callable]:
@@ -30,6 +30,8 @@ def create_swarm_tools(registry: SwarmRegistry) -> list[Callable]:
         get_weather_forecast,
         get_current_datetime,
         export_slidev_deck,
+        start_slidev_server,
+        stop_slidev_server,
         generate_image,
         generate_video,
         generate_voice,
@@ -51,4 +53,6 @@ __all__ = [
     "load_file_artifact",
     "save_file_as_artifact",
     "serper_search",
+    "start_slidev_server",
+    "stop_slidev_server",
 ]

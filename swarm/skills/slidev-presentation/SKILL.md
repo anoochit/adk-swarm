@@ -64,12 +64,15 @@ Load these resources on demand with `load_skill_resource`:
    - Use `.kicker` (blue) and `.kicker.kicker-teal` (teal) to signal section transitions.
    - Use `.pdf-card` (neutral `#F8FAFC`), `.pdf-card-white` (elevated white), and `.pdf-card-blue` (highlighted `#EFF6FF`) consistently.
 
-5. **Persist Deliverables & Export**:
+5. **Persist Deliverables, Live Preview & Export**:
    - Always save every generated source file using `save_file_as_artifact`:
      - `slides.md` (`mime_type="text/markdown"`)
      - `style.css` (`mime_type="text/css"`) — when creating a full deck
      - `global-bottom.vue` (`mime_type="text/plain"`) — customized with the deck's short uppercase footer label
      - `package.json` (`mime_type="application/json"`) — customized with a slugified package name
+   - When the user asks to preview, serve, or run the Slidev server (and `start_slidev_server` is available):
+     - Call `start_slidev_server(slides_artifact="slides.md")` and include the returned live URL (`url`), plus `presenter_url` and `overview_url`, directly in your chat response.
+     - Call `stop_slidev_server()` when the user asks to stop or kill the Slidev server.
    - When the user asks for a rendered **PDF** output (and `export_slidev_deck` is available):
      - Call `export_slidev_deck(slides_artifact="slides.md")` to generate and save `slides.pdf` (`application/pdf`), or pass `with_clicks=True` to export every `v-click` step as its own page.
-   - In your final response, summarize the slide outline, list all saved artifact filenames, and include quick-start local commands (`npm install`, `npm run dev`, `npm run build`, `npm run export`).
+   - In your final response, summarize the slide outline, list all saved artifact filenames, include the live Slidev URL if started, and provide quick-start local commands (`npm install`, `npm run dev`, `npm run build`, `npm run export`).

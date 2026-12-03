@@ -1,14 +1,23 @@
-"""Slidev presentation export tool: converts Slidev Markdown artifacts to PDF."""
+"""Slidev presentation tools: export Slidev Markdown artifacts to PDF and serve live previews."""
 
 from __future__ import annotations
 
 import asyncio
+import atexit
+from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
+import re
 import shutil
+import signal
+import socket
+import subprocess
 import tempfile
+import time
 from typing import Any
+import urllib.error
+import urllib.request
 
 from google.adk.tools import ToolContext
 from google.genai import types as genai_types
@@ -17,6 +26,7 @@ PACKAGE_DIR = Path(__file__).resolve().parent.parent
 REPO_ROOT = PACKAGE_DIR.parent
 DEFAULT_SKILL_ASSETS_DIR = PACKAGE_DIR / "skills" / "slidev-presentation" / "assets"
 DEFAULT_RUNTIME_DIR = REPO_ROOT / ".adk" / "slidev_runtime"
+DEFAULT_SLIDEV_PORT = 3030
 
 RUNTIME_PACKAGE_JSON: dict[str, Any] = {
     "name": "adk-swarm-slidev-runtime",
@@ -28,6 +38,23 @@ RUNTIME_PACKAGE_JSON: dict[str, Any] = {
         "playwright-chromium": "latest",
     },
 }
+
+
+@dataclass
+class _SlidevServerEntry:
+    """Tracks a live Slidev dev server process for a session."""
+
+    process: subprocess.Popen[Any]
+    port: int
+    url: str
+    presenter_url: str
+    overview_url: str
+    serve_dir: Path
+    slides_artifact: str
+    log_path: Path
+
+
+_ACTIVE_SERVERS: dict[str, _SlidevServerEntry] = {}
 
 
 def _validate_artifact_name(name: str, param_name: str) -> str:
@@ -52,6 +79,188 @@ def _slidev_bin_path(runtime_dir: Path) -> Path:
 
 def _npm_executable() -> str | None:
     return shutil.which("npm.cmd" if os.name == "nt" else "npm") or shutil.which("npm")
+
+
+def _session_key(tool_context: ToolContext | None) -> str:
+    """Derive a stable per-session key from the ADK ToolContext."""
+    if tool_context is None:
+        return "default"
+    inv = getattr(tool_context, "_invocation_context", None)
+    if inv is not None:
+        app_name = getattr(inv, "app_name", "app")
+        user_id = getattr(inv, "user_id", "user")
+        session = getattr(inv, "session", None)
+        session_id = getattr(session, "id", "default") if session else "default"
+        return f"{app_name}:{user_id}:{session_id}"
+    return "default"
+
+
+def _safe_dir_name(session_key: str) -> str:
+    cleaned = re.sub(r"[^A-Za-z0-9_.-]+", "_", session_key).strip("_")
+    return cleaned[:80] or "default"
+
+
+def _is_port_available(port: int, host: str = "127.0.0.1") -> bool:
+    """Return True if nothing is listening on (host, port) and we can bind to it."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.settimeout(0.2)
+        if probe.connect_ex(("127.0.0.1", port)) == 0:
+            return False
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        try:
+            sock.bind((host, port))
+            return True
+        except OSError:
+            return False
+
+
+def _find_free_port(
+    start_port: int | None = None,
+    host: str = "127.0.0.1",
+    max_attempts: int = 100,
+) -> int:
+    """Find an available local TCP port starting at start_port (or SLIDEV_DEFAULT_PORT)."""
+    if start_port is None:
+        try:
+            start_port = int(os.environ.get("SLIDEV_DEFAULT_PORT", str(DEFAULT_SLIDEV_PORT)))
+        except ValueError:
+            start_port = DEFAULT_SLIDEV_PORT
+
+    for candidate in range(start_port, min(start_port + max_attempts, 65536)):
+        if _is_port_available(candidate, host=host):
+            return candidate
+    raise RuntimeError(
+        f"No free TCP port found in range {start_port}-{min(start_port + max_attempts - 1, 65535)}."
+    )
+
+
+def _build_public_url(port: int) -> str:
+    """Build the user-facing URL for the running Slidev server."""
+    base = os.environ.get("SLIDEV_PUBLIC_BASE_URL", "").strip().rstrip("/")
+    if base:
+        return f"{base}/"
+    return f"http://localhost:{port}/"
+
+
+def _is_process_alive(proc: subprocess.Popen[Any]) -> bool:
+    return proc.poll() is None
+
+
+def _terminate_process(proc: subprocess.Popen[Any]) -> None:
+    """Terminate a Slidev server process (and its child tree) cleanly."""
+    if proc.poll() is not None:
+        return
+
+    if os.name == "nt":
+        try:
+            subprocess.run(
+                ["taskkill", "/T", "/F", "/PID", str(proc.pid)],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
+                timeout=10,
+            )
+        except Exception:
+            proc.kill()
+        return
+
+    try:
+        os.killpg(proc.pid, signal.SIGTERM)
+    except Exception:
+        try:
+            proc.terminate()
+        except Exception:
+            return
+
+    try:
+        proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except Exception:
+            proc.kill()
+
+
+def _cleanup_all_servers() -> None:
+    """Best-effort shutdown hook for any Slidev servers still alive on interpreter exit."""
+    for entry in list(_ACTIVE_SERVERS.values()):
+        try:
+            _terminate_process(entry.process)
+        except Exception:
+            pass
+    _ACTIVE_SERVERS.clear()
+
+
+atexit.register(_cleanup_all_servers)
+
+
+def _spawn_slidev_server_process(
+    cmd: list[str],
+    cwd: Path,
+    log_path: Path,
+) -> subprocess.Popen[Any]:
+    """Spawn the Slidev dev server in the background with output redirected to log_path."""
+    kwargs: dict[str, Any] = {
+        "cwd": str(cwd),
+        "stdin": subprocess.DEVNULL,
+    }
+    if os.name == "nt":
+        kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
+    else:
+        kwargs["start_new_session"] = True
+
+    with open(log_path, "wb") as log_file:
+        return subprocess.Popen(
+            cmd,
+            stdout=log_file,
+            stderr=subprocess.STDOUT,
+            **kwargs,
+        )
+
+
+def _http_probe(url: str) -> bool:
+    """Return True if the local Slidev HTTP server responds."""
+    try:
+        req = urllib.request.Request(url, method="GET")
+        with urllib.request.urlopen(req, timeout=1.0) as resp:
+            return resp.status < 500
+    except urllib.error.HTTPError as err:
+        return err.code < 500
+    except Exception:
+        return False
+
+
+async def _wait_for_server_ready(
+    proc: subprocess.Popen[Any],
+    port: int,
+    log_path: Path,
+    timeout: float = 30.0,
+) -> None:
+    """Poll until the Slidev HTTP server accepts requests or the process exits."""
+    deadline = time.monotonic() + timeout
+    probe_url = f"http://127.0.0.1:{port}/"
+
+    while time.monotonic() < deadline:
+        if proc.poll() is not None:
+            detail = ""
+            if log_path.exists():
+                detail = log_path.read_text(encoding="utf-8", errors="replace").strip()[-1000:]
+            raise RuntimeError(
+                f"Slidev server exited unexpectedly (exit {proc.returncode}): {detail}"
+            )
+
+        if await asyncio.to_thread(_http_probe, probe_url):
+            return
+
+        await asyncio.sleep(0.25)
+
+    _terminate_process(proc)
+    detail = ""
+    if log_path.exists():
+        detail = log_path.read_text(encoding="utf-8", errors="replace").strip()[-1000:]
+    raise TimeoutError(
+        f"Slidev server did not become ready on port {port} within {int(timeout)}s: {detail}"
+    )
 
 
 async def _run_subprocess(
@@ -80,15 +289,21 @@ async def _run_subprocess(
     )
 
 
-async def _ensure_slidev_runtime(runtime_dir: Path) -> Path:
+async def _ensure_slidev_runtime(
+    runtime_dir: Path,
+    *,
+    require_playwright: bool = True,
+) -> Path:
     """Ensure the cached Slidev runtime (CLI, theme, playwright-chromium) is installed."""
     slidev_bin = _slidev_bin_path(runtime_dir)
     node_modules = runtime_dir / "node_modules"
-    required_pkgs = (
+    required_pkgs = [
         node_modules / "@slidev" / "cli",
         node_modules / "@slidev" / "theme-seriph",
-        node_modules / "playwright-chromium",
-    )
+    ]
+    if require_playwright:
+        required_pkgs.append(node_modules / "playwright-chromium")
+
     if slidev_bin.exists() and all(p.exists() for p in required_pkgs):
         return slidev_bin
 
@@ -96,7 +311,7 @@ async def _ensure_slidev_runtime(runtime_dir: Path) -> Path:
     if not npm_exe:
         raise RuntimeError(
             "Node.js / npm is not installed or not on PATH. "
-            "Install Node.js >= 22 to enable Slidev PDF export."
+            "Install Node.js >= 22 to enable Slidev tools."
         )
 
     runtime_dir.mkdir(parents=True, exist_ok=True)
@@ -125,6 +340,25 @@ async def _load_artifact_text(tool_context: ToolContext, filename: str) -> str |
     if part.inline_data and part.inline_data.data:
         return part.inline_data.data.decode("utf-8", errors="replace")
     return None
+
+
+async def _stage_slidev_deck(
+    tool_context: ToolContext,
+    slides_content: str,
+    target_dir: Path,
+) -> None:
+    """Write slides.md and companion assets (style.css, global-bottom.vue) into target_dir."""
+    target_dir.mkdir(parents=True, exist_ok=True)
+    (target_dir / "slides.md").write_text(slides_content, encoding="utf-8")
+
+    for companion in ("style.css", "global-bottom.vue"):
+        content = await _load_artifact_text(tool_context, companion)
+        if content is None:
+            fallback = DEFAULT_SKILL_ASSETS_DIR / companion
+            if fallback.exists():
+                content = fallback.read_text(encoding="utf-8")
+        if content is not None:
+            (target_dir / companion).write_text(content, encoding="utf-8")
 
 
 async def export_slidev_deck(
@@ -167,7 +401,7 @@ async def export_slidev_deck(
 
     runtime_dir = _resolve_runtime_dir()
     try:
-        slidev_bin = await _ensure_slidev_runtime(runtime_dir)
+        slidev_bin = await _ensure_slidev_runtime(runtime_dir, require_playwright=True)
     except Exception as e:
         return {"status": "error", "message": str(e)}
 
@@ -176,16 +410,7 @@ async def export_slidev_deck(
     build_dir = Path(tempfile.mkdtemp(prefix="deck_", dir=str(builds_root)))
 
     try:
-        (build_dir / "slides.md").write_text(slides_content, encoding="utf-8")
-
-        for companion in ("style.css", "global-bottom.vue"):
-            content = await _load_artifact_text(tool_context, companion)
-            if content is None:
-                fallback = DEFAULT_SKILL_ASSETS_DIR / companion
-                if fallback.exists():
-                    content = fallback.read_text(encoding="utf-8")
-            if content is not None:
-                (build_dir / companion).write_text(content, encoding="utf-8")
+        await _stage_slidev_deck(tool_context, slides_content, build_dir)
 
         out_file = build_dir / "presentation.pdf"
         cmd = [str(slidev_bin), "export", "slides.md", "--output", str(out_file)]
@@ -220,3 +445,177 @@ async def export_slidev_deck(
         return {"status": "error", "message": f"Slidev export failed: {e!s}"}
     finally:
         shutil.rmtree(build_dir, ignore_errors=True)
+
+
+async def start_slidev_server(
+    slides_artifact: str = "slides.md",
+    port: int | None = None,
+    tool_context: ToolContext | None = None,
+) -> dict[str, Any]:
+    """Starts a live Slidev development server for a session artifact and returns its URL.
+
+    Loads `slides_artifact` (and optional companion `style.css` and `global-bottom.vue`
+    artifacts, falling back to the built-in Swiss-Technical skill assets), starts the
+    Slidev dev server in the background, waits until it is reachable, and returns the
+    live presentation, presenter, and overview URLs so they can be shared in chat.
+
+    If a Slidev server is already running for the current session on the requested port
+    (or any port when `port` is omitted), the staged files are updated in place for
+    instant hot-reload and the existing URL is returned.
+
+    Args:
+        slides_artifact: Session artifact filename for the Slidev Markdown deck (default: 'slides.md').
+        port: Optional TCP port (1024-65535). Defaults to the first free port starting at 3030.
+    """
+    if not tool_context:
+        return {"status": "error", "message": "No tool context available to start Slidev server."}
+
+    try:
+        slides_name = _validate_artifact_name(slides_artifact, "slides_artifact")
+    except ValueError as e:
+        return {"status": "error", "message": str(e)}
+
+    if port is not None and not (1024 <= port <= 65535):
+        return {
+            "status": "error",
+            "message": f"Invalid port '{port}': must be an integer between 1024 and 65535.",
+        }
+
+    try:
+        slides_content = await _load_artifact_text(tool_context, slides_name)
+    except Exception as e:
+        return {"status": "error", "message": f"Failed to load artifact '{slides_name}': {e!s}"}
+
+    if not slides_content:
+        return {
+            "status": "error",
+            "message": f"Slidev artifact '{slides_name}' not found in current session.",
+        }
+
+    session_key = _session_key(tool_context)
+    existing = _ACTIVE_SERVERS.get(session_key)
+    if existing is not None:
+        if _is_process_alive(existing.process) and (port is None or existing.port == port):
+            try:
+                await _stage_slidev_deck(tool_context, slides_content, existing.serve_dir)
+                existing.slides_artifact = slides_name
+                return {
+                    "status": "success",
+                    "message": f"Slidev server is running for '{slides_name}' at {existing.url}",
+                    "url": existing.url,
+                    "presenter_url": existing.presenter_url,
+                    "overview_url": existing.overview_url,
+                    "port": existing.port,
+                    "slides_artifact": slides_name,
+                    "pid": existing.process.pid,
+                    "reused": True,
+                }
+            except Exception as e:
+                return {"status": "error", "message": f"Failed to refresh Slidev deck: {e!s}"}
+
+        _terminate_process(existing.process)
+        _ACTIVE_SERVERS.pop(session_key, None)
+
+    runtime_dir = _resolve_runtime_dir()
+    try:
+        slidev_bin = await _ensure_slidev_runtime(runtime_dir, require_playwright=False)
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+    bind_host = os.environ.get("SLIDEV_SERVER_HOST", "127.0.0.1").strip() or "127.0.0.1"
+    try:
+        if port is not None:
+            if not _is_port_available(port, host=bind_host):
+                return {
+                    "status": "error",
+                    "message": f"Port {port} is already in use. Choose another port or omit `port`.",
+                }
+            selected_port = port
+        else:
+            selected_port = _find_free_port(host=bind_host)
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+    serve_dir = runtime_dir / "_servers" / _safe_dir_name(session_key)
+    log_path = serve_dir / "slidev.log"
+
+    try:
+        await _stage_slidev_deck(tool_context, slides_content, serve_dir)
+
+        cmd = [str(slidev_bin), "slides.md", "--port", str(selected_port)]
+        if bind_host not in ("127.0.0.1", "localhost"):
+            cmd.append("--remote")
+
+        proc = _spawn_slidev_server_process(cmd, cwd=serve_dir, log_path=log_path)
+        await _wait_for_server_ready(proc, selected_port, log_path, timeout=30.0)
+
+        url = _build_public_url(selected_port)
+        entry = _SlidevServerEntry(
+            process=proc,
+            port=selected_port,
+            url=url,
+            presenter_url=f"{url}presenter/",
+            overview_url=f"{url}overview/",
+            serve_dir=serve_dir,
+            slides_artifact=slides_name,
+            log_path=log_path,
+        )
+        _ACTIVE_SERVERS[session_key] = entry
+
+        return {
+            "status": "success",
+            "message": f"Slidev server is running for '{slides_name}' at {url}",
+            "url": entry.url,
+            "presenter_url": entry.presenter_url,
+            "overview_url": entry.overview_url,
+            "port": entry.port,
+            "slides_artifact": slides_name,
+            "pid": proc.pid,
+            "reused": False,
+        }
+    except Exception as e:
+        return {"status": "error", "message": f"Failed to start Slidev server: {e!s}"}
+
+
+async def stop_slidev_server(
+    port: int | None = None,
+    tool_context: ToolContext | None = None,
+) -> dict[str, Any]:
+    """Stops a running Slidev development server for the current session (or matching port).
+
+    Args:
+        port: Optional TCP port of a specific Slidev server to stop. Defaults to the current session's server.
+    """
+    target_key: str | None = None
+
+    if port is not None:
+        for key, entry in _ACTIVE_SERVERS.items():
+            if entry.port == port:
+                target_key = key
+                break
+    else:
+        session_key = _session_key(tool_context)
+        if session_key in _ACTIVE_SERVERS:
+            target_key = session_key
+        elif len(_ACTIVE_SERVERS) == 1:
+            target_key = next(iter(_ACTIVE_SERVERS))
+
+    if target_key is None:
+        return {
+            "status": "warning",
+            "message": (
+                f"No active Slidev server found on port {port}."
+                if port is not None
+                else "No active Slidev server is running for the current session."
+            ),
+        }
+
+    entry = _ACTIVE_SERVERS.pop(target_key)
+    _terminate_process(entry.process)
+
+    return {
+        "status": "success",
+        "message": f"Stopped Slidev server on {entry.url} (port {entry.port}).",
+        "url": entry.url,
+        "port": entry.port,
+    }

@@ -128,7 +128,7 @@ def get_current_datetime(timezone: str = "UTC") -> dict[str, Any]
 
 ---
 
-### Presentation Export Tool ([swarm/tools/slidev.py](../../swarm/tools/slidev.py))
+### Presentation Tools ([swarm/tools/slidev.py](../../swarm/tools/slidev.py))
 
 #### `export_slidev_deck`
 
@@ -146,6 +146,35 @@ async def export_slidev_deck(
 - Runs `slidev export` (with `--with-clicks` if `with_clicks=True`) and saves the rendered PDF back as a versioned session artifact (`application/pdf`).
 - **Returns (success)**: `{"status": "success", "message": ..., "filename": ..., "version": ..., "format": "pdf", "mime_type": "application/pdf", "size_bytes": ...}`
 - **Returns (error)**: `{"status": "error", "message": ...}` (invalid filename, missing artifact, missing Node.js, or CLI failure).
+
+#### `start_slidev_server`
+
+```python
+async def start_slidev_server(
+    slides_artifact: str = "slides.md",
+    port: int | None = None,
+    tool_context: ToolContext | None = None,
+) -> dict[str, Any]
+```
+
+- Stages `slides_artifact` (plus companion `style.css` and `global-bottom.vue` artifacts, falling back to `swarm/skills/slidev-presentation/assets/`) under `.adk/slidev_runtime/_servers/<session>/` and launches a live Slidev dev server on an available port starting at `3030` (`SLIDEV_DEFAULT_PORT`).
+- Reuses an existing live server for the current session by overwriting the staged files in place for hot-reload when `port` is omitted or matches the running port.
+- Supports optional `SLIDEV_SERVER_HOST` (default `127.0.0.1`) and `SLIDEV_PUBLIC_BASE_URL` environment variables.
+- **Returns (success)**: `{"status": "success", "message": ..., "url": ..., "presenter_url": ..., "overview_url": ..., "port": ..., "slides_artifact": ..., "pid": ..., "reused": bool}`
+- **Returns (error)**: `{"status": "error", "message": ...}` (invalid filename/port, missing artifact, port in use, missing Node.js, or startup timeout/failure).
+
+#### `stop_slidev_server`
+
+```python
+async def stop_slidev_server(
+    port: int | None = None,
+    tool_context: ToolContext | None = None,
+) -> dict[str, Any]
+```
+
+- Stops the running Slidev dev server for the current session (or matching `port` if specified).
+- **Returns (success)**: `{"status": "success", "message": ..., "url": ..., "port": ...}`
+- **Returns (warning)**: `{"status": "warning", "message": ...}` when no matching Slidev server is running.
 
 ---
 
