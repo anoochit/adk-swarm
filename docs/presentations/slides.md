@@ -1,329 +1,375 @@
 ---
 theme: seriph
-title: ADK Agent Swarm
+colorSchema: light
+title: Building a Self-Organizing Agent Swarm
 info: |
-  ## ADK Agent Swarm
-  A Self-Organizing Multi-Agent System Built on Google ADK
-class: text-center
+  ## Building a Self-Organizing Agent Swarm
+  Declarative multi-agent orchestration on Google ADK that spawns and persists specialists at runtime.
+fonts:
+  sans: Inter
+  serif: Space Grotesk
+  mono: JetBrains Mono
+  weights: '400,500,600,700'
 drawings:
   persist: false
-transition: slide-left
+transition: fade-out
 mdc: true
-duration: 25min
+duration: 20min
+layout: cover
+class: dark-bookend bookend-left
 ---
 
-# ADK Agent Swarm
+<div class="bookend-eyebrow">Google Agent Development Kit</div>
 
-## A Self-Organizing Multi-Agent System on Google ADK
+# Building a Self-Organizing<br />Agent Swarm
 
-Define an army of AI specialists in a single YAML file — then let the coordinator **spawn new specialists at runtime** when it meets a task no one anticipated.
+<p class="bookend-subtitle">
+Declarative multi-agent orchestration that spawns and persists specialists at runtime
+</p>
 
-<div class="pt-6 text-sm opacity-75">
-Python 3.13+ · Google ADK ≥ 2.15 · Gemini 3.5 Flash · FastAPI · Docker · MIT
-</div>
+<div class="bookend-bar"></div>
 
 <!--
 Welcome to ADK Agent Swarm. Today we'll walk through how to build a declarative, self-expanding multi-agent system on Google ADK that spawns and persists its own specialists at runtime.
 -->
 
 ---
-layout: two-cols
-layoutClass: gap-8
----
 
-# Why One Agent Isn't Enough
+<div class="kicker">01 / Problem Statement</div>
 
-<v-clicks>
+# Why Monolithic Agents Break Down
 
-- **Instruction dilution** — packing every role into one giant prompt degrades accuracy on every single task.
-- **Static multi-agent frameworks** — force you to hard-code every specialist up front.
-- **The gap** — what happens when the coordinator encounters a domain nobody anticipated?
-
-</v-clicks>
-
-::right::
-
-<div v-click class="mt-12 p-6 rounded-xl border border-blue-500/40 bg-blue-500/10">
-
-### The ADK Swarm Answer
-
-The coordinator **spawns new specialist agents at runtime**, equips them from a shared tool catalog, links them into its sub-agent hierarchy, and **persists them to YAML**.
-
-*The swarm doesn't just execute — it evolves.*
-
+<div class="grid grid-cols-[1fr_1px_1fr] gap-8 items-stretch mt-5">
+  <div v-click class="pdf-card flex flex-col justify-center gap-3.5">
+    <h2 class="!m-0 !text-[1.12rem] text-accent-slate">Static Architectures</h2>
+    <p class="!m-0 !text-[0.88rem]">
+      <strong>Instruction Dilution:</strong> Giant prompts degrade task precision.
+    </p>
+    <p class="!m-0 !text-[0.88rem]">
+      <strong>Rigid Rosters:</strong> Specialists require manual code edits.
+    </p>
+    <p class="!m-0 !text-[0.88rem]">
+      <strong>Zero Adaptation:</strong> Unanticipated domains cause failures.
+    </p>
+  </div>
+  <div class="pdf-divider-v"></div>
+  <div v-click class="pdf-card-blue flex flex-col justify-center gap-3.5">
+    <h2 class="!m-0 !text-[1.12rem] text-accent-blue">ADK Agent Swarm</h2>
+    <p class="!m-0 !text-[0.88rem]">
+      <strong>Focused Personas:</strong> Sharp instructions per specialist.
+    </p>
+    <p class="!m-0 !text-[0.88rem]">
+      <strong>Runtime Spawning:</strong> Coordinator creates missing agents live.
+    </p>
+    <p class="!m-0 !text-[0.88rem]">
+      <strong>Auto-Persistence:</strong> New agents survive system restarts.
+    </p>
+  </div>
 </div>
 
 <!--
-Single monolithic agents degrade as prompts grow. Multi-agent systems solve specialization, and ADK Swarm adds runtime self-expansion with automatic disk persistence.
+Single monolithic agents degrade as prompts grow. ADK Agent Swarm keeps personas focused, spawns missing specialists live, and persists them automatically.
 -->
 
 ---
 
-# Architecture at a Glance
-
-```mermaid {scale: 0.78}
-flowchart TD
-    User(["User / DevUI / CLI / FastAPI"]) <--> Coordinator["Root Coordinator Agent"]
-
-    subgraph Swarm Core
-        Registry[("SwarmRegistry")]
-        Config[("swarm/config/swarm_config.yaml")]
-        Skills[("swarm/skills/*/SKILL.md")]
-        Registry <-->|"Read / Append"| Config
-        Skills -->|"SkillToolset"| Registry
-    end
-
-    Coordinator <-->|"Orchestration Tools"| Registry
-    Coordinator -->|"delegate_to_agent / sub_agents"| Specialists["17+ Specialist Agents"]
-
-    subgraph Persistence
-        Sessions[("SQLite / PostgreSQL Sessions")]
-        Memory[("SQLite Memory")]
-        Artifacts[("File / GCS Artifacts")]
-    end
-
-    Specialists -.->|"Inherited artifact_service & delta"| Artifacts
-```
-
-<!--
-Three clean layers: declarative YAML configuration, the SwarmRegistry runtime brain, and a modular tool catalog backed by ADK's session, memory, and artifact services.
--->
-
----
-layout: two-cols-header
-layoutClass: gap-8
----
+<div class="kicker">02 / Engineering Philosophy</div>
 
 # Four Core Design Decisions
 
-::left::
-
-<v-clicks>
-
-### 1. YAML-First, Code-Second
-Agents live in `swarm/config/swarm_config.yaml` — diffable in Git, editable by non-engineers, and symmetric with runtime-spawned entries.
-
-### 2. Late-Bound Tool Catalog
-Tools register by string name *before* YAML loads, decoupling tool code from agent definitions.
-
-</v-clicks>
-
-::right::
-
-<v-clicks>
-
-### 3. Coordinator is an Agent
-Not a brittle keyword router — a full LLM agent that reasons about delegation and decides when to spawn a new specialist.
-
-### 4. Persistence by Default
-`spawn_agent(persist=True)` writes new agents back to YAML (with deduplication). Ephemeral agents use `persist=False`.
-
-</v-clicks>
+<div class="grid grid-cols-4 gap-4 mt-7">
+  <div v-click class="pdf-card-white flex flex-col gap-2">
+    <svg class="w-6 h-6 text-accent-blue mb-1" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-3.5 14.5-2.5-2.5 2.5-2.5 1.06 1.06L10.12 14l1.44 1.44-1.06 1.06zm3 0-1.06-1.06L13.88 14l-1.44-1.44 1.06-1.06L16 14l-2.5 2.5zM13 9V3.5L18.5 9H13z"/>
+    </svg>
+    <h3 class="!m-0">YAML-First Roster</h3>
+    <p class="!m-0 !text-[0.82rem]">Declarative definitions in one file.</p>
+  </div>
+  <div v-click class="pdf-card-white flex flex-col gap-2">
+    <svg class="w-6 h-6 text-accent-teal mb-1" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M16 7V3h-2v4h-4V3H8v4H6v5.5C6 15.43 8.15 17.85 11 18.38V21h2v-2.62c2.85-.53 5-2.95 5-5.88V7h-2z"/>
+    </svg>
+    <h3 class="!m-0">Late Tool Binding</h3>
+    <p class="!m-0 !text-[0.82rem]">Strings resolve to Python callables.</p>
+  </div>
+  <div v-click class="pdf-card-white flex flex-col gap-2">
+    <svg class="w-6 h-6 text-accent-blue mb-1" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M9.5 2A3.5 3.5 0 0 0 6 5.5c0 .38.06.74.17 1.08A3.5 3.5 0 0 0 4 9.75c0 1.24.64 2.33 1.61 2.95A3.49 3.49 0 0 0 5 14.75c0 1.66 1.15 3.05 2.7 3.41A3.5 3.5 0 0 0 11 21h.5V2.25A3.49 3.49 0 0 0 9.5 2zm5 0c-.72 0-1.4.22-1.96.6V21H13a3.5 3.5 0 0 0 3.3-2.84 3.5 3.5 0 0 0 2.7-3.41c0-.76-.24-1.46-.61-2.05A3.49 3.49 0 0 0 20 9.75c0-1.43-.86-2.66-2.17-3.17.11-.34.17-.7.17-1.08A3.5 3.5 0 0 0 14.5 2z"/>
+    </svg>
+    <h3 class="!m-0">LLM Coordinator</h3>
+    <p class="!m-0 !text-[0.82rem]">Context-aware reasoning replaces static routers.</p>
+  </div>
+  <div v-click class="pdf-card-white flex flex-col gap-2">
+    <svg class="w-6 h-6 text-accent-teal mb-1" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 3C7.58 3 4 4.79 4 7v10c0 2.21 3.58 4 8 4s8-1.79 8-4V7c0-2.21-3.58-4-8-4zm0 2c3.87 0 6 1.5 6 2s-2.13 2-6 2-6-1.5-6-2 2.13-2 6-2zm0 14c-3.87 0-6-1.5-6-2v-2.23c1.61.78 3.72 1.23 6 1.23s4.39-.45 6-1.23V17c0 .5-2.13 2-6 2zm0-5c-3.87 0-6-1.5-6-2V9.77c1.61.78 3.72 1.23 6 1.23s4.39-.45 6-1.23V12c0 .5-2.13 2-6 2z"/>
+    </svg>
+    <h3 class="!m-0">Default Persistence</h3>
+    <p class="!m-0 !text-[0.82rem]">Spawned specialists write back automatically.</p>
+  </div>
+</div>
 
 <!--
-These four principles keep the codebase small, testable, and easy to evolve over time.
+These four principles keep the codebase small, declarative, testable, and self-evolving.
 -->
 
 ---
 
-# Declarative Config: `swarm_config.yaml`
+<div class="kicker">03 / System Topology</div>
 
-```yaml {1-5|7-16|18-24}
-version: '1.0'
+# Three-Layer Swarm Architecture
+
+<div class="grid grid-cols-[0.9fr_1.15fr] gap-8 items-center mt-2">
+  <div class="flex flex-col gap-5">
+    <div v-click>
+      <h3 class="!text-[1rem] !mb-1 text-accent-blue">1. Configuration Layer</h3>
+      <p class="!m-0 !text-[0.85rem]"><code>swarm_config.yaml</code> defines models, state, and agent personas.</p>
+    </div>
+    <div v-click>
+      <h3 class="!text-[1rem] !mb-1 text-accent-teal">2. SwarmRegistry Engine</h3>
+      <p class="!m-0 !text-[0.85rem]"><code>swarm/registry.py</code> constructs ADK agents and wires <code>sub_agents</code>.</p>
+    </div>
+    <div v-click>
+      <h3 class="!text-[1rem] !mb-1 text-accent-blue">3. Shared Tool Catalog</h3>
+      <p class="!m-0 !text-[0.85rem]"><code>swarm/tools/</code> exposes spawning, search, artifacts, and skills.</p>
+    </div>
+  </div>
+  <div class="visual-frame">
+
+```mermaid {scale: 0.56}
+%%{init: {'theme': 'base', 'themeVariables': { 'background': 'transparent', 'primaryColor': '#eff6ff', 'primaryTextColor': '#0f172a', 'primaryBorderColor': '#2563eb', 'lineColor': '#64748b', 'secondaryColor': '#f0fdfa', 'tertiaryColor': '#ffffff', 'edgeLabelBackground': '#f8fafc', 'fontFamily': 'Inter, sans-serif' }}}%%
+flowchart TB
+    User(["User / DevUI / FastAPI"]) <--> Coord["Root Coordinator"]
+    Coord <-->|"spawn / delegate"| Reg["SwarmRegistry"]
+    Reg <-->|"Read / Persist"| Cfg[("swarm_config.yaml")]
+    Skills[("SKILL.md")] -->|"SkillToolset"| Reg
+    Coord -->|"sub_agents"| Spec["17+ Specialists"]
+    Spec -.->|"artifact_delta"| Store[("Sessions & Artifacts")]
+```
+
+  </div>
+</div>
+
+<!--
+Three clean layers separate declarative YAML configuration, the SwarmRegistry runtime engine, and the modular tool catalog.
+-->
+
+---
+
+<div class="kicker">04 / Declarative Specification</div>
+
+# Configuration Schema: swarm_config.yaml
+
+<div class="grid grid-cols-[1.05fr_1fr] gap-8 items-center mt-4">
+  <div>
+
+```yaml
 swarm:
-  name: adk_agent_swarm
   default_model: gemini-3.5-flash
 
 agents:
   - name: coordinator
-    role: Swarm Orchestrator and Dispatcher
+    role: Swarm Orchestrator
     is_root: true
-    model: gemini-3.5-flash
-    instruction: |
-      You are the Coordinator of an ADK Agent Swarm...
     tools:
       - spawn_agent
-      - list_swarm_agents
       - delegate_to_agent
-
-  - name: researcher
-    role: General Technical Researcher
-    tools:
-      - skills
-      - serper_search
-      - save_file_as_artifact
-    disallow_transfer_to_parent: false
 ```
 
-<div class="text-xs opacity-75 mt-2">
-Default path: <code>swarm/config/swarm_config.yaml</code> · Override via <code>SWARM_CONFIG_PATH</code>
-</div>
+  </div>
 
-<!--
-Step through the three highlighted blocks: swarm-level defaults, the root coordinator agent, and a specialist agent with late-bound tools.
--->
+  <div>
 
----
-
-# Built-In Workforce: 17 Specialist Agents
-
-| Category | Pre-Built Agents (`gemini-3.5-flash`) |
+| Field | Architectural Role |
 | --- | --- |
-| **Orchestration** | `coordinator` *(root)* · `generalist` |
-| **Research** | `researcher` |
-| **Engineering & Ops** | `code_reviewer` · `security_auditor` · `docker_engineer` · `linux_admin` |
-| **Children's Content** | `story_writer` · `childrens_editor` |
-| **Solopreneur Business** | `cmo_growth_hacker` · `cfo_operations` · `customer_success` · `legal_advisor` |
-| **Creative & Media** | `book_cover_designer` · `video_scriptwriter` · `video_editor` · `slide_designer` |
+| `role` | Maps to ADK `Agent.description` |
+| `is_root` | Entry point owning all `sub_agents` |
+| `tools` | Catalog keys resolved at load time |
+| `model` | Per-agent Gemini model override |
 
-<div v-click class="mt-4 text-sm opacity-85">
-Every specialist comes pre-equipped with versioned session artifact tools — and missing roles can be spawned on demand.
+  </div>
 </div>
 
 <!--
-Out of the box, the swarm covers engineering, research, business operations, and creative media.
+One YAML file serves as the single source of truth for both pre-configured and runtime-spawned agents.
 -->
 
 ---
 
-# Modular Tool Catalog (`swarm/tools/`)
+<div class="kicker kicker-teal">05 / Built-In Workforce</div>
 
-| Module | Tools | Capability |
-| --- | --- | --- |
-| `orchestration.py` | `spawn_agent` · `list_swarm_agents` · `delegate_to_agent` | Registry-bound swarm control |
-| `artifacts.py` | `save_file_as_artifact` · `load_file_artifact` · `list_session_artifacts` | Versioned session deliverables |
-| `search.py` | `serper_search` | Live Google Search via `google.serper.dev` |
-| `environment.py` | `get_weather_forecast` · `get_current_datetime` | Real-time weather & IANA timezones |
-| `swarm/skills/` | `skills` (`SkillToolset` → `list_skills`, `load_skill`) | Progressive skill discovery (`SKILL.md`) |
+# 17 Pre-Configured Specialist Agents
 
-<div v-click class="mt-4">
-
-```python
-# Closure factory avoids globals and makes unit testing trivial
-def create_orchestration_tools(registry: SwarmRegistry) -> list[Callable]:
-    ...
-```
-
+<div class="grid grid-cols-3 gap-3 mt-2">
+  <div class="pdf-card !p-3.5">
+    <div class="kicker !mb-2">Orchestration</div>
+    <div class="flex flex-wrap gap-1.5">
+      <span class="roster-pill roster-pill-primary">coordinator ★</span>
+      <span class="roster-pill">generalist</span>
+    </div>
+  </div>
+  <div class="pdf-card !p-3.5">
+    <div class="kicker kicker-teal !mb-2">Research</div>
+    <div class="flex flex-wrap gap-1.5">
+      <span class="roster-pill">researcher</span>
+    </div>
+  </div>
+  <div class="pdf-card !p-3.5">
+    <div class="kicker !mb-2">Children's Content</div>
+    <div class="flex flex-wrap gap-1.5">
+      <span class="roster-pill">story_writer</span>
+      <span class="roster-pill">childrens_editor</span>
+    </div>
+  </div>
+  <div class="pdf-card !p-3.5">
+    <div class="kicker kicker-teal !mb-2">Engineering &amp; Ops</div>
+    <div class="flex flex-wrap gap-1.5">
+      <span class="roster-pill">code_reviewer</span>
+      <span class="roster-pill">security_auditor</span>
+      <span class="roster-pill">docker_engineer</span>
+      <span class="roster-pill">linux_admin</span>
+    </div>
+  </div>
+  <div class="pdf-card !p-3.5">
+    <div class="kicker !mb-2">Business Ops</div>
+    <div class="flex flex-wrap gap-1.5">
+      <span class="roster-pill">cmo_growth_hacker</span>
+      <span class="roster-pill">cfo_operations</span>
+      <span class="roster-pill">customer_success</span>
+      <span class="roster-pill">legal_advisor</span>
+    </div>
+  </div>
+  <div class="pdf-card-blue !p-3.5">
+    <div class="kicker kicker-teal !mb-2">Creative &amp; Media</div>
+    <div class="flex flex-wrap gap-1.5">
+      <span class="roster-pill">book_cover_designer</span>
+      <span class="roster-pill">video_scriptwriter</span>
+      <span class="roster-pill">video_editor</span>
+      <span class="roster-pill">slide_designer</span>
+    </div>
+  </div>
 </div>
 
 <!--
-All tools return structured dicts with a status field and handle errors gracefully without crashing the agent loop.
+Out of the box, 17 specialists cover orchestration, research, engineering, business operations, and creative media — and missing roles spawn on demand.
 -->
 
 ---
 
-# Dynamic Spawning & Persistence
+<div class="kicker kicker-teal">06 / Runtime Self-Expansion</div>
 
-```mermaid {scale: 0.72}
-sequenceDiagram
-    participant C as Coordinator
-    participant R as SwarmRegistry
-    participant Y as swarm_config.yaml
-    participant A as New Agent
+# Dynamic Spawning Lifecycle
 
-    C->>R: spawn_runtime_agent(name, role, instruction, tools, persist=True)
-    R->>R: Validate uniqueness & append DEFAULT_ARTIFACT_INSTRUCTION
-    R->>R: Resolve tools & auto-equip DEFAULT_ARTIFACT_TOOLS
-    R->>A: Construct ADK Agent
-    R->>R: Register & link to root_agent.sub_agents
-    R->>Y: _persist_agent_to_yaml() (deduplicated)
-    R-->>C: Ready immediately & survives restarts
-```
-
-<!--
-Notice the two safety rails built into spawn_runtime_agent: auto-equipping artifact tools and auto-appending DEFAULT_ARTIFACT_INSTRUCTION so newly spawned agents always save their deliverables.
--->
-
----
-
-# Delegation with Parent Artifact Inheritance
-
-```python {1-7|9-11|13-17}
-async def delegate_to_agent(agent_name: str, task_prompt: str, tool_context=None):
-    inv = getattr(tool_context, "_invocation_context", None) if tool_context else None
-    app_name = getattr(inv, "app_name", None) or "swarm"
-    user_id = getattr(inv, "user_id", None) or "swarm_coordinator"
-    session_id = inv.session.id if inv and inv.session else f"session_{agent_name}"
-
-    runner = InMemoryRunner(agent=registry.get_agent(agent_name), app_name=app_name)
-
-    # Inherit the parent's ArtifactService so worker files land in the active session
-    if inv and getattr(inv, "artifact_service", None):
-        runner.artifact_service = inv.artifact_service
-
-    async for event in runner.run_async(user_id=user_id, session_id=session_id, ...):
-        if tool_context and event.actions and event.actions.artifact_delta:
-            tool_context.actions.artifact_delta.update(event.actions.artifact_delta)
-        ...
-```
-
-<div v-click class="mt-2 text-sm opacity-85">
-No stray <code>swarm_task_*</code> directories — worker deliverables appear immediately in the parent session.
+<div class="grid grid-cols-5 gap-3 items-stretch mt-7">
+  <div v-click class="pdf-card !p-3.5 flex flex-col">
+    <div class="step-num">01</div>
+    <h3 class="!text-[0.9rem]">Gap Detected</h3>
+    <p class="!m-0 !text-[0.78rem] break-words">Coordinator invokes <code>spawn_agent</code>.</p>
+  </div>
+  <div v-click class="pdf-card !p-3.5 flex flex-col">
+    <div class="step-num">02</div>
+    <h3 class="!text-[0.9rem]">Auto-Equip</h3>
+    <p class="!m-0 !text-[0.78rem]">Default artifact tools attach automatically.</p>
+  </div>
+  <div v-click class="pdf-card !p-3.5 flex flex-col">
+    <div class="step-num">03</div>
+    <h3 class="!text-[0.9rem]">Live Wiring</h3>
+    <p class="!m-0 !text-[0.78rem] break-words">Agent joins <code>root.sub_agents</code>.</p>
+  </div>
+  <div v-click class="pdf-card !p-3.5 flex flex-col">
+    <div class="step-num step-num-teal">04</div>
+    <h3 class="!text-[0.9rem]">YAML Write</h3>
+    <p class="!m-0 !text-[0.78rem]">Idempotent deduplication guards disk save.</p>
+  </div>
+  <div v-click class="pdf-card-blue !p-3.5 flex flex-col">
+    <div class="step-num">05</div>
+    <h3 class="!text-[0.9rem]">Execution</h3>
+    <p class="!m-0 !text-[0.78rem]">Specialist immediately handles delegated work.</p>
+  </div>
 </div>
 
 <!--
-Walk through how delegate_to_agent inherits the parent invocation's app_name, user_id, session_id, and artifact_service, and propagates artifact_delta back up to the coordinator.
+Every spawned agent automatically receives artifact tools and DEFAULT_ARTIFACT_INSTRUCTION, links into root_agent.sub_agents, and persists cleanly to YAML.
 -->
 
 ---
-layout: two-cols
-layoutClass: gap-8
----
 
-# App Wiring & Compaction
+<div class="kicker">07 / Shared Capabilities</div>
 
-```python {1-6|8-16}
-# swarm/agent.py
-registry = SwarmRegistry()
-registry.register_tool("serper_search", serper_search)
-registry.load_skills_toolset(DEFAULT_SKILLS_DIR)
-for fn in create_swarm_tools(registry):
-    registry.register_tool(fn.__name__, fn)
+# Closure Factories &amp; Real-Time Tools
 
-config_path = Path(
-    os.environ.get("SWARM_CONFIG_PATH", str(DEFAULT_CONFIG_PATH))
-)
-registry.load_from_config(str(config_path))
-
-app = App(
-    name="swarm",
-    root_agent=registry.agents[registry.root_agent_name],
-    events_compaction_config=EventsCompactionConfig(
-        compaction_interval=5, overlap_size=1
-    ),
-)
-```
-
-::right::
-
-# Every Runtime Surface
-
-<v-clicks>
-
-- **Visual DevUI**
-  `uv run adk web . --port 8000`
-- **Terminal REPL**
-  `uv run adk run swarm`
-- **ADK API Server**
-  `uv run adk api_server swarm`
-- **FastAPI Server (`main.py`)**
-  `uv run python main.py`
-  SQLite sessions & memory, local file artifacts, CORS, and optional DevUI.
-
-</v-clicks>
+<div class="flex flex-col gap-3.5 mt-5">
+  <div v-click class="pdf-card-white flex items-center gap-5 !py-3.5 !px-5">
+    <svg class="w-7 h-7 text-accent-blue shrink-0" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/>
+    </svg>
+    <div>
+      <h3 class="!m-0 !mb-0.5">Registry-Bound Tool Factory</h3>
+      <p class="!m-0 !text-[0.84rem]"><code>create_swarm_tools(registry)</code> injects dependencies cleanly without global state.</p>
+    </div>
+  </div>
+  <div v-click class="pdf-card-white flex items-center gap-5 !py-3.5 !px-5">
+    <svg class="w-7 h-7 text-accent-teal shrink-0" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+    </svg>
+    <div>
+      <h3 class="!m-0 !mb-0.5">Live Environment Intelligence</h3>
+      <p class="!m-0 !text-[0.84rem]"><code>serper_search</code>, <code>get_weather_forecast</code>, and <code>zoneinfo</code> timestamps.</p>
+    </div>
+  </div>
+  <div v-click class="pdf-card-white flex items-center gap-5 !py-3.5 !px-5">
+    <svg class="w-7 h-7 text-accent-blue shrink-0" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M11.99 18.54l-7.37-5.73L3 14.07l9 7 9-7-1.63-1.27-7.38 5.74zM12 16l7.36-5.73L21 9l-9-7-9 7 1.63 1.27L12 16z"/>
+    </svg>
+    <div>
+      <h3 class="!m-0 !mb-0.5">Progressive ADK Skills</h3>
+      <p class="!m-0 !text-[0.84rem]"><code>SkillToolset</code> loads <code>SKILL.md</code> workflows on demand via <code>load_skill</code>.</p>
+    </div>
+  </div>
+</div>
 
 <!--
-EventsCompactionConfig keeps long multi-turn sessions compact, while main.py exposes the full ADK FastAPI server with persistent SQLite and file artifact backends.
+Modular tools under swarm/tools/ avoid globals via closure factories and return structured dicts for safe agent loops.
 -->
 
 ---
-layout: two-cols
-layoutClass: gap-8
+
+<div class="kicker kicker-teal">08 / Coordination &amp; State</div>
+
+# Delegation Modes &amp; Session Artifacts
+
+<div class="grid grid-cols-3 gap-5 mt-8">
+  <div v-click class="pdf-card">
+    <h3 class="!text-[1rem] !mb-2 text-accent-blue">Programmatic Dispatch</h3>
+    <p class="!m-0 !text-[0.84rem]">
+      <code>delegate_to_agent</code> runs isolated <code>InMemoryRunner</code> sessions while inheriting the parent <code>artifact_service</code>.
+    </p>
+  </div>
+  <div v-click class="pdf-card">
+    <h3 class="!text-[1rem] !mb-2 text-accent-teal">Native ADK Transfer</h3>
+    <p class="!m-0 !text-[0.84rem]">
+      Direct sub-agent handoff for pass-through user dialogue with automatic parent return.
+    </p>
+  </div>
+  <div v-click class="pdf-card">
+    <h3 class="!text-[1rem] !mb-2 text-accent-blue">Versioned Artifacts</h3>
+    <p class="!m-0 !text-[0.84rem]">
+      Auto-incrementing file revisions and <code>artifact_delta</code> propagation across specialist turns.
+    </p>
+  </div>
+</div>
+
+<!--
+Delegated workers inherit app_name, user_id, session_id, and artifact_service from the parent invocation so deliverables stay unified in one session.
+-->
+
 ---
 
-# Universal Docker Deployment
+<div class="kicker">09 / Production Deployment</div>
 
-Multi-stage `Dockerfile` (Python 3.13 + `uv`, non-root `adk` user, `/list-apps` healthcheck) + `docker-compose.yaml`:
+# Universal Docker &amp; FastAPI Stack
+
+<div class="grid grid-cols-[1.05fr_1fr] gap-8 items-center mt-3">
+  <div>
 
 ```bash
 # Default zero-config stack (SQLite + file artifacts)
@@ -336,101 +382,63 @@ docker compose --profile observability up -d
 docker compose --profile full up -d
 ```
 
-::right::
-
-# Pluggable Services
-
-<v-clicks>
-
-- **Core (`adk-swarm`)** — SQLite sessions/memory in `adk_data` volume + bind-mounted `./swarm/config`
-- **`postgres`** — PostgreSQL 17 for ADK `DatabaseSessionService` (`postgresql+asyncpg://`)
-- **`proxy`** — Caddy 2 with automatic HTTPS & `flush_interval -1` for `/run_sse`
-- **`observability`** — Jaeger 2 OTLP collector & trace UI (`:16686`)
-
-</v-clicks>
+  </div>
+  <div class="flex flex-col gap-2.5">
+    <div v-click class="pdf-card !py-2.5 !px-4">
+      <h3 class="!text-[0.88rem] !mb-0.5 text-accent-blue">Core · adk-swarm</h3>
+      <p class="!m-0 !text-[0.78rem]">Multi-stage Python 3.13 + <code>uv</code>, SQLite sessions &amp; memory, bind-mounted config.</p>
+    </div>
+    <div v-click class="pdf-card !py-2.5 !px-4">
+      <h3 class="!text-[0.88rem] !mb-0.5 text-accent-teal">postgres · PostgreSQL 17</h3>
+      <p class="!m-0 !text-[0.78rem]">Production ADK <code>DatabaseSessionService</code> via <code>postgresql+asyncpg://</code>.</p>
+    </div>
+    <div v-click class="pdf-card !py-2.5 !px-4">
+      <h3 class="!text-[0.88rem] !mb-0.5 text-accent-blue">proxy &amp; observability</h3>
+      <p class="!m-0 !text-[0.78rem]">Caddy 2 HTTPS + SSE streaming, and Jaeger 2 native OTLP traces.</p>
+    </div>
+  </div>
+</div>
 
 <!--
-The exact same container image runs locally, on a single VPS with Caddy HTTPS, or on Cloud Run / Kubernetes with managed Postgres and GCS.
+The same container runs locally with zero configuration or scales up with Postgres, Caddy HTTPS, and Jaeger tracing profiles.
 -->
 
 ---
 
-# Session Walkthrough: End-to-End Pipeline
+<div class="kicker">10 / Runtime &amp; Verification</div>
 
-> *"Create a children's ebook about a robot learning to paint — 5 short stories, edited, with a cover concept and formatted outline."*
+# ADK Surfaces &amp; Automated Testing
 
-<v-clicks>
+<div class="mt-4">
 
-1. **Inspect roster** → finds `story_writer`, `childrens_editor`, `book_cover_designer`
-2. **Spawn missing role** → `spawn_agent("ebook_formatter", persist=True)` writes to `swarm_config.yaml`
-3. **Draft** → `story_writer` saves `story_1.md` … `story_5.md` as session artifacts
-4. **Edit** → `childrens_editor` loads each artifact and saves `story_1_edited.md` …
-5. **Art direct** → `book_cover_designer` saves `cover_concept.md`
-6. **Compile** → `ebook_formatter` saves `ebook_content_outline.md`
-7. **Deliver** → `coordinator` summarizes the full pipeline to the user
+| Command | Runtime Surface | Primary Purpose |
+| --- | --- | --- |
+| `uv run adk web . --port 8000` | Browser DevUI | Visual event inspection &amp; chat playground |
+| `uv run adk run swarm` | Terminal REPL | Interactive command-line execution |
+| `uv run adk api_server swarm` | HTTP REST API | Programmatic service integration |
+| `uv run python main.py` | FastAPI Server | SQLite sessions, file artifacts &amp; CORS |
+| `uv run pytest -v` | Test Suite | 15 tests: YAML, artifacts &amp; mocked APIs |
 
-</v-clicks>
-
-<!--
-One natural-language prompt coordinates pre-built specialists, dynamically spawns a missing one, and shares versioned artifacts across the entire session.
--->
-
----
-layout: two-cols
-layoutClass: gap-8
----
-
-# Modular Test Suite (`tests/`)
-
-```bash
-uv run pytest -v
-```
-
-<v-clicks>
-
-- **`test_registry.py`** — YAML loading, persistence round-trip, ephemeral spawning, `DEFAULT_ARTIFACT_INSTRUCTION`, `SkillToolset` discovery
-- **`test_tools.py`** — Async artifact lifecycle, delegated parent artifact scope & `artifact_delta`, mocked Serper API, weather & UTC fallback
-- **`test_server.py`** — FastAPI `/list-apps` & session CRUD, SQLite/file URIs, `EventsCompactionConfig`, CORS
-
-</v-clicks>
-
-::right::
-
-# Technical Stack
-
-| Component | Technology |
-| --- | --- |
-| Runtime | Python ≥ 3.13 · `uv` |
-| Framework | Google ADK ≥ 2.15 · Gemini 3.5 Flash |
-| API & Proxy | FastAPI · Uvicorn · Caddy 2 |
-| Storage | SQLite · PostgreSQL 17 · Local / GCS |
-| Docs | Diátaxis (`docs/`) · Slidev |
-| Testing | `pytest` · `pytest-asyncio` |
+</div>
 
 <!--
-All 15 tests run fast and deterministically without hitting live LLM or search APIs.
+Every ADK runtime surface works out of the box alongside a fast, deterministic 15-test pytest suite.
 -->
 
 ---
 layout: center
-class: text-center
+class: dark-bookend bookend-center
 ---
 
-# Get Started
+<div class="bookend-eyebrow">Python ≥ 3.13 &nbsp;•&nbsp; Google ADK ≥ 2.15.0 &nbsp;•&nbsp; Gemini 3.5 Flash</div>
 
-```bash
-git clone https://github.com/anoochit/adk-swarm.git
-cd adk-swarm && uv sync
-cp .env.example .env    # set GEMINI_API_KEY + SERPER_API_KEY
+# Swarms That Evolve With Your Workload
 
-uv run python main.py          # FastAPI server + DevUI
-docker compose up -d --build   # Universal container deployment
-uv run pytest -v               # Run 15 automated tests
-```
+<p class="bookend-subtitle">
+Future roadmap: Direct peer messaging, database-backed sessions, and observability dashboards
+</p>
 
-<div class="pt-6 text-sm opacity-75">
-ADK Agent Swarm · Declarative · Self-Expanding · Persistent · MIT License
-</div>
+<div class="bookend-bar"></div>
 
 <!--
 Thank you! Clone the repo, explore the Diátaxis documentation in docs/, and try spawning your first specialist agent.
