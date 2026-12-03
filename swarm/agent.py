@@ -5,6 +5,7 @@ Exports `root_agent` and `app` discovered automatically by the ADK CLI.
 from pathlib import Path
 
 from google.adk.apps import App
+from google.adk.apps.app import EventsCompactionConfig
 
 from swarm_registry import SwarmRegistry
 from swarm_tools import (
@@ -32,7 +33,14 @@ def _build() -> App:
     config = Path(__file__).parent.parent / "swarm_config.yaml"
     registry.load_from_config(str(config))
 
-    return App(name="swarm", root_agent=registry.agents[registry.root_agent_name])
+    return App(
+        name="swarm",
+        root_agent=registry.agents[registry.root_agent_name],
+        events_compaction_config=EventsCompactionConfig(
+            compaction_interval=5,
+            overlap_size=1,
+        ),
+    )
 
 
 # Global instances discovered by ADK CLI (adk run / adk web / adk api_server)
