@@ -281,7 +281,9 @@ async def test_export_slidev_deck_validation_and_mocked_exports(monkeypatch, tmp
             Path(args[out_idx]).write_bytes(b"%PDF-1.4 fake-pdf-bytes")
         elif "build" in args:
             assert (cwd / "vite.config.ts").exists()
-            assert "viteSingleFile" in (cwd / "vite.config.ts").read_text(encoding="utf-8")
+            vite_cfg = (cwd / "vite.config.ts").read_text(encoding="utf-8")
+            assert "viteSingleFile" in vite_cfg
+            assert "clearManualChunks" in vite_cfg
             out_idx = args.index("--out") + 1
             from pathlib import Path
 

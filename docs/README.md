@@ -32,6 +32,8 @@ docs/
 │   └── article.md                         # Long-form design article
 └── presentations/
     ├── slides.md                          # Slidev interactive presentation deck
+    ├── style.css                          # Swiss-Technical Slidev stylesheet
+    ├── global-bottom.vue                  # Minimal Slidev footer component
     ├── package.json                       # Slidev scripts (dev, build, export)
-    └── presentation.md                    # Legacy Marp slide source (English)
+    └── presentation.pdf                   # Exported PDF presentation
 ```

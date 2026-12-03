@@ -34,8 +34,25 @@ SINGLEFILE_VITE_CONFIG = """\
 import { defineConfig } from 'vite'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 
+function clearManualChunks() {
+  return {
+    name: 'clear-manual-chunks',
+    enforce: 'post' as const,
+    configResolved(config: any) {
+      for (const key of ['rollupOptions', 'rolldownOptions']) {
+        const out = config.build?.[key]?.output
+        if (Array.isArray(out)) {
+          for (const o of out) delete o.manualChunks
+        } else if (out && typeof out === 'object') {
+          delete out.manualChunks
+        }
+      }
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [viteSingleFile()],
+  plugins: [viteSingleFile(), clearManualChunks()],
 })
 """
 

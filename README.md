@@ -69,7 +69,9 @@ flowchart TD
   - Native ADK sub-agent transfer hierarchies (all non-root agents are linked as `sub_agents` of the coordinator).
 - **Session-Scoped Versioned Artifacts**: Full set of tools for saving, loading, and listing session deliverables (`save_file_as_artifact`, `load_file_artifact`, `list_session_artifacts`) across conversation rounds.
 - **Automatic Context Compaction**: Configures ADK's `EventsCompactionConfig(compaction_interval=5, overlap_size=1)` on the `App` to keep long multi-turn sessions compact.
-- **Native Agent Skills Support**: Agents can discover and execute standard Agent Skills (`swarm/skills/<skill-name>/SKILL.md`) using Google ADK's native `SkillToolset` (e.g. progressive disclosure via `list_skills` and `load_skill`). A `market-research` skill is included.
+- **Native Agent Skills Support**: Agents can discover and execute standard Agent Skills (`swarm/skills/<skill-name>/SKILL.md`, plus optional `references/` and `assets/`) using Google ADK's native `SkillToolset` (progressive disclosure via `list_skills`, `load_skill`, and `load_skill_resource`). Includes `market-research` and `slidev-presentation` skills.
+- **Slidev Presentation Export**: `slide_designer` pairs the `slidev-presentation` skill with `export_slidev_deck` to author Slidev decks and export them directly to **PDF** (`slidev export`) or **single-file HTML** (`slidev build` + `vite-plugin-singlefile`) as versioned session artifacts.
+- **Tiered Gemini Model Routing**: Each specialist in `swarm/config/swarm_config.yaml` is assigned an appropriate Gemini model (`gemini-4-carbon`, `gemini-4-neon`, `gemini-3.8-flash`, or `gemini-3.5-flash-lite`) matched to its reasoning depth and latency profile.
 - **Live Real-World Tools**: Equips agents with Serper Google Search (`serper_search`), live weather (`get_weather_forecast`), and accurate datetime/timezone data (`get_current_datetime`).
 - **Pre-built Specialist Workforce**: 17 ready-to-use agents for engineering, security, research, content creation, solopreneur operations, and creative production.
 - **ADK Native Tooling & FastAPI Server**: Out-of-the-box support for `adk run` (terminal REPL), `adk web` (browser visual playground), `adk api_server`, and a configured FastAPI server (`main.py`) with SQLite session/memory persistence, local filesystem artifacts, and CORS.
@@ -88,12 +90,17 @@ adk-swarm/
 │   ├── config/
 │   │   └── swarm_config.yaml       # Declarative swarm configuration and persisted agents (17 specialists)
 │   ├── skills/
-│   │   └── market-research/
-│   │       └── SKILL.md            # Example Agent Skill auto-discovered by the SkillToolset
+│   │   ├── market-research/
+│   │   │   └── SKILL.md            # Competitive & SWOT market research skill
+│   │   └── slidev-presentation/
+│   │       ├── SKILL.md            # Slidev presentation workflow skill
+│   │       ├── references/         # Copy-ready Slidev layout & Mermaid patterns
+│   │       └── assets/             # Swiss-Technical style.css, global-bottom.vue, package.json
 │   └── tools/
 │       ├── __init__.py             # Tool catalog re-exports & create_swarm_tools factory
 │       ├── orchestration.py        # spawn_agent, list_swarm_agents, delegate_to_agent
 │       ├── artifacts.py            # save_file_as_artifact, load_file_artifact, list_session_artifacts
+│       ├── slidev.py               # export_slidev_deck (PDF & single-file HTML export)
 │       ├── search.py               # serper_search
 │       └── environment.py          # get_weather_forecast, get_current_datetime
 ├── tests/
@@ -224,6 +231,7 @@ docker compose --profile full up -d            # All services together
 | `GEMINI_API_KEY` | _(required)_ | Google AI Studio API key powering Gemini agents. |
 | `SERPER_API_KEY` | _(optional)_ | Serper API key for `serper_search` live web search. |
 | `SWARM_CONFIG_PATH` | `swarm/config/swarm_config.yaml` | Override path to the YAML swarm configuration file. |
+| `SLIDEV_RUNTIME_DIR` | `.adk/slidev_runtime` | Cache directory for Slidev CLI, theme, Playwright, and single-file build plugins used by `export_slidev_deck`. |
 | `SESSION_SERVICE_URI` | `sqlite:///.../.adk/sessions.db` | ADK session store URI used by `main.py`. |
 | `MEMORY_SERVICE_URI` | `sqlite:///.../.adk/memory.db` | ADK memory store URI used by `main.py`. |
 | `ARTIFACT_SERVICE_URI` | `file:///.../.adk/artifacts` | ADK artifact store URI used by `main.py`. |
@@ -235,16 +243,16 @@ docker compose --profile full up -d            # All services together
 
 ## Included Specialist Agents
 
-The default `swarm/config/swarm_config.yaml` registers the following workforce (all on `gemini-3.5-flash` by default):
+The default `swarm/config/swarm_config.yaml` uses `gemini-3.8-flash` as `swarm.default_model` and assigns each specialist an appropriate Gemini tier:
 
-| Category | Agents |
-| --- | --- |
-| **Orchestration** | `coordinator` _(root)_, `generalist` |
-| **Research** | `researcher` |
-| **Engineering & Ops** | `code_reviewer`, `security_auditor`, `docker_engineer`, `linux_admin` |
-| **Children's Content** | `story_writer`, `childrens_editor` |
-| **Solopreneur Business** | `cmo_growth_hacker`, `cfo_operations`, `customer_success`, `legal_advisor` |
-| **Creative & Media** | `book_cover_designer`, `video_scriptwriter`, `video_editor`, `slide_designer` |
+| Category | Agents | Assigned Models |
+| --- | --- | --- |
+| **Orchestration** | `coordinator` _(root)_, `generalist` | `gemini-4-neon`, `gemini-3.8-flash` |
+| **Research** | `researcher` | `gemini-3.8-flash` |
+| **Engineering & Ops** | `code_reviewer`, `security_auditor`, `docker_engineer`, `linux_admin` | `gemini-4-carbon` (review/security), `gemini-3.8-flash` (infra) |
+| **Children's Content** | `story_writer`, `childrens_editor` | `gemini-3.8-flash`, `gemini-3.5-flash-lite` |
+| **Solopreneur Business** | `cmo_growth_hacker`, `cfo_operations`, `customer_success`, `legal_advisor` | `gemini-4-carbon` (CFO/legal), `gemini-3.8-flash` (CMO), `gemini-3.5-flash-lite` (support) |
+| **Creative & Media** | `book_cover_designer`, `video_scriptwriter`, `video_editor`, `slide_designer` | `gemini-4-neon` (slides), `gemini-3.8-flash` (cover/script), `gemini-3.5-flash-lite` (editor) |
 
 Need a specialist that isn't listed? Just ask the coordinator to spawn one — it persists to YAML automatically (see [Example Usage Scenarios](#example-usage-scenarios)).
 
@@ -262,7 +270,8 @@ All tools are modular (organized under `swarm/tools/`) and can be assigned to an
 | **Artifact Management** | `save_file_as_artifact` | `filename`, `content`, `mime_type` | Saves text, markdown, or code as a versioned session artifact. |
 | | `load_file_artifact` | `filename`, `version=None` | Loads a saved artifact from the current session (latest or specific version). |
 | | `list_session_artifacts` | _(none)_ | Lists all artifact files created during the active session. |
-| **Agent Skills** | `skills` | _(managed)_ | Native `SkillToolset` exposing `list_skills`, `load_skill`, and skill resources loaded from `swarm/skills/`. |
+| **Agent Skills** | `skills` | _(managed)_ | Native `SkillToolset` exposing `list_skills`, `load_skill`, and `load_skill_resource` loaded from `swarm/skills/`. |
+| **Slidev Export** | `export_slidev_deck` | `slides_artifact="slides.md"`, `output_format="pdf"`, `output_filename=None`, `with_clicks=False` | Exports a Slidev Markdown artifact to **PDF** (`application/pdf`) or **single-file HTML** (`text/html`) and saves it as a session artifact. |
 | **Real-time Context & Search** | `serper_search` | `query`, `num_results=5` | Google Web Search via Serper API (`google.serper.dev`). Reads `SERPER_API_KEY` from `.env`. |
 | | `get_weather_forecast` | `location="London"` | Real-time weather conditions and 3-day forecast via wttr.in. |
 | | `get_current_datetime` | `timezone="UTC"` | Current time, date, weekday, and ISO timestamp for any IANA timezone. |
@@ -275,11 +284,16 @@ Agents can load standard Agent Skills from the `swarm/skills/` directory. Each s
 
 ```
 swarm/skills/
-└── market-research/
-    └── SKILL.md    # name + description front matter, then workflow instructions
+├── market-research/
+│   └── SKILL.md                # Competitive & SWOT market research workflow
+└── slidev-presentation/
+    ├── SKILL.md                # Slidev presentation authoring & export workflow
+    ├── references/
+    │   └── slide-patterns.md   # Copy-ready Slidev layouts & Mermaid theme
+    └── assets/                 # style.css, global-bottom.vue, package.json
 ```
 
-The registry auto-discovers skills at startup and registers them as the `skills` toolset. Assign `skills` to any agent in the YAML config (the `generalist` and `researcher` already have it) to enable progressive disclosure — the agent lists available skills, loads the relevant one, and follows its workflow.
+The registry auto-discovers skills at startup and registers them as the `skills` toolset. Assign `skills` to any agent in the YAML config (`generalist`, `researcher`, and `slide_designer` already have it) to enable progressive disclosure — the agent lists available skills, loads the relevant `SKILL.md` and supporting resources on demand, and follows its workflow.
 
 ---
 
@@ -291,7 +305,7 @@ Agents and settings are declared hierarchically:
 version: '1.0'
 swarm:
   name: adk_agent_swarm
-  default_model: gemini-3.5-flash
+  default_model: gemini-3.8-flash
   shared_state:
     task_board: []
     active_workers: []
@@ -300,7 +314,7 @@ agents:
   - name: coordinator
     role: Swarm Orchestrator and Dispatcher
     is_root: true                       # Marks the entry-point agent for the App
-    model: gemini-3.5-flash
+    model: gemini-4-neon
     instruction: |
       You are the Coordinator of an ADK Agent Swarm...
     tools:
@@ -315,7 +329,7 @@ agents:
 
   - name: researcher
     role: General Technical Researcher
-    model: gemini-3.5-flash
+    model: gemini-3.8-flash
     instruction: |
       You are an expert researcher...
     tools:
@@ -378,6 +392,12 @@ The coordinator calls:
 
 The coordinator delegates to `cmo_growth_hacker` (marketing plan, using `serper_search` for market context) and `cfo_operations` (pricing review), then saves both deliverables as versioned artifacts in the current session.
 
+### 4. Creating and Exporting a Slidev Presentation
+
+> _"Create a 10-slide technical presentation about Zero-Trust Architecture for Kubernetes with a Mermaid diagram, and export it to both PDF and single-file HTML."_
+
+The coordinator delegates to `slide_designer`, which loads the `slidev-presentation` skill (`SKILL.md`, `references/slide-patterns.md`, and Swiss-Technical starter assets), saves `slides.md` and companion files via `save_file_as_artifact`, and calls `export_slidev_deck` to persist `slides.pdf` and `slides.html` as session artifacts.
+
 ---
 
 ## Documentation & Presentations
@@ -403,7 +423,7 @@ uv run pytest -v
 The modular test suite under [`tests/`](tests/) validates:
 
 - **`tests/test_registry.py`** — YAML parsing and sub-agent hierarchy wiring, dynamic spawning with permanent disk persistence, ephemeral spawning (`persist=False`), automatic `DEFAULT_ARTIFACT_INSTRUCTION` injection, and Agent Skills discovery via `SkillToolset`.
-- **`tests/test_tools.py`** — Versioned artifact creation/listing/retrieval, delegated agent inheritance of parent session/artifact scope and `artifact_delta` propagation, `serper_search` error handling and mocked API responses, and weather/datetime tools (including invalid-timezone fallback).
+- **`tests/test_tools.py`** — Versioned artifact creation/listing/retrieval, delegated agent inheritance of parent session/artifact scope and `artifact_delta` propagation, `export_slidev_deck` validation and mocked PDF/single-HTML export, `serper_search` error handling and mocked API responses, and weather/datetime tools (including invalid-timezone fallback).
 - **`tests/test_server.py`** — FastAPI server app discovery and session lifecycle, SQLite & filesystem storage URIs, `EventsCompactionConfig`, and CORS headers.
 
 ---

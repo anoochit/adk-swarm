@@ -12,9 +12,19 @@ Create a subdirectory under `swarm/skills/` named after your skill (lowercase wi
 swarm/skills/
 ├── market-research/
 │   └── SKILL.md
+├── slidev-presentation/
+│   ├── SKILL.md
+│   ├── references/
+│   │   └── slide-patterns.md
+│   └── assets/
+│       ├── style.css
+│       ├── global-bottom.vue
+│       └── package.json
 └── threat-modeling/
     └── SKILL.md
 ```
+
+*(You can optionally include `references/`, `assets/`, and `scripts/` subdirectories inside a skill folder — ADK's `SkillToolset` automatically exposes them via `load_skill_resource`, as demonstrated in `slidev-presentation`.)*
 
 Example `swarm/skills/threat-modeling/SKILL.md`:
 
@@ -54,7 +64,7 @@ Assign `skills` to any agent in [swarm/config/swarm_config.yaml](../../swarm/con
     - list_session_artifacts
 ```
 
-*(By default, `generalist` and `researcher` already have `skills` assigned.)*
+*(By default, `generalist`, `researcher`, and `slide_designer` already have `skills` assigned.)*
 
 ---
 
@@ -66,4 +76,4 @@ Run the registry skill test or verify discovery directly:
 uv run pytest tests/test_registry.py -k skills -v
 ```
 
-Once active, equipped agents see `list_skills` and `load_skill` tools and load full instructions only when a user request matches the skill's description.
+Once active, equipped agents see `list_skills`, `load_skill`, and `load_skill_resource` tools and load full instructions and assets only when a user request matches the skill's description.
