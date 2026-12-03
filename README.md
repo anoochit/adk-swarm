@@ -3,7 +3,7 @@
 [![Python Version](https://img.shields.io/badge/python-3.13%2B-blue.svg)](https://www.python.org/)
 [![Google ADK](https://img.shields.io/badge/Google%20ADK-2.15%2B-green.svg)](https://github.com/google/adk)
 [![License](https://img.shields.io/badge/license-MIT-purple.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-pytest-brightgreen.svg)](test_swarm.py)
+[![Tests](https://img.shields.io/badge/tests-pytest-brightgreen.svg)](tests/)
 
 A flexible, production-ready **Agent Swarm Architecture** built upon the **Google Agent Development Kit (ADK)**.
 
@@ -79,25 +79,35 @@ flowchart TD
 
 ```
 adk-swarm/
-├── swarm/
-│   ├── __init__.py            # Exports 'app' and 'root_agent' for ADK CLI discovery
-│   └── agent.py               # Application factory wiring registry to ADK App
-├── swarm_registry.py          # SwarmRegistry: manages tools, parses YAML, spawns agents
-├── swarm_tools.py             # Tool implementations: spawn, delegate, artifacts, search, weather, datetime
-├── swarm_config.yaml          # Declarative swarm configuration and persisted agents (17 specialists)
-├── skills/
-│   └── market-research/
-│       └── SKILL.md           # Example Agent Skill auto-discovered by the SkillToolset
+├── main.py                         # FastAPI server (get_fast_api_app + SQLite + file artifacts + CORS)
+├── swarm/                          # Self-contained ADK agent package
+│   ├── __init__.py                 # Exports 'app' and 'root_agent' for ADK CLI discovery
+│   ├── agent.py                    # App factory wiring registry, tools, skills & compaction
+│   ├── registry.py                 # SwarmRegistry: manages tools, parses YAML, spawns agents
+│   ├── config/
+│   │   └── swarm_config.yaml       # Declarative swarm configuration and persisted agents (17 specialists)
+│   ├── skills/
+│   │   └── market-research/
+│   │       └── SKILL.md            # Example Agent Skill auto-discovered by the SkillToolset
+│   └── tools/
+│       ├── __init__.py             # Tool catalog re-exports & create_swarm_tools factory
+│       ├── orchestration.py        # spawn_agent, list_swarm_agents, delegate_to_agent
+│       ├── artifacts.py            # save_file_as_artifact, load_file_artifact, list_session_artifacts
+│       ├── search.py               # serper_search
+│       └── environment.py          # get_weather_forecast, get_current_datetime
+├── tests/
+│   ├── conftest.py                 # Shared pytest fixtures
+│   ├── test_registry.py            # Registry, dynamic spawning, persistence & skills tests
+│   ├── test_tools.py               # Artifact, Serper search, weather & datetime tool tests
+│   └── test_server.py              # FastAPI server, storage URIs, compaction & CORS tests
 ├── docs/
-│   ├── article.md             # Long-form article: building a self-organizing agent swarm
-│   ├── presentation.md        # Marp slide source (English)
-│   ├── presentation.pdf       # Rendered slides (English)
-│   └── presentation-th.pdf    # Rendered slides + speaker notes (Thai)
-├── main.py                    # Standalone demo verifying build, dynamic spawn & persistence
-├── test_swarm.py              # Automated test suite (pytest + pytest-asyncio)
-├── .env.example               # Template for GEMINI_API_KEY / SERPER_API_KEY
-├── pyproject.toml             # Project metadata, dependencies, and build config
-└── uv.lock                    # Locked dependency versions (uv)
+│   ├── article.md                  # Long-form article: building a self-organizing agent swarm
+│   ├── presentation.md             # Marp slide source (English)
+│   ├── presentation.pdf            # Rendered slides (English)
+│   └── presentation-th.pdf         # Rendered slides + speaker notes (Thai)
+├── .env.example                    # Template for GEMINI_API_KEY / SERPER_API_KEY
+├── pyproject.toml                  # Project metadata, dependencies, and pytest config
+└── uv.lock                         # Locked dependency versions (uv)
 ```
 
 ---
@@ -175,12 +185,14 @@ Expose the swarm as an OpenAI-compatible API server:
 uv run adk api_server swarm
 ```
 
-#### Option D: Standalone Python Demo
+#### Option D: FastAPI Server (`main.py`)
 
-Run the verification script that initializes the swarm, spawns a new agent with persistence, and reloads from disk:
+Run the configured FastAPI server (SQLite session & memory services, filesystem artifacts, event compaction, and CORS):
 
 ```bash
 uv run python main.py
+# or with auto-reload:
+uv run uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
 ---
