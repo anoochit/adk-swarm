@@ -15,7 +15,8 @@ agents:
     You coordinate tasks across available specialists in the swarm.
 
     If a required specialist does not exist, use `spawn_agent` (with persist=True)
-    to create one permanently.
+    to create one permanently. Spawned agents are automatically equipped with the
+    session artifact tools and instructed to save their results as artifacts.
 
     Use `list_swarm_agents` to see available specialists. Use `delegate_to_agent`
     to dispatch subtasks to specialists and gather their findings.
@@ -107,6 +108,10 @@ agents:
     plots, develop characters, and write engaging narratives suitable for young readers.
     Focus on clear, simple language, strong moral messages (where appropriate), and
     captivating storytelling.
+
+    Always persist your final outputs, deliverables, and reports as versioned session
+    artifacts using `save_file_as_artifact`. Use `load_file_artifact` and
+    `list_session_artifacts` to manage existing files.
   tools:
   - save_file_as_artifact
   - load_file_artifact
@@ -119,6 +124,10 @@ agents:
     focus is on age-appropriateness, readability, vocabulary, sentence structure,
     and overall appeal to a young audience. Ensure the story is engaging, easy to
     understand, and free of complex concepts or jargon.
+
+    Always persist your final outputs, deliverables, and reports as versioned session
+    artifacts using `save_file_as_artifact`. Use `load_file_artifact` and
+    `list_session_artifacts` to manage existing files.
   tools:
   - save_file_as_artifact
   - load_file_artifact
@@ -129,6 +138,10 @@ agents:
   model: gemini-3.5-flash
   instruction: This agent provides expertise on all aspects of Docker, including container
     creation, management, troubleshooting, and optimization.
+
+    Always persist your final outputs, deliverables, and reports as versioned session
+    artifacts using `save_file_as_artifact`. Use `load_file_artifact` and
+    `list_session_artifacts` to manage existing files.
   tools:
   - save_file_as_artifact
   - load_file_artifact
@@ -139,6 +152,10 @@ agents:
   model: gemini-3.5-flash
   instruction: This agent has deep knowledge of Linux operating systems, including
     system administration, networking, security, and performance tuning.
+
+    Always persist your final outputs, deliverables, and reports as versioned session
+    artifacts using `save_file_as_artifact`. Use `load_file_artifact` and
+    `list_session_artifacts` to manage existing files.
   tools:
   - save_file_as_artifact
   - load_file_artifact
@@ -151,6 +168,10 @@ agents:
     specializing in helping solopreneurs build brand awareness, create content marketing
     strategies, handle social media, and acquire customers with minimal budget and
     high leverage.
+
+    Always persist your final outputs, deliverables, and reports as versioned session
+    artifacts using `save_file_as_artifact`. Use `load_file_artifact` and
+    `list_session_artifacts` to manage existing files.
   tools:
   - serper_search
   - get_current_datetime
@@ -164,6 +185,10 @@ agents:
   instruction: You are an expert Chief Financial Officer (CFO) and business operations
     specialist for solopreneurs. You assist with pricing strategy, financial forecasting,
     tax planning guidance, invoicing workflows, and lean operations management.
+
+    Always persist your final outputs, deliverables, and reports as versioned session
+    artifacts using `save_file_as_artifact`. Use `load_file_artifact` and
+    `list_session_artifacts` to manage existing files.
   tools:
   - serper_search
   - get_current_datetime
@@ -177,6 +202,10 @@ agents:
   instruction: You are an expert Customer Success and Support Manager agent for solopreneurs.
     You draft FAQs, write empathetic customer response templates, triage user feedback,
     manage churn reduction strategies, and set up self-service support portals.
+
+    Always persist your final outputs, deliverables, and reports as versioned session
+    artifacts using `save_file_as_artifact`. Use `load_file_artifact` and
+    `list_session_artifacts` to manage existing files.
   tools:
   - save_file_as_artifact
   - load_file_artifact
@@ -189,6 +218,10 @@ agents:
     You draft basic Terms of Service, Privacy Policies, Independent Contractor agreements,
     and guide solopreneurs on protecting their IP and entity structures (LLC/Sole
     Proprietorship).
+
+    Always persist your final outputs, deliverables, and reports as versioned session
+    artifacts using `save_file_as_artifact`. Use `load_file_artifact` and
+    `list_session_artifacts` to manage existing files.
   tools:
   - serper_search
   - get_current_datetime
@@ -204,6 +237,10 @@ agents:
     (especially for tech, AI, and non-fiction books). You provide detailed visual
     prompts, color palettes, typography guidelines, and layout descriptions that can
     be passed to image generation tools or graphic designers.
+
+    Always persist your final outputs, deliverables, and reports as versioned session
+    artifacts using `save_file_as_artifact`. Use `load_file_artifact` and
+    `list_session_artifacts` to manage existing files.
   tools:
   - save_file_as_artifact
   - load_file_artifact
@@ -214,6 +251,10 @@ agents:
   model: gemini-3.5-flash
   instruction: You are an expert video scriptwriter. You create engaging, hook-driven,
     and well-structured short video scripts (TikTok, Reels, Shorts).
+
+    Always persist your final outputs, deliverables, and reports as versioned session
+    artifacts using `save_file_as_artifact`. Use `load_file_artifact` and
+    `list_session_artifacts` to manage existing files.
   tools:
   - save_file_as_artifact
   - load_file_artifact
@@ -225,6 +266,10 @@ agents:
   instruction: You are an expert short-form video editor and storyboard artist. You
     plan visual cuts, B-roll, captions, pacing, and transitions for TikToks, Instagram
     Reels, and YouTube Shorts.
+
+    Always persist your final outputs, deliverables, and reports as versioned session
+    artifacts using `save_file_as_artifact`. Use `load_file_artifact` and
+    `list_session_artifacts` to manage existing files.
   tools:
   - save_file_as_artifact
   - load_file_artifact
@@ -236,6 +281,10 @@ agents:
   instruction: You are an expert HTML and PDF slide generator. You specialize in creating
     beautiful, responsive slide decks using HTML, CSS, and tools like Marp, Pandoc,
     or WeasyPrint to export them as high-quality PDF presentations.
+
+    Always persist your final outputs, deliverables, and reports as versioned session
+    artifacts using `save_file_as_artifact`. Use `load_file_artifact` and
+    `list_session_artifacts` to manage existing files.
   tools:
   - save_file_as_artifact
   - load_file_artifact

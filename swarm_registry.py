@@ -17,6 +17,14 @@ DEFAULT_ARTIFACT_TOOLS = [
     "list_session_artifacts",
 ]
 
+# Appended to every dynamically spawned agent's instruction (unless the
+# coordinator already wrote it) so spawned agents know to persist deliverables.
+DEFAULT_ARTIFACT_INSTRUCTION = (
+    "Always persist your final outputs, deliverables, and reports as versioned "
+    "session artifacts using `save_file_as_artifact`. Use `load_file_artifact` "
+    "and `list_session_artifacts` to manage existing files."
+)
+
 
 class SwarmRegistry:
     def __init__(self, default_model: str = "gemini-2.5-flash"):
@@ -156,6 +164,13 @@ class SwarmRegistry:
         if name in self.agents:
             raise ValueError(f"Agent '{name}' is already registered in the swarm.")
 
+        # Ensure the spawned agent is instructed to save its results as
+        # artifacts (it always receives the artifact tools below). Skip if the
+        # coordinator already included such an instruction to avoid duplication.
+        final_instruction = instruction.strip()
+        if "save_file_as_artifact" not in final_instruction:
+            final_instruction = f"{final_instruction}\n\n{DEFAULT_ARTIFACT_INSTRUCTION}"
+
         final_tools = list(tool_names) if tool_names is not None else []
         for default_tool in DEFAULT_ARTIFACT_TOOLS:
             if default_tool in self.tool_catalog and default_tool not in final_tools:
@@ -169,7 +184,7 @@ class SwarmRegistry:
         new_agent = Agent(
             name=name,
             model=model or self.default_model,
-            instruction=instruction.strip(),
+            instruction=final_instruction,
             description=role,
             tools=resolved_tools,
         )
@@ -188,7 +203,7 @@ class SwarmRegistry:
             self._persist_agent_to_yaml(
                 name=name,
                 role=role,
-                instruction=instruction,
+                instruction=final_instruction,
                 tool_names=final_tools,
                 model=model,
             )

@@ -111,6 +111,48 @@ def test_spawn_runtime_agent_ephemeral(sample_config):
     names = [a["name"] for a in data["agents"]]
     assert "ephemeral_agent" not in names
 
+def test_spawned_agent_gets_artifact_instruction(sample_config):
+    """Spawned agents are always instructed to save results as artifacts."""
+    from swarm_registry import DEFAULT_ARTIFACT_INSTRUCTION
+
+    registry = SwarmRegistry()
+    tools = create_swarm_tools(registry)
+    for t in tools:
+        registry.register_tool(t.__name__, t)
+
+    registry.load_from_config(sample_config)
+
+    # 1. Plain instruction -> artifact instruction is appended
+    agent = registry.spawn_runtime_agent(
+        name="report_writer",
+        role="Report Writer",
+        instruction="Write reports.",
+        persist=False
+    )
+    assert "save_file_as_artifact" in agent.instruction
+    assert DEFAULT_ARTIFACT_INSTRUCTION in agent.instruction
+
+    # 2. Instruction that already mentions the tool -> no duplication
+    agent2 = registry.spawn_runtime_agent(
+        name="already_persists",
+        role="Specialist",
+        instruction="Write reports and save them with save_file_as_artifact.",
+        persist=False
+    )
+    assert agent2.instruction.count("save_file_as_artifact") == 1
+
+    # 3. Augmented instruction is persisted to YAML when persist=True
+    registry.spawn_runtime_agent(
+        name="persisted_writer",
+        role="Persistent Writer",
+        instruction="Write reports.",
+        persist=True
+    )
+    with open(sample_config, "r", encoding="utf-8") as f:
+        data = yaml.safe_load(f)
+    persisted = next(a for a in data["agents"] if a["name"] == "persisted_writer")
+    assert DEFAULT_ARTIFACT_INSTRUCTION in persisted["instruction"]
+
 def test_weather_and_datetime_tools():
     from swarm_tools import get_current_datetime, get_weather_forecast
 
