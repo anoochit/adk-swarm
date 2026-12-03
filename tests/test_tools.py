@@ -14,6 +14,7 @@ from google.genai import types as genai_types
 from swarm.registry import SwarmRegistry
 from swarm.tools import (
     create_swarm_tools,
+    export_slidev_deck,
     get_current_datetime,
     get_weather_forecast,
     serper_search,
@@ -210,3 +211,113 @@ async def test_delegate_to_agent_inherits_parent_artifact_scope(tmp_path):
 
     # 4. Artifact delta is propagated to the parent tool context actions
     assert "research_report.md" in parent_actions.artifact_delta
+
+
+@pytest.mark.asyncio
+async def test_export_slidev_deck_validation_and_mocked_exports(monkeypatch, tmp_path):
+    """Verify export_slidev_deck input validation, PDF export, and single-file HTML export."""
+    import swarm.tools.slidev as slidev_mod
+
+    artifact_service = InMemoryArtifactService()
+    session = Session(id="slidev_sess", app_name="test_app", user_id="test_user")
+
+    class MockInvocationContext:
+        def __init__(self, s, a):
+            self.app_name = "test_app"
+            self.user_id = "test_user"
+            self.session = s
+            self.artifact_service = a
+
+    ctx = ToolContext(
+        invocation_context=MockInvocationContext(session, artifact_service),
+        event_actions=EventActions(),
+    )
+
+    # 1. Invalid format rejected
+    bad_fmt = await export_slidev_deck(output_format="pptx", tool_context=ctx)
+    assert bad_fmt["status"] == "error"
+    assert "Unsupported output_format" in bad_fmt["message"]
+
+    # 2. Path traversal rejected
+    bad_name = await export_slidev_deck(slides_artifact="../secret.md", tool_context=ctx)
+    assert bad_name["status"] == "error"
+    assert "Invalid slides_artifact" in bad_name["message"]
+
+    # 3. Missing artifact returns clear error
+    missing = await export_slidev_deck(slides_artifact="missing.md", tool_context=ctx)
+    assert missing["status"] == "error"
+    assert "not found" in missing["message"]
+
+    # Seed slides.md into session artifacts
+    await ctx.save_artifact(
+        filename="slides.md",
+        artifact=genai_types.Part(
+            inline_data=genai_types.Blob(
+                mime_type="text/markdown",
+                data=b"---\ntheme: seriph\n---\n\n# Hello Slidev\n",
+            )
+        ),
+    )
+
+    fake_runtime = tmp_path / "slidev_runtime"
+    fake_runtime.mkdir()
+    fake_bin = fake_runtime / "slidev"
+    monkeypatch.setenv("SLIDEV_RUNTIME_DIR", str(fake_runtime))
+
+    async def fake_ensure_runtime(runtime_dir):
+        return fake_bin
+
+    recorded_cmds = []
+
+    async def fake_run_subprocess(args, cwd, timeout=180.0):
+        recorded_cmds.append((list(args), cwd))
+        assert (cwd / "slides.md").exists()
+        assert (cwd / "style.css").exists()
+        assert (cwd / "global-bottom.vue").exists()
+        if "export" in args:
+            out_idx = args.index("--output") + 1
+            from pathlib import Path
+
+            Path(args[out_idx]).write_bytes(b"%PDF-1.4 fake-pdf-bytes")
+        elif "build" in args:
+            assert (cwd / "vite.config.ts").exists()
+            assert "viteSingleFile" in (cwd / "vite.config.ts").read_text(encoding="utf-8")
+            out_idx = args.index("--out") + 1
+            from pathlib import Path
+
+            dist = Path(args[out_idx])
+            dist.mkdir(parents=True, exist_ok=True)
+            (dist / "index.html").write_text("<html><body>Single-file Deck</body></html>", encoding="utf-8")
+        return 0, "ok", ""
+
+    monkeypatch.setattr(slidev_mod, "_ensure_slidev_runtime", fake_ensure_runtime)
+    monkeypatch.setattr(slidev_mod, "_run_subprocess", fake_run_subprocess)
+
+    # 4. PDF export with --with-clicks
+    pdf_res = await export_slidev_deck(
+        slides_artifact="slides.md",
+        output_format="pdf",
+        with_clicks=True,
+        tool_context=ctx,
+    )
+    assert pdf_res["status"] == "success"
+    assert pdf_res["filename"] == "slides.pdf"
+    assert pdf_res["mime_type"] == "application/pdf"
+    assert "--with-clicks" in recorded_cmds[0][0]
+    pdf_part = await ctx.load_artifact("slides.pdf")
+    assert pdf_part is not None
+    assert pdf_part.inline_data.data == b"%PDF-1.4 fake-pdf-bytes"
+
+    # 5. Single-file HTML export
+    html_res = await export_slidev_deck(
+        slides_artifact="slides.md",
+        output_format="html",
+        output_filename="deck_bundle.html",
+        tool_context=ctx,
+    )
+    assert html_res["status"] == "success"
+    assert html_res["filename"] == "deck_bundle.html"
+    assert html_res["mime_type"] == "text/html"
+    html_part = await ctx.load_artifact("deck_bundle.html")
+    assert html_part is not None
+    assert b"Single-file Deck" in html_part.inline_data.data

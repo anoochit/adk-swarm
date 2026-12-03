@@ -1,0 +1,355 @@
+/* Swiss-Technical Slidev Design System
+ * Crisp Light Canvas (#FFFFFF) + Midnight Navy Bookends (#0F172A)
+ * Accents: Royal Blue (#2563EB) & Teal (#0D9488)
+ */
+
+:root {
+  --slidev-theme-primary: #2563eb;
+
+  /* Core Palette */
+  --navy-950: #0f172a;
+  --navy-900: #1e293b;
+  --slate-700: #334155;
+  --slate-600: #475569;
+  --slate-500: #64748b;
+  --slate-400: #94a3b8;
+  --slate-200: #e2e8f0;
+  --slate-100: #f1f5f9;
+  --slate-50: #f8fafc;
+
+  /* Accents */
+  --blue-600: #2563eb;
+  --blue-50: #eff6ff;
+  --teal-600: #0d9488;
+  --teal-500: #14b8a6;
+
+  /* Surfaces */
+  --surface-canvas: #ffffff;
+  --surface-card: #f8fafc;
+  --surface-card-highlight: #eff6ff;
+  --surface-border: #f1f5f9;
+  --surface-border-strong: #e2e8f0;
+}
+
+html,
+body,
+#slide-content,
+.slidev-layout {
+  background-color: var(--surface-canvas);
+  color: var(--navy-950);
+}
+
+/* Base Slide Layout */
+.slidev-layout {
+  font-family: var(--slidev-font-sans), 'Inter', system-ui, -apple-system, sans-serif;
+  padding: 2.1rem 3.25rem 2.5rem 3.25rem;
+  letter-spacing: -0.005em;
+  line-height: 1.48;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Headings — Space Grotesk (mapped to --slidev-font-serif in headmatter) */
+.slidev-layout h1 {
+  font-family: var(--slidev-font-serif), 'Space Grotesk', system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 2rem;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--navy-950);
+  margin-top: 0.25rem;
+  margin-bottom: 1.15rem;
+  margin-left: 0;
+}
+
+.slidev-layout h2 {
+  font-family: var(--slidev-font-serif), 'Space Grotesk', system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 1.35rem;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--navy-950);
+}
+
+.slidev-layout h3 {
+  font-family: var(--slidev-font-sans), 'Inter', system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 0.98rem;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--navy-950);
+  margin-bottom: 0.35rem;
+}
+
+.slidev-layout p {
+  color: var(--slate-600);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.slidev-layout strong {
+  color: var(--navy-950);
+  font-weight: 600;
+}
+
+/* ============================================================
+ * DARK NAVY BOOKEND SLIDES (Cover & Closing)
+ * ============================================================ */
+.slidev-layout.dark-bookend,
+.slidev-layout.cover.dark-bookend {
+  background-color: var(--navy-950) !important;
+  color: #ffffff !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 4rem 4.5rem;
+}
+
+.slidev-layout.dark-bookend.bookend-left {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.slidev-layout.dark-bookend.bookend-center {
+  align-items: center;
+  text-align: center;
+}
+
+.slidev-layout.dark-bookend h1 {
+  color: #ffffff;
+  font-size: 3.35rem;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  margin-top: 0.9rem;
+  margin-bottom: 1.15rem;
+  max-width: 44rem;
+}
+
+.slidev-layout.dark-bookend p.bookend-subtitle {
+  color: var(--slate-400);
+  font-size: 1.05rem;
+  line-height: 1.55;
+  max-width: 34rem;
+  margin: 0;
+}
+
+.bookend-eyebrow {
+  font-family: var(--slidev-font-mono), 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--teal-500);
+}
+
+.bookend-bar {
+  width: 3rem;
+  height: 3px;
+  border-radius: 2px;
+  background-color: var(--blue-600);
+  margin-top: 1.85rem;
+}
+
+/* ============================================================
+ * SECTION KICKERS (01 / PROBLEM STATEMENT)
+ * ============================================================ */
+.kicker {
+  font-family: var(--slidev-font-mono), 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--blue-600);
+  display: block;
+}
+
+.kicker-teal {
+  color: var(--teal-600);
+}
+
+/* ============================================================
+ * SURFACE CARDS (Neutral #F8FAFC & Highlight #EFF6FF)
+ * ============================================================ */
+.pdf-card {
+  background-color: var(--surface-card);
+  border: 1px solid var(--surface-border);
+  border-radius: 0.75rem;
+  padding: 1.5rem 1.65rem;
+}
+
+.pdf-card-white {
+  background-color: #ffffff;
+  border: 1px solid var(--surface-border);
+  border-radius: 0.75rem;
+  padding: 1.35rem 1.45rem;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.035);
+}
+
+.pdf-card-blue {
+  background-color: var(--surface-card-highlight);
+  border: 1px solid #dbeafe;
+  border-radius: 0.75rem;
+  padding: 1.5rem 1.65rem;
+}
+
+.pdf-divider-v {
+  width: 1px;
+  background-color: var(--slate-200);
+  align-self: stretch;
+  margin: 0.5rem 0;
+}
+
+/* Accent Text Helpers */
+.text-accent-blue {
+  color: var(--blue-600) !important;
+}
+
+.text-accent-teal {
+  color: var(--teal-600) !important;
+}
+
+.text-accent-slate {
+  color: var(--slate-600) !important;
+}
+
+/* Step Numbers (01..05) */
+.step-num {
+  font-family: var(--slidev-font-mono), 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--blue-600);
+  margin-bottom: 0.55rem;
+}
+
+.step-num-teal {
+  color: var(--teal-600);
+}
+
+/* Compact Roster Pills */
+.roster-pill {
+  display: inline-block;
+  font-family: var(--slidev-font-mono), 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  font-weight: 500;
+  padding: 0.18rem 0.5rem;
+  border-radius: 0.375rem;
+  background-color: #ffffff;
+  border: 1px solid var(--slate-200);
+  color: var(--navy-950);
+  white-space: nowrap;
+}
+
+.roster-pill-primary {
+  background-color: var(--blue-600);
+  border-color: var(--blue-600);
+  color: #ffffff;
+}
+
+/* ============================================================
+ * INLINE CODE & DARK CODE CARDS
+ * ============================================================ */
+.slidev-layout :not(pre) > code {
+  font-family: var(--slidev-font-mono), 'JetBrains Mono', monospace;
+  font-size: 0.84em;
+  color: var(--navy-950);
+  background-color: transparent;
+  padding: 0;
+  font-weight: 500;
+}
+
+.slidev-layout :not(pre) > code::before,
+.slidev-layout :not(pre) > code::after {
+  content: none;
+}
+
+/* Dark Midnight Navy Code Cards on Light Slides */
+.slidev-code-wrapper,
+.slidev-layout pre.shiki,
+.slidev-layout .slidev-code {
+  background-color: var(--navy-950) !important;
+  color: #e2e8f0 !important;
+  border-radius: 0.75rem !important;
+  border: 1px solid #1e293b;
+  font-family: var(--slidev-font-mono), 'JetBrains Mono', monospace !important;
+  font-size: 0.76rem !important;
+  line-height: 1.55 !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+.slidev-layout pre.shiki {
+  padding: 1.15rem 1.35rem !important;
+  margin: 0 !important;
+}
+
+.slidev-layout pre.shiki span {
+  color: var(--shiki-dark, #e2e8f0) !important;
+}
+
+/* ============================================================
+ * DARK-HEADER TABLES
+ * ============================================================ */
+.slidev-layout table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.78rem;
+  background-color: #ffffff;
+  border: 1px solid var(--slate-200);
+  border-radius: 0.65rem;
+  overflow: hidden;
+}
+
+.slidev-layout thead th {
+  text-align: left;
+  font-family: var(--slidev-font-sans), 'Inter', system-ui, sans-serif;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #ffffff;
+  background-color: var(--navy-950);
+  padding: 0.58rem 0.9rem;
+  border-bottom: none;
+}
+
+.slidev-layout tbody td {
+  padding: 0.56rem 0.9rem;
+  border-bottom: 1px solid var(--slate-100);
+  color: var(--slate-700);
+  vertical-align: middle;
+}
+
+.slidev-layout tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Visual Diagram Container */
+.visual-frame {
+  background-color: var(--surface-card);
+  border: 1px solid var(--surface-border);
+  border-radius: 0.75rem;
+  padding: 0.9rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  max-height: 360px;
+  overflow: hidden;
+}
+
+.visual-frame .mermaid {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+}
+
+.visual-frame .mermaid svg {
+  max-width: 100% !important;
+  max-height: 330px !important;
+  height: auto !important;
+}
+
+/* Remove default Seriph/prose list bullets inside custom cards */
+.slidev-layout ul {
+  list-style: none;
+  padding-left: 0;
+  margin: 0;
+}

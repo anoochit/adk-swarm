@@ -147,3 +147,35 @@ def test_load_skills_toolset(tmp_path):
     roster = registry.list_agents()
     worker_entry = next(a for a in roster if a["name"] == "skilled_worker")
     assert "skills" in worker_entry["tools"]
+
+
+def test_slidev_skill_and_slide_designer_config():
+    """Verify the built-in slidev-presentation skill and slide_designer wiring."""
+    from pathlib import Path
+
+    from google.adk.skills import load_skills_from_dir
+
+    repo_root = Path(__file__).resolve().parent.parent
+    skills_dir = repo_root / "swarm" / "skills"
+    config_path = repo_root / "swarm" / "config" / "swarm_config.yaml"
+
+    skills = {s.frontmatter.name: s for s in load_skills_from_dir(skills_dir)}
+    assert "slidev-presentation" in skills
+    slidev_skill = skills["slidev-presentation"]
+    assert "slide-patterns.md" in slidev_skill.resources.references
+    assert {"style.css", "global-bottom.vue", "package.json"} <= set(
+        slidev_skill.resources.assets.keys()
+    )
+
+    registry = SwarmRegistry()
+    registry.load_skills_toolset(skills_dir)
+    for t in create_swarm_tools(registry):
+        registry.register_tool(t.__name__, t)
+
+    registry.load_from_config(str(config_path))
+    slide_designer = registry.get_agent("slide_designer")
+    assert slide_designer is not None
+    assert "Slidev" in slide_designer.description
+    assert "slidev-presentation" in slide_designer.instruction
+    assert any("SkillToolset" in type(t).__name__ for t in slide_designer.tools)
+    assert any(getattr(t, "__name__", "") == "export_slidev_deck" for t in slide_designer.tools)

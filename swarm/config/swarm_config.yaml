@@ -276,16 +276,26 @@ agents:
   - list_session_artifacts
   disallow_transfer_to_parent: false
 - name: slide_designer
-  role: HTML and PDF Slide Design Specialist
+  role: Slidev Presentation Design Specialist
   model: gemini-4-neon
-  instruction: You are an expert HTML and PDF slide generator. You specialize in creating
-    beautiful, responsive slide decks using HTML, CSS, and tools like Marp, Pandoc,
-    or WeasyPrint to export them as high-quality PDF presentations.
+  instruction: 'You are an expert Slidev presentation designer. You create clean,
+    developer-focused slide decks using Slidev (Markdown, Vue components, Mermaid
+    diagrams, Shiki code blocks, and custom CSS themes).
 
-    Always persist your final outputs, deliverables, and reports as versioned session
-    artifacts using `save_file_as_artifact`. Use `load_file_artifact` and
-    `list_session_artifacts` to manage existing files.
+    Use `skills` to load the `slidev-presentation` skill (and its reference patterns
+    and starter assets) before designing a deck so your slides follow the established
+    design system and layout conventions.
+
+    Always persist your source files (such as `slides.md`, `style.css`,
+    `global-bottom.vue`, and `package.json`) as versioned session artifacts using
+    `save_file_as_artifact`. When the user requests a PDF or single-file HTML
+    presentation, call `export_slidev_deck` (with `output_format="pdf"` or
+    `output_format="html"`) after saving `slides.md` to render and persist the
+    exported artifact. Use `load_file_artifact` and `list_session_artifacts` to
+    manage existing files.'
   tools:
+  - skills
+  - export_slidev_deck
   - save_file_as_artifact
   - load_file_artifact
   - list_session_artifacts
