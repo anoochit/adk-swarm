@@ -35,7 +35,10 @@
 | `MEDIA_VOICE_MODEL` | `gemini-2.5-flash-preview-tts` | `swarm/tools/media.py` | Default Gemini TTS model override for `generate_voice`. |
 | `MEDIA_MUSIC_MODEL` | `models/lyria-realtime-exp` | `swarm/tools/media.py` | Default Lyria RealTime model override for `generate_music`. |
 | `SWARM_CONFIG_PATH` | `swarm/config/swarm_config.yaml` | `swarm/agent.py` | Path to the YAML swarm configuration file. |
-| `SLIDEV_RUNTIME_DIR` | `<root>/.adk/slidev_runtime` | `swarm/tools/slidev.py` | Cached Node.js runtime directory for Slidev PDF export. |
+| `SLIDEV_RUNTIME_DIR` | `<root>/.adk/slidev_runtime` | `swarm/tools/slidev.py` | Cached Node.js runtime directory for Slidev PDF export and live preview server staging. |
+| `SLIDEV_DEFAULT_PORT` | `3030` | `swarm/tools/slidev.py` | Starting TCP port searched by `start_slidev_server` when `port` is omitted. |
+| `SLIDEV_SERVER_HOST` | `127.0.0.1` | `swarm/tools/slidev.py` | Bind interface for `start_slidev_server` (passes `--remote` to Slidev for non-loopback hosts such as `0.0.0.0`). |
+| `SLIDEV_PUBLIC_BASE_URL` | *(optional)* | `swarm/tools/slidev.py` | Public base URL override returned by `start_slidev_server` (e.g. behind a reverse proxy or container). |
 | `SESSION_SERVICE_URI` | `sqlite:///<root>/.adk/sessions.db` | `main.py` | ADK session service backend URI. |
 | `MEMORY_SERVICE_URI` | `sqlite:///<root>/.adk/memory.db` | `main.py` | ADK memory service backend URI. |
 | `ARTIFACT_SERVICE_URI` | `file:///<root>/.adk/artifacts` | `main.py` | ADK artifact service backend URI. |

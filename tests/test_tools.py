@@ -18,6 +18,8 @@ from swarm.tools import (
     get_current_datetime,
     get_weather_forecast,
     serper_search,
+    start_slidev_server,
+    stop_slidev_server,
 )
 
 
@@ -302,3 +304,138 @@ async def test_export_slidev_deck_validation_and_mocked_pdf_export(monkeypatch, 
     assert custom_res["status"] == "success"
     assert custom_res["filename"] == "custom_deck.pdf"
     assert "--with-clicks" not in recorded_cmds[1][0]
+
+
+@pytest.mark.asyncio
+async def test_start_and_stop_slidev_server_lifecycle(monkeypatch, tmp_path):
+    """Verify start_slidev_server / stop_slidev_server validation, startup, reuse, and stop."""
+    import swarm.tools.slidev as slidev_mod
+
+    slidev_mod._ACTIVE_SERVERS.clear()
+
+    artifact_service = InMemoryArtifactService()
+    session = Session(id="slidev_srv_sess", app_name="test_app", user_id="test_user")
+
+    class MockInvocationContext:
+        def __init__(self, s, a):
+            self.app_name = "test_app"
+            self.user_id = "test_user"
+            self.session = s
+            self.artifact_service = a
+
+    ctx = ToolContext(
+        invocation_context=MockInvocationContext(session, artifact_service),
+        event_actions=EventActions(),
+    )
+
+    # 1. Validation checks
+    bad_name = await start_slidev_server(slides_artifact="../evil.md", tool_context=ctx)
+    assert bad_name["status"] == "error"
+    assert "Invalid slides_artifact" in bad_name["message"]
+
+    bad_port = await start_slidev_server(slides_artifact="slides.md", port=80, tool_context=ctx)
+    assert bad_port["status"] == "error"
+    assert "Invalid port" in bad_port["message"]
+
+    missing = await start_slidev_server(slides_artifact="missing.md", tool_context=ctx)
+    assert missing["status"] == "error"
+    assert "not found" in missing["message"]
+
+    # Seed slides.md into session artifacts
+    await ctx.save_artifact(
+        filename="slides.md",
+        artifact=genai_types.Part(
+            inline_data=genai_types.Blob(
+                mime_type="text/markdown",
+                data=b"---\ntheme: seriph\n---\n\n# Live Slidev v1\n",
+            )
+        ),
+    )
+
+    fake_runtime = tmp_path / "slidev_runtime"
+    fake_runtime.mkdir()
+    fake_bin = fake_runtime / "slidev"
+    monkeypatch.setenv("SLIDEV_RUNTIME_DIR", str(fake_runtime))
+    monkeypatch.delenv("SLIDEV_PUBLIC_BASE_URL", raising=False)
+    monkeypatch.delenv("SLIDEV_SERVER_HOST", raising=False)
+
+    async def fake_ensure_runtime(runtime_dir, *, require_playwright=True):
+        assert require_playwright is False
+        return fake_bin
+
+    class FakeProc:
+        def __init__(self, pid):
+            self.pid = pid
+            self.returncode = None
+            self.terminated = False
+
+        def poll(self):
+            return self.returncode
+
+    spawned: list[tuple[list[str], object, FakeProc]] = []
+
+    def fake_spawn(cmd, cwd, log_path):
+        assert (cwd / "slides.md").exists()
+        assert (cwd / "style.css").exists()
+        assert (cwd / "global-bottom.vue").exists()
+        proc = FakeProc(pid=4242 + len(spawned))
+        spawned.append((list(cmd), cwd, proc))
+        return proc
+
+    async def fake_wait_ready(proc, port, log_path, timeout=30.0):
+        return None
+
+    terminated_pids: list[int] = []
+
+    def fake_terminate(proc):
+        proc.terminated = True
+        proc.returncode = 0
+        terminated_pids.append(proc.pid)
+
+    monkeypatch.setattr(slidev_mod, "_ensure_slidev_runtime", fake_ensure_runtime)
+    monkeypatch.setattr(slidev_mod, "_find_free_port", lambda host="127.0.0.1": 3035)
+    monkeypatch.setattr(slidev_mod, "_spawn_slidev_server_process", fake_spawn)
+    monkeypatch.setattr(slidev_mod, "_wait_for_server_ready", fake_wait_ready)
+    monkeypatch.setattr(slidev_mod, "_terminate_process", fake_terminate)
+
+    # 2. First start launches a server and returns URLs
+    start_res = await start_slidev_server(slides_artifact="slides.md", tool_context=ctx)
+    assert start_res["status"] == "success"
+    assert start_res["url"] == "http://localhost:3035/"
+    assert start_res["presenter_url"] == "http://localhost:3035/presenter/"
+    assert start_res["overview_url"] == "http://localhost:3035/overview/"
+    assert start_res["port"] == 3035
+    assert start_res["pid"] == 4242
+    assert start_res["reused"] is False
+    assert len(spawned) == 1
+    assert "--port" in spawned[0][0]
+    assert "3035" in spawned[0][0]
+
+    # 3. Updating slides.md and calling start_slidev_server again reuses the live server
+    await ctx.save_artifact(
+        filename="slides.md",
+        artifact=genai_types.Part(
+            inline_data=genai_types.Blob(
+                mime_type="text/markdown",
+                data=b"---\ntheme: seriph\n---\n\n# Live Slidev v2\n",
+            )
+        ),
+    )
+    reuse_res = await start_slidev_server(slides_artifact="slides.md", tool_context=ctx)
+    assert reuse_res["status"] == "success"
+    assert reuse_res["reused"] is True
+    assert reuse_res["url"] == "http://localhost:3035/"
+    assert len(spawned) == 1
+    serve_dir = spawned[0][1]
+    assert "# Live Slidev v2" in (serve_dir / "slides.md").read_text(encoding="utf-8")
+
+    # 4. Stop server terminates process and clears registry
+    stop_res = await stop_slidev_server(tool_context=ctx)
+    assert stop_res["status"] == "success"
+    assert stop_res["port"] == 3035
+    assert terminated_pids == [4242]
+    assert slidev_mod._ACTIVE_SERVERS == {}
+
+    # 5. Stopping again returns warning
+    stop_again = await stop_slidev_server(tool_context=ctx)
+    assert stop_again["status"] == "warning"

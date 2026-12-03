@@ -7,7 +7,7 @@
 
 A flexible, production-ready **Agent Swarm Architecture** built upon the **Google Agent Development Kit (ADK)**.
 
-It provides declarative agent definitions via YAML, dynamic runtime agent generation with automatic on-disk persistence, session-scoped versioned artifacts, native Agent Skills support, multi-media generation (image, video, voice, and music), Slidev PDF export, and real-time environment intelligence (live web search, weather, and timezone timestamps).
+It provides declarative agent definitions via YAML, dynamic runtime agent generation with automatic on-disk persistence, session-scoped versioned artifacts, native Agent Skills support, multi-media generation (image, video, voice, and music), Slidev live preview server & PDF export, and real-time environment intelligence (live web search, weather, and timezone timestamps).
 
 The default configuration ships with **22 specialist agents** spanning orchestration, engineering, research, children's content, solopreneur business ops, and creative/multi-media production — all editable in a single `swarm/config/swarm_config.yaml`.
 
@@ -49,7 +49,7 @@ flowchart TD
         T4[save / load / list session artifacts]
         T5[skills: SkillToolset]
         T6[generate_image / video / voice / music]
-        T7[export_slidev_deck]
+        T7[export_slidev_deck / start & stop Slidev server]
     end
 
     Researcher --> T1
@@ -72,7 +72,7 @@ flowchart TD
 - **Session-Scoped Versioned Artifacts**: Full set of tools for saving, loading, and listing session deliverables (`save_file_as_artifact`, `load_file_artifact`, `list_session_artifacts`) across conversation rounds.
 - **Automatic Context Compaction**: Configures ADK's `EventsCompactionConfig(compaction_interval=5, overlap_size=1)` on the `App` to keep long multi-turn sessions compact.
 - **Native Agent Skills Support**: Agents can discover and execute standard Agent Skills (`swarm/skills/<skill-name>/SKILL.md`, plus optional `references/` and `assets/`) using Google ADK's native `SkillToolset` (progressive disclosure via `list_skills`, `load_skill`, and `load_skill_resource`). Includes `market-research` and `slidev-presentation` skills.
-- **Slidev Presentation Export**: `slide_designer` pairs the `slidev-presentation` skill with `export_slidev_deck` to author Slidev decks and export them directly to **PDF** (`slidev export`) as versioned session artifacts.
+- **Slidev Live Preview & PDF Export**: `slide_designer` pairs the `slidev-presentation` skill with `start_slidev_server`, `stop_slidev_server`, and `export_slidev_deck` to author Slidev decks, launch a live hot-reloading preview server returning clickable URLs in chat, and export decks directly to **PDF** (`slidev export`) as versioned session artifacts.
 - **Multi-Media Generation (Image, Video, Voice, Music)**: Built-in `google-genai` tools (`generate_image`, `generate_video`, `generate_voice`, `generate_music`) powered by Imagen, Veo, Gemini TTS, and Lyria RealTime — saving generated PNG/JPEG, MP4, and WAV files directly as versioned session artifacts.
 - **Tiered Gemini Model Routing**: Each specialist in `swarm/config/swarm_config.yaml` is assigned an appropriate Gemini model (`gemini-4-carbon`, `gemini-4-neon`, `gemini-3.8-flash`, or `gemini-3.5-flash-lite`) matched to its reasoning depth and latency profile.
 - **Live Real-World Tools**: Equips agents with Serper Google Search (`serper_search`), live weather (`get_weather_forecast`), and accurate datetime/timezone data (`get_current_datetime`).
@@ -104,7 +104,7 @@ adk-swarm/
 │       ├── orchestration.py        # spawn_agent, list_swarm_agents, delegate_to_agent
 │       ├── artifacts.py            # save_file_as_artifact, load_file_artifact, list_session_artifacts
 │       ├── media.py                # generate_image, generate_video, generate_voice, generate_music
-│       ├── slidev.py               # export_slidev_deck (PDF export)
+│       ├── slidev.py               # export_slidev_deck, start_slidev_server, stop_slidev_server
 │       ├── search.py               # serper_search
 │       └── environment.py          # get_weather_forecast, get_current_datetime
 ├── tests/
@@ -240,7 +240,10 @@ docker compose --profile full up -d            # All services together
 | `MEDIA_VOICE_MODEL` | `gemini-2.5-flash-preview-tts` | Default Gemini TTS model override for `generate_voice`. |
 | `MEDIA_MUSIC_MODEL` | `models/lyria-realtime-exp` | Default Lyria RealTime model override for `generate_music`. |
 | `SWARM_CONFIG_PATH` | `swarm/config/swarm_config.yaml` | Override path to the YAML swarm configuration file. |
-| `SLIDEV_RUNTIME_DIR` | `.adk/slidev_runtime` | Cache directory for Slidev CLI, theme, and Playwright used by `export_slidev_deck`. |
+| `SLIDEV_RUNTIME_DIR` | `.adk/slidev_runtime` | Cache directory for Slidev CLI, theme, Playwright, and staged server decks used by `swarm/tools/slidev.py`. |
+| `SLIDEV_DEFAULT_PORT` | `3030` | Starting TCP port searched by `start_slidev_server` when `port` is omitted. |
+| `SLIDEV_SERVER_HOST` | `127.0.0.1` | Bind interface for `start_slidev_server` (passing `--remote` to Slidev when set to a non-loopback host such as `0.0.0.0`). |
+| `SLIDEV_PUBLIC_BASE_URL` | _(optional)_ | Public base URL override returned by `start_slidev_server` (e.g. behind a reverse proxy or container). |
 | `SESSION_SERVICE_URI` | `sqlite:///.../.adk/sessions.db` | ADK session store URI used by `main.py`. |
 | `MEMORY_SERVICE_URI` | `sqlite:///.../.adk/memory.db` | ADK memory store URI used by `main.py`. |
 | `ARTIFACT_SERVICE_URI` | `file:///.../.adk/artifacts` | ADK artifact store URI used by `main.py`. |
@@ -281,7 +284,9 @@ All tools are modular (organized under `swarm/tools/`) and can be assigned to an
 | | `load_file_artifact` | `filename`, `version=None` | Loads a saved artifact from the current session (latest or specific version). |
 | | `list_session_artifacts` | _(none)_ | Lists all artifact files created during the active session. |
 | **Agent Skills** | `skills` | _(managed)_ | Native `SkillToolset` exposing `list_skills`, `load_skill`, and `load_skill_resource` loaded from `swarm/skills/`. |
-| **Slidev Export** | `export_slidev_deck` | `slides_artifact="slides.md"`, `output_filename=None`, `with_clicks=False` | Exports a Slidev Markdown artifact to **PDF** (`application/pdf`) and saves it as a session artifact. |
+| **Slidev Presentations** | `export_slidev_deck` | `slides_artifact="slides.md"`, `output_filename=None`, `with_clicks=False` | Exports a Slidev Markdown artifact to **PDF** (`application/pdf`) and saves it as a session artifact. |
+| | `start_slidev_server` | `slides_artifact="slides.md"`, `port=None` | Starts (or hot-reloads) a live Slidev dev server for a session artifact and returns clickable `url`, `presenter_url`, and `overview_url`. |
+| | `stop_slidev_server` | `port=None` | Stops the active Slidev dev server for the current session (or a specific port). |
 | **Multi-Media Generation** | `generate_image` | `prompt`, `output_filename="generated_image.png"`, `aspect_ratio="1:1"`, `negative_prompt=None`, `model=None` | Generates an image via Imagen (or `gemini-*` image model) and saves it as a versioned session artifact. |
 | | `generate_video` | `prompt`, `output_filename="generated_video.mp4"`, `aspect_ratio="16:9"`, `duration_seconds=8`, `reference_image_artifact=None`, `negative_prompt=None`, `model=None` | Generates a text-to-video or image-to-video clip via Google Veo and saves the MP4 as a session artifact. |
 | | `generate_voice` | `text`, `output_filename="generated_voice.wav"`, `voice_name="Kore"`, `speaker_voices=None`, `style_instructions=None`, `model=None` | Synthesizes single- or multi-speaker speech via Gemini TTS and saves a RIFF WAV artifact (`audio/wav`). |
@@ -301,7 +306,7 @@ swarm/skills/
 ├── market-research/
 │   └── SKILL.md                # Competitive & SWOT market research workflow
 └── slidev-presentation/
-    ├── SKILL.md                # Slidev presentation authoring & export workflow
+    ├── SKILL.md                # Slidev presentation authoring, live preview & export workflow
     ├── references/
     │   └── slide-patterns.md   # Copy-ready Slidev layouts & Mermaid theme
     └── assets/                 # style.css, global-bottom.vue, package.json
@@ -406,11 +411,11 @@ The coordinator calls:
 
 The coordinator delegates to `cmo_growth_hacker` (marketing plan, using `serper_search` for market context) and `cfo_operations` (pricing review), then saves both deliverables as versioned artifacts in the current session.
 
-### 4. Creating and Exporting a Slidev Presentation
+### 4. Creating, Previewing, and Exporting a Slidev Presentation
 
-> _"Create a 10-slide technical presentation about Zero-Trust Architecture for Kubernetes with a Mermaid diagram, and export it to PDF."_
+> _"Create a 10-slide technical presentation about Zero-Trust Architecture for Kubernetes with a Mermaid diagram, run the Slidev preview server so I can view it, and export it to PDF."_
 
-The coordinator delegates to `slide_designer`, which loads the `slidev-presentation` skill (`SKILL.md`, `references/slide-patterns.md`, and Swiss-Technical starter assets), saves `slides.md` and companion files via `save_file_as_artifact`, and calls `export_slidev_deck` to persist `slides.pdf` as a session artifact.
+The coordinator delegates to `slide_designer`, which loads the `slidev-presentation` skill (`SKILL.md`, `references/slide-patterns.md`, and Swiss-Technical starter assets), saves `slides.md` and companion files via `save_file_as_artifact`, calls `start_slidev_server` to return the live Slidev URL (plus presenter and overview links) in chat, and calls `export_slidev_deck` to persist `slides.pdf` as a session artifact. When you are done previewing, ask to stop the server and `slide_designer` calls `stop_slidev_server`.
 
 ### 5. Generating Multi-Media Assets (Image, Video, Voice, Music)
 
@@ -443,7 +448,7 @@ uv run pytest -v
 The modular test suite under [`tests/`](tests/) validates:
 
 - **`tests/test_registry.py`** — YAML parsing and sub-agent hierarchy wiring, dynamic spawning with permanent disk persistence, ephemeral spawning (`persist=False`), automatic `DEFAULT_ARTIFACT_INSTRUCTION` injection, and Agent Skills discovery via `SkillToolset`.
-- **`tests/test_tools.py`** — Versioned artifact creation/listing/retrieval, delegated agent inheritance of parent session/artifact scope and `artifact_delta` propagation, `export_slidev_deck` validation and mocked PDF export, `serper_search` error handling and mocked API responses, and weather/datetime tools (including invalid-timezone fallback).
+- **`tests/test_tools.py`** — Versioned artifact creation/listing/retrieval, delegated agent inheritance of parent session/artifact scope and `artifact_delta` propagation, `export_slidev_deck` validation and mocked PDF export, `start_slidev_server` / `stop_slidev_server` lifecycle and hot-reload reuse, `serper_search` error handling and mocked API responses, and weather/datetime tools (including invalid-timezone fallback).
 - **`tests/test_media.py`** — Validation and mocked end-to-end tests for `generate_image` (Imagen & Gemini), `generate_video` (Veo text-to-video & image-to-video polling), `generate_voice` (single- and multi-speaker WAV wrapping), `generate_music` (Lyria RealTime stereo WAV streaming), and YAML wiring of the 5 media specialist agents.
 - **`tests/test_server.py`** — FastAPI server app discovery and session lifecycle, SQLite & filesystem storage URIs, `EventsCompactionConfig`, and CORS headers.
 

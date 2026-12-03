@@ -319,7 +319,7 @@ Every spawned agent automatically receives artifact tools and DEFAULT_ARTIFACT_I
     </svg>
     <div>
       <h3 class="!m-0 !mb-0.5">Live Environment &amp; Multi-Media Tools</h3>
-      <p class="!m-0 !text-[0.84rem]"><code>serper_search</code>, weather/datetime, <code>export_slidev_deck</code>, and <code>generate_image / video / voice / music</code>.</p>
+      <p class="!m-0 !text-[0.84rem]"><code>serper_search</code>, weather/datetime, Slidev (<code>start/stop</code> server &amp; PDF export), and <code>generate_image / video / voice / music</code>.</p>
     </div>
   </div>
   <div v-click class="pdf-card-white flex items-center gap-5 !py-3.5 !px-5">
@@ -423,12 +423,12 @@ The same container runs locally with zero configuration or scales up with Postgr
 | `uv run adk run swarm` | Terminal REPL | Interactive command-line execution |
 | `uv run adk api_server swarm` | HTTP REST API | Programmatic service integration |
 | `uv run python main.py` | FastAPI Server | SQLite sessions, file artifacts &amp; CORS |
-| `uv run pytest -v` | Test Suite | 23 tests: YAML, artifacts, media &amp; mocked APIs |
+| `uv run pytest -v` | Test Suite | 24 tests: YAML, artifacts, Slidev, media &amp; mocked APIs |
 
 </div>
 
 <!--
-Every ADK runtime surface works out of the box alongside a fast, deterministic 23-test pytest suite.
+Every ADK runtime surface works out of the box alongside a fast, deterministic 24-test pytest suite.
 -->
 
 ---

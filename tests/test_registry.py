@@ -178,4 +178,5 @@ def test_slidev_skill_and_slide_designer_config():
     assert "Slidev" in slide_designer.description
     assert "slidev-presentation" in slide_designer.instruction
     assert any("SkillToolset" in type(t).__name__ for t in slide_designer.tools)
-    assert any(getattr(t, "__name__", "") == "export_slidev_deck" for t in slide_designer.tools)
+    tool_names = {getattr(t, "__name__", "") for t in slide_designer.tools}
+    assert {"export_slidev_deck", "start_slidev_server", "stop_slidev_server"} <= tool_names

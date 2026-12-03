@@ -64,7 +64,7 @@ Dynamically spawned agents can easily forget to persist outputs if the coordinat
 - Automatically appending `DEFAULT_ARTIFACT_TOOLS` (`save_file_as_artifact`, `load_file_artifact`, `list_session_artifacts`).
 - Automatically appending `DEFAULT_ARTIFACT_INSTRUCTION` unless the prompt already mentions `save_file_as_artifact`.
 
-The same versioned `ArtifactService` also stores binary outputs produced by `swarm/tools/media.py` (`image/png`, `video/mp4`, `audio/wav` from Imagen, Veo, Gemini TTS, and Lyria RealTime) and `swarm/tools/slidev.py` (`application/pdf`). Because artifacts are session-scoped, specialists can chain binary outputs — for example, `media_producer` or `video_generator` can render a keyframe with `generate_image` and pass its filename directly to `generate_video(..., reference_image_artifact=...)`.
+The same versioned `ArtifactService` also stores binary outputs produced by `swarm/tools/media.py` (`image/png`, `video/mp4`, `audio/wav` from Imagen, Veo, Gemini TTS, and Lyria RealTime) and `swarm/tools/slidev.py` (`application/pdf` via `export_slidev_deck`). In addition, `swarm/tools/slidev.py` stages session Slidev artifacts into per-session live preview servers (`start_slidev_server` / `stop_slidev_server`) with Vite HMR hot-reload so agents can return clickable preview URLs directly in chat. Because artifacts are session-scoped, specialists can chain binary outputs — for example, `media_producer` or `video_generator` can render a keyframe with `generate_image` and pass its filename directly to `generate_video(..., reference_image_artifact=...)`.
 
 ### 6. Context Compaction & Local-First Persistence
 

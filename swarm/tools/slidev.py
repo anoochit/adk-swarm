@@ -101,17 +101,32 @@ def _safe_dir_name(session_key: str) -> str:
 
 
 def _is_port_available(port: int, host: str = "127.0.0.1") -> bool:
-    """Return True if nothing is listening on (host, port) and we can bind to it."""
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
-        probe.settimeout(0.2)
-        if probe.connect_ex(("127.0.0.1", port)) == 0:
-            return False
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+    """Return True if nothing is listening on IPv4/IPv6 loopback and we can bind to port."""
+    for family, addr in (
+        (socket.AF_INET, "127.0.0.1"),
+        (socket.AF_INET6, "::1"),
+    ):
         try:
-            sock.bind((host, port))
-            return True
+            with socket.socket(family, socket.SOCK_STREAM) as probe:
+                probe.settimeout(0.2)
+                if probe.connect_ex((addr, port)) == 0:
+                    return False
         except OSError:
+            pass
+
+    for family, bind_addr in (
+        (socket.AF_INET, host if ":" not in host else "127.0.0.1"),
+        (socket.AF_INET6, "::1"),
+    ):
+        try:
+            with socket.socket(family, socket.SOCK_STREAM) as sock:
+                sock.bind((bind_addr, port))
+        except OSError as err:
+            # Skip IPv6 bind check only if IPv6 is unsupported on the host
+            if family == socket.AF_INET6 and getattr(err, "errno", None) in (97, 10047):
+                continue
             return False
+    return True
 
 
 def _find_free_port(
@@ -238,7 +253,7 @@ async def _wait_for_server_ready(
 ) -> None:
     """Poll until the Slidev HTTP server accepts requests or the process exits."""
     deadline = time.monotonic() + timeout
-    probe_url = f"http://127.0.0.1:{port}/"
+    probe_urls = (f"http://localhost:{port}/", f"http://127.0.0.1:{port}/")
 
     while time.monotonic() < deadline:
         if proc.poll() is not None:
@@ -249,8 +264,9 @@ async def _wait_for_server_ready(
                 f"Slidev server exited unexpectedly (exit {proc.returncode}): {detail}"
             )
 
-        if await asyncio.to_thread(_http_probe, probe_url):
-            return
+        for probe_url in probe_urls:
+            if await asyncio.to_thread(_http_probe, probe_url):
+                return
 
         await asyncio.sleep(0.25)
 
@@ -401,7 +417,7 @@ async def export_slidev_deck(
 
     runtime_dir = _resolve_runtime_dir()
     try:
-        slidev_bin = await _ensure_slidev_runtime(runtime_dir, require_playwright=True)
+        slidev_bin = await _ensure_slidev_runtime(runtime_dir)
     except Exception as e:
         return {"status": "error", "message": str(e)}
 

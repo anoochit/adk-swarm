@@ -65,7 +65,7 @@ All 22 agents in the default `swarm_config.yaml` include the three session artif
 | `book_cover_designer` | Creative & Media | `gemini-3.8-flash` | Book Cover Designer and Creative Art Director | — |
 | `video_scriptwriter` | Creative & Media | `gemini-3.8-flash` | Short-Form Video Scriptwriter | — |
 | `video_editor` | Creative & Media | `gemini-3.5-flash-lite` | Video Editor and Storyboard Artist | — |
-| `slide_designer` | Creative & Media | `gemini-4-neon` | Slidev Presentation Design Specialist | `skills`, `export_slidev_deck` |
+| `slide_designer` | Creative & Media | `gemini-4-neon` | Slidev Presentation Design Specialist | `skills`, `export_slidev_deck`, `start_slidev_server`, `stop_slidev_server` |
 | `media_producer` | Multi-Media Generation | `gemini-4-neon` | Multi-Media Creative Producer & Director | `generate_image`, `generate_video`, `generate_voice`, `generate_music` |
 | `image_generator` | Multi-Media Generation | `gemini-3.8-flash` | Visual & Image Generation Specialist | `generate_image` |
 | `video_generator` | Multi-Media Generation | `gemini-3.8-flash` | AI Video Generation Specialist | `generate_video`, `generate_image` |

@@ -4,7 +4,7 @@
 
 ---
 
-> **TL;DR** — We built an open-source Agent Swarm framework on top of Google's Agent Development Kit (ADK) that lets you define an army of AI specialists in a single YAML file, then watch the coordinator spawn brand-new agents on the fly when it encounters a task no existing specialist can handle. Spawned agents are automatically persisted to disk, survive restarts, and immediately join the swarm's hierarchy. The system ships with live web search, weather intelligence, timezone-aware timestamps, versioned session artifacts, Slidev PDF export, multi-media generation (image, video, voice, and music), and native ADK Skills support — all wirable from configuration.
+> **TL;DR** — We built an open-source Agent Swarm framework on top of Google's Agent Development Kit (ADK) that lets you define an army of AI specialists in a single YAML file, then watch the coordinator spawn brand-new agents on the fly when it encounters a task no existing specialist can handle. Spawned agents are automatically persisted to disk, survive restarts, and immediately join the swarm's hierarchy. The system ships with live web search, weather intelligence, timezone-aware timestamps, versioned session artifacts, Slidev live preview server & PDF export, multi-media generation (image, video, voice, and music), and native ADK Skills support — all wirable from configuration.
 
 ---
 
@@ -641,7 +641,7 @@ async def test_artifact_tools():
 
 ### External API Mocking & FastAPI Server Tests
 
-- `tests/test_tools.py` tests `serper_search` with both error cases (missing API key, empty query) and mocked success responses, `export_slidev_deck` validation and mocked PDF export, plus weather and datetime tools (including invalid-timezone UTC fallback).
+- `tests/test_tools.py` tests `serper_search` with both error cases (missing API key, empty query) and mocked success responses, `export_slidev_deck` validation and mocked PDF export, `start_slidev_server` / `stop_slidev_server` lifecycle and hot-reload reuse, plus weather and datetime tools (including invalid-timezone UTC fallback).
 - `tests/test_media.py` tests `generate_image` (Imagen & Gemini), `generate_video` (Veo text-to-video & image-to-video polling), `generate_voice` (single- and multi-speaker WAV wrapping), `generate_music` (Lyria RealTime stereo WAV streaming), and the 5 media specialist agents in `swarm_config.yaml`.
 - `tests/test_server.py` validates FastAPI app discovery (`/list-apps`), session creation/deletion lifecycle, SQLite & filesystem storage URIs, `EventsCompactionConfig`, and CORS headers.
 
@@ -720,7 +720,7 @@ Every artifact is versioned and shared across the parent session, the newly spaw
 | Agent Framework | Google ADK | ≥ 2.15.0 |
 | LLM | Tiered Gemini (`gemini-4-carbon`, `gemini-4-neon`, `gemini-3.8-flash`, `gemini-3.5-flash-lite`) | — |
 | Multi-Media Gen | Google GenAI (Imagen 4, Veo 3, Gemini TTS, Lyria RealTime) | — |
-| Slidev Export | `@slidev/cli` + Playwright Chromium (PDF) | — |
+| Slidev Presentations | `@slidev/cli` (live preview server) + Playwright Chromium (PDF export) | — |
 | HTTP Server | FastAPI + Uvicorn (via `get_fast_api_app`) | — |
 | Persistence | SQLite (sessions & memory) + Local Filesystem (artifacts) | — |
 | Configuration | YAML (PyYAML) | ≥ 6.0.4 |
