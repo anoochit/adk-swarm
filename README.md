@@ -9,7 +9,7 @@ A flexible, production-ready **Agent Swarm Architecture** built upon the **Googl
 
 It provides declarative agent definitions via YAML, dynamic runtime agent generation with automatic on-disk persistence, session-scoped versioned artifacts, native Agent Skills support, and real-time environment intelligence (live web search, weather, and timezone timestamps).
 
-The default configuration ships with **17 specialist agents** spanning orchestration, engineering, research, children's content, solopreneur business ops, and creative media — all editable in a single `swarm_config.yaml`.
+The default configuration ships with **17 specialist agents** spanning orchestration, engineering, research, children's content, solopreneur business ops, and creative media — all editable in a single `swarm/config/swarm_config.yaml`.
 
 ---
 
@@ -17,11 +17,11 @@ The default configuration ships with **17 specialist agents** spanning orchestra
 
 ```mermaid
 flowchart TD
-    User([User / CLI / Web UI]) <--> Coordinator[Root Coordinator Agent]
+    User([User / CLI / Web UI / FastAPI]) <--> Coordinator[Root Coordinator Agent]
 
     subgraph Swarm Core
         Registry[(SwarmRegistry)]
-        ConfigFile[(swarm_config.yaml)]
+        ConfigFile[(swarm/config/swarm_config.yaml)]
         Registry <-->|Read / Write Persistence| ConfigFile
     end
 
@@ -61,17 +61,18 @@ flowchart TD
 
 ## Key Features
 
-- **Declarative YAML Configuration (`swarm_config.yaml`)**: Define your swarm name, default model, coordinator agent, and specialist workforce cleanly in YAML.
-- **Dynamic Runtime Agent Spawning**: When the coordinator encounters a problem requiring a missing specialty, it invokes `spawn_agent` to construct and equip a new specialist agent on the fly.
-- **Automatic Disk Persistence**: Spawned agents are automatically appended back to `swarm_config.yaml` (`persist=True` by default) so that dynamic agents survive application restarts.
+- **Declarative YAML Configuration (`swarm/config/swarm_config.yaml`)**: Define your swarm name, default model, coordinator agent, and specialist workforce cleanly in YAML (overridable via `SWARM_CONFIG_PATH`).
+- **Dynamic Runtime Agent Spawning**: When the coordinator encounters a problem requiring a missing specialty, it invokes `spawn_agent` to construct and equip a new specialist agent on the fly. Spawned agents are automatically equipped with the session artifact tools and instructed to persist deliverables as artifacts.
+- **Automatic Disk Persistence**: Spawned agents are automatically appended back to `swarm/config/swarm_config.yaml` (`persist=True` by default) so that dynamic agents survive application restarts.
 - **Dual Delegation Options**:
-  - Direct execution via `delegate_to_agent(agent_name, task_prompt)` runner dispatch.
+  - Direct execution via `delegate_to_agent(agent_name, task_prompt)` runner dispatch — delegated workers inherit the parent session's `app_name`, `user_id`, `session_id`, and `artifact_service`, and propagate `artifact_delta` back so worker deliverables appear immediately in the parent session.
   - Native ADK sub-agent transfer hierarchies (all non-root agents are linked as `sub_agents` of the coordinator).
 - **Session-Scoped Versioned Artifacts**: Full set of tools for saving, loading, and listing session deliverables (`save_file_as_artifact`, `load_file_artifact`, `list_session_artifacts`) across conversation rounds.
-- **Native Agent Skills Support**: Agents can discover and execute standard Agent Skills (`skills/<skill-name>/SKILL.md`) using Google ADK's native `SkillToolset` (e.g. progressive disclosure via `list_skills` and `load_skill`). A `market-research` skill is included.
+- **Automatic Context Compaction**: Configures ADK's `EventsCompactionConfig(compaction_interval=5, overlap_size=1)` on the `App` to keep long multi-turn sessions compact.
+- **Native Agent Skills Support**: Agents can discover and execute standard Agent Skills (`swarm/skills/<skill-name>/SKILL.md`) using Google ADK's native `SkillToolset` (e.g. progressive disclosure via `list_skills` and `load_skill`). A `market-research` skill is included.
 - **Live Real-World Tools**: Equips agents with Serper Google Search (`serper_search`), live weather (`get_weather_forecast`), and accurate datetime/timezone data (`get_current_datetime`).
 - **Pre-built Specialist Workforce**: 17 ready-to-use agents for engineering, security, research, content creation, solopreneur operations, and creative production.
-- **ADK Native Tooling**: Out-of-the-box support for `adk run` (terminal REPL), `adk web` (browser visual playground), and `adk api_server`.
+- **ADK Native Tooling & FastAPI Server**: Out-of-the-box support for `adk run` (terminal REPL), `adk web` (browser visual playground), `adk api_server`, and a configured FastAPI server (`main.py`) with SQLite session/memory persistence, local filesystem artifacts, and CORS.
 
 ---
 
@@ -104,8 +105,15 @@ adk-swarm/
 │   ├── article.md                  # Long-form article: building a self-organizing agent swarm
 │   ├── presentation.md             # Marp slide source (English)
 │   ├── presentation.pdf            # Rendered slides (English)
-│   └── presentation-th.pdf         # Rendered slides + speaker notes (Thai)
-├── .env.example                    # Template for GEMINI_API_KEY / SERPER_API_KEY
+│   ├── presentation-speaker-note.pdf    # Speaker notes (English)
+│   ├── presentation-th.pdf         # Rendered slides (Thai)
+│   ├── presentation-sheet-th.pdf   # Slide handout sheet (Thai)
+│   └── presentation-speaker-note-th.pdf # Speaker notes (Thai)
+├── Dockerfile                      # Multi-stage Python 3.13 + uv production image
+├── .dockerignore                   # Docker build context exclusions
+├── docker-compose.yaml             # Universal Compose stack (core + postgres/proxy/observability profiles)
+├── Caddyfile                       # Caddy reverse proxy config (automatic HTTPS + SSE streaming)
+├── .env.example                    # Template for GEMINI_API_KEY / SERPER_API_KEY & deployment vars
 ├── pyproject.toml                  # Project metadata, dependencies, and pytest config
 └── uv.lock                         # Locked dependency versions (uv)
 ```
@@ -187,7 +195,7 @@ uv run adk api_server swarm
 
 #### Option D: FastAPI Server (`main.py`)
 
-Run the configured FastAPI server (SQLite session & memory services, filesystem artifacts, event compaction, and CORS):
+Run the configured FastAPI server (SQLite session & memory services in `.adk/`, filesystem artifacts in `.adk/artifacts/`, event compaction, and CORS):
 
 ```bash
 uv run python main.py
@@ -195,11 +203,40 @@ uv run python main.py
 uv run uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
+#### Option E: Docker & Docker Compose (Universal Deployment)
+
+Build and launch the containerized FastAPI server anywhere (local, VPS, Cloud Run, Fly.io, Kubernetes):
+
+```bash
+# Default zero-config stack (SQLite sessions/memory + local file artifacts + bind-mounted swarm/config)
+docker compose up -d --build
+
+# Optional production profiles:
+docker compose --profile postgres up -d        # + PostgreSQL 17 (set SESSION_SERVICE_URI in .env)
+docker compose --profile proxy up -d           # + Caddy reverse proxy (automatic HTTPS & SSE streaming)
+docker compose --profile observability up -d   # + Jaeger OTLP trace UI (http://localhost:16686)
+docker compose --profile full up -d            # All services together
+```
+
+#### Environment Variables Reference
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | _(required)_ | Google AI Studio API key powering Gemini agents. |
+| `SERPER_API_KEY` | _(optional)_ | Serper API key for `serper_search` live web search. |
+| `SWARM_CONFIG_PATH` | `swarm/config/swarm_config.yaml` | Override path to the YAML swarm configuration file. |
+| `SESSION_SERVICE_URI` | `sqlite:///.../.adk/sessions.db` | ADK session store URI used by `main.py`. |
+| `MEMORY_SERVICE_URI` | `sqlite:///.../.adk/memory.db` | ADK memory store URI used by `main.py`. |
+| `ARTIFACT_SERVICE_URI` | `file:///.../.adk/artifacts` | ADK artifact store URI used by `main.py`. |
+| `ALLOWED_ORIGINS` | localhost + `*` | Comma-separated CORS origins for `main.py`. |
+| `SERVE_WEB_INTERFACE` | `true` | Toggle serving the ADK DevUI from `main.py` (`true`/`1`/`yes`). |
+| `HOST` / `PORT` | `0.0.0.0` / `8000` | Bind host and port when running `python main.py`. |
+
 ---
 
 ## Included Specialist Agents
 
-The default `swarm_config.yaml` registers the following workforce (all on `gemini-3.5-flash` by default):
+The default `swarm/config/swarm_config.yaml` registers the following workforce (all on `gemini-3.5-flash` by default):
 
 | Category | Agents |
 | --- | --- |
@@ -216,31 +253,29 @@ Need a specialist that isn't listed? Just ask the coordinator to spawn one — i
 
 ## Tool Catalog Reference
 
-All tools are modular and can be assigned to any agent in `swarm_config.yaml` or during runtime spawning.
+All tools are modular (organized under `swarm/tools/`) and can be assigned to any agent in `swarm/config/swarm_config.yaml` or during runtime spawning.
 
 | Category | Tool | Parameters | Description |
 | --- | --- | --- | --- |
-| **Swarm Orchestration** | `spawn_agent` | `name`, `role`, `instruction`, `tool_names`, `persist=True` | Creates a new specialist agent dynamically and persists it to YAML. |
+| **Swarm Orchestration** | `spawn_agent` | `name`, `role`, `instruction`, `tool_names`, `persist=True` | Creates a new specialist agent dynamically, equips it with artifact tools & instructions, and persists it to YAML. |
 | | `list_swarm_agents` | _(none)_ | Returns the roster of all registered agents and their assigned tools. |
-| | `delegate_to_agent` | `agent_name`, `task_prompt` | Dispatches a specific task directly to a named agent and returns the output. |
+| | `delegate_to_agent` | `agent_name`, `task_prompt` | Dispatches a specific task to a named agent, inheriting the parent session's artifact scope, and returns the output. |
 | **Artifact Management** | `save_file_as_artifact` | `filename`, `content`, `mime_type` | Saves text, markdown, or code as a versioned session artifact. |
 | | `load_file_artifact` | `filename`, `version=None` | Loads a saved artifact from the current session (latest or specific version). |
 | | `list_session_artifacts` | _(none)_ | Lists all artifact files created during the active session. |
-| **Agent Skills** | `skills` | _(managed)_ | Native `SkillToolset` exposing `list_skills`, `load_skill`, and skill resources loaded from `skills/`. |
+| **Agent Skills** | `skills` | _(managed)_ | Native `SkillToolset` exposing `list_skills`, `load_skill`, and skill resources loaded from `swarm/skills/`. |
 | **Real-time Context & Search** | `serper_search` | `query`, `num_results=5` | Google Web Search via Serper API (`google.serper.dev`). Reads `SERPER_API_KEY` from `.env`. |
 | | `get_weather_forecast` | `location="London"` | Real-time weather conditions and 3-day forecast via wttr.in. |
 | | `get_current_datetime` | `timezone="UTC"` | Current time, date, weekday, and ISO timestamp for any IANA timezone. |
-
-> **Demo-only tools** — `main.py` additionally registers `google_search` (Google ADK built-in) and `dummy_web_search` (mock) for demonstration purposes. They are not part of the `adk web` / `adk run` tool catalog unless you add them in `swarm/agent.py`.
 
 ---
 
 ## Agent Skills
 
-Agents can load standard Agent Skills from the project-root `skills/` directory. Each skill is a folder containing a `SKILL.md` front-matter file:
+Agents can load standard Agent Skills from the `swarm/skills/` directory. Each skill is a folder containing a `SKILL.md` front-matter file:
 
 ```
-skills/
+swarm/skills/
 └── market-research/
     └── SKILL.md    # name + description front matter, then workflow instructions
 ```
@@ -249,7 +284,7 @@ The registry auto-discovers skills at startup and registers them as the `skills`
 
 ---
 
-## Configuration Reference (`swarm_config.yaml`)
+## Configuration Reference (`swarm/config/swarm_config.yaml`)
 
 Agents and settings are declared hierarchically:
 
@@ -326,7 +361,7 @@ The coordinator calls `spawn_agent`:
 }
 ```
 
-The agent is instantly usable in the session, linked into the coordinator's sub-agent hierarchy, and permanently added to `swarm_config.yaml`.
+The agent is instantly usable in the session, linked into the coordinator's sub-agent hierarchy, and permanently added to `swarm/config/swarm_config.yaml`.
 
 ### 2. Delegating and Producing Artifacts
 
@@ -351,8 +386,8 @@ The coordinator delegates to `cmo_growth_hacker` (marketing plan, using `serper_
 More writing about the project lives in [`docs/`](docs/):
 
 - [`docs/article.md`](docs/article.md) — *Building a Self-Organizing Agent Swarm with Google ADK*: the long-form design article.
-- [`docs/presentation.md`](docs/presentation.md) — Marp source for the slide deck (English), with rendered PDFs alongside it.
-- `docs/presentation-th.pdf` / `docs/presentation-speaker-note-th.pdf` — Thai translations with speaker notes.
+- [`docs/presentation.md`](docs/presentation.md) — Marp source for the slide deck (English), alongside rendered PDFs (`docs/presentation.pdf`, `docs/presentation-speaker-note.pdf`).
+- `docs/presentation-th.pdf` / `docs/presentation-sheet-th.pdf` / `docs/presentation-speaker-note-th.pdf` — Thai translations, handout sheet, and speaker notes.
 
 ---
 
@@ -364,16 +399,11 @@ Run the full test suite using `pytest`:
 uv run pytest -v
 ```
 
-This validates:
+The modular test suite under [`tests/`](tests/) validates:
 
-- YAML parsing and agent hierarchy configuration.
-- Runtime dynamic agent spawning with permanent disk persistence.
-- Ephemeral agent spawning (`persist=False`).
-- Execution of `delegate_to_agent` via runners.
-- Versioned artifact creation, listing, and retrieval.
-- `serper_search` error handling and mocked API responses.
-- Weather and datetime tool behavior (including invalid-timezone fallback).
-- Agent Skills discovery via `SkillToolset`.
+- **`tests/test_registry.py`** — YAML parsing and sub-agent hierarchy wiring, dynamic spawning with permanent disk persistence, ephemeral spawning (`persist=False`), automatic `DEFAULT_ARTIFACT_INSTRUCTION` injection, and Agent Skills discovery via `SkillToolset`.
+- **`tests/test_tools.py`** — Versioned artifact creation/listing/retrieval, delegated agent inheritance of parent session/artifact scope and `artifact_delta` propagation, `serper_search` error handling and mocked API responses, and weather/datetime tools (including invalid-timezone fallback).
+- **`tests/test_server.py`** — FastAPI server app discovery and session lifecycle, SQLite & filesystem storage URIs, `EventsCompactionConfig`, and CORS headers.
 
 ---
 

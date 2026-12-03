@@ -20,7 +20,7 @@
     - [2. Shared Tool Catalog with Late Binding](#2-shared-tool-catalog-with-late-binding)
     - [3. The Coordinator is an Agent, Not a Router](#3-the-coordinator-is-an-agent-not-a-router)
     - [4. Persistence by Default](#4-persistence-by-default)
-  - [The Configuration Layer: `swarm_config.yaml`](#the-configuration-layer-swarm_configyaml)
+  - [The Configuration Layer: `swarm/config/swarm_config.yaml`](#the-configuration-layer-swarmconfigswarm_configyaml)
   - [The Registry: Brain of the Swarm](#the-registry-brain-of-the-swarm)
     - [Tool Catalog Management](#tool-catalog-management)
     - [Config Loading \& Agent Construction](#config-loading--agent-construction)
@@ -40,7 +40,7 @@
     - [Persistence Round-Trip Tests](#persistence-round-trip-tests)
     - [Ephemeral Agent Tests](#ephemeral-agent-tests)
     - [Artifact Integration Tests](#artifact-integration-tests)
-    - [External API Mocking](#external-api-mocking)
+    - [External API Mocking \& FastAPI Server Tests](#external-api-mocking--fastapi-server-tests)
   - [Putting It All Together: A Real Session Walkthrough](#putting-it-all-together-a-real-session-walkthrough)
   - [Lessons Learned \& Future Directions](#lessons-learned--future-directions)
     - [What Worked Well](#what-worked-well)
@@ -65,11 +65,11 @@ That's the gap **ADK Swarm** fills. The coordinator can **spawn new specialist a
 
 ```mermaid
 flowchart TD
-    User(["User / CLI / Web UI"]) <--> Coordinator["Root Coordinator Agent"]
+    User(["User / CLI / Web UI / FastAPI"]) <--> Coordinator["Root Coordinator Agent"]
 
     subgraph "Swarm Core"
         Registry[("SwarmRegistry")]
-        ConfigFile[("swarm_config.yaml")]
+        ConfigFile[("swarm/config/swarm_config.yaml")]
         Registry <-->|"Read / Write Persistence"| ConfigFile
     end
 
@@ -88,7 +88,7 @@ flowchart TD
     Coordinator -->|"spawn_agent"| DynamicAgents
 
     subgraph "Tool Catalog"
-        T1["serper_search / google_search"]
+        T1["serper_search"]
         T2["get_weather_forecast"]
         T3["get_current_datetime"]
         T4["save / load / list artifacts"]
@@ -105,9 +105,9 @@ The architecture separates three concerns cleanly:
 
 | Layer | Responsibility | Implementation |
 | ------- | --------------- | ---------------- |
-| **Configuration** | Declarative agent definitions | `swarm_config.yaml` (YAML) |
-| **Registry** | Agent lifecycle, tool binding, persistence | `SwarmRegistry` class |
-| **Tools** | Capabilities agents can invoke | `swarm_tools.py` + external APIs |
+| **Configuration** | Declarative agent definitions | `swarm/config/swarm_config.yaml` (YAML) |
+| **Registry** | Agent lifecycle, tool binding, persistence | `SwarmRegistry` (`swarm/registry.py`) |
+| **Tools** | Capabilities agents can invoke | `swarm/tools/` (`orchestration`, `artifacts`, `search`, `environment`) |
 
 ---
 
@@ -131,19 +131,19 @@ The coordinator is itself a full LLM agent (not a programmatic router). It has i
 
 ### 4. Persistence by Default
 
-When `spawn_agent` is called with `persist=True` (the default), the new agent is written back to `swarm_config.yaml`. This is a deliberate choice: the system learns from its own operational needs. Ephemeral agents (`persist=False`) are supported for one-off, throwaway tasks.
+When `spawn_agent` is called with `persist=True` (the default), the new agent is written back to `swarm/config/swarm_config.yaml`. This is a deliberate choice: the system learns from its own operational needs. Ephemeral agents (`persist=False`) are supported for one-off, throwaway tasks.
 
 ---
 
-## The Configuration Layer: `swarm_config.yaml`
+## The Configuration Layer: `swarm/config/swarm_config.yaml`
 
-The configuration file is the single source of truth for the swarm's composition:
+The configuration file ([swarm/config/swarm_config.yaml](../swarm/config/swarm_config.yaml), overridable via `SWARM_CONFIG_PATH`) is the single source of truth for the swarm's composition. Out of the box, it defines **17 specialist agents** across orchestration, research, engineering & ops, children's content, solopreneur business, and creative media — all running on `gemini-3.5-flash` by default:
 
 ```yaml
 version: '1.0'
 swarm:
   name: adk_agent_swarm
-  default_model: gemini-2.5-flash
+  default_model: gemini-3.5-flash
   shared_state:
     task_board: []
     active_workers: []
@@ -152,7 +152,7 @@ agents:
   - name: coordinator
     role: Swarm Orchestrator and Dispatcher
     is_root: true
-    model: gemini-2.5-flash
+    model: gemini-3.5-flash
     instruction: |
       You are the Coordinator of an ADK Agent Swarm.
       You coordinate tasks across available specialists.
@@ -164,19 +164,25 @@ agents:
       - list_swarm_agents
       - delegate_to_agent
       - save_file_as_artifact
+      - load_file_artifact
+      - list_session_artifacts
       - get_weather_forecast
       - get_current_datetime
 
   - name: researcher
     role: General Technical Researcher
-    model: gemini-2.5-flash
+    model: gemini-3.5-flash
     instruction: |
-      You are an expert researcher. Use `serper_search`
+      You are an expert researcher. Use `skills` and `serper_search`
       to find accurate, up-to-date web information...
     tools:
       - skills
       - serper_search
+      - get_current_datetime
+      - get_weather_forecast
       - save_file_as_artifact
+      - load_file_artifact
+      - list_session_artifacts
     disallow_transfer_to_parent: false
 ```
 
@@ -196,7 +202,7 @@ agents:
 
 ## The Registry: Brain of the Swarm
 
-The `SwarmRegistry` class ([swarm_registry.py](swarm_registry.py)) is the central nervous system. Its responsibilities:
+The `SwarmRegistry` class ([swarm/registry.py](../swarm/registry.py)) is the central nervous system. Its responsibilities:
 
 ### Tool Catalog Management
 
@@ -212,7 +218,7 @@ class SwarmRegistry:
         self.tool_catalog[name] = tool_fn_or_obj
 ```
 
-Tools are registered as named entries before config loading. This includes plain functions (`serper_search`), ADK built-in tools (`google_search`), and composite toolsets (`SkillToolset`).
+Tools are registered as named entries before config loading. This includes plain functions (`serper_search`, `get_weather_forecast`, `get_current_datetime`), orchestration & artifact callables, and composite toolsets (`SkillToolset`).
 
 ### Config Loading & Agent Construction
 
@@ -277,14 +283,14 @@ The deduplication guard ensures idempotency — spawning the same agent name twi
 
 ## Tool System Deep Dive
 
-All tools live in [swarm_tools.py](swarm_tools.py) and follow a consistent pattern: they accept typed parameters, return structured dictionaries with a `status` field, and gracefully handle errors.
+All tools are modularized under [swarm/tools/](../swarm/tools/) (`orchestration.py`, `artifacts.py`, `search.py`, and `environment.py`) and follow a consistent pattern: they accept typed parameters, return structured dictionaries with a `status` field, and gracefully handle errors.
 
 ### Factory Pattern for Registry-Bound Tools
 
-Tools that need access to the registry (spawn, delegate, list) are created via a factory function that closes over the registry instance:
+Tools that need access to the registry (`spawn_agent`, `list_swarm_agents`, `delegate_to_agent`) are created via `create_orchestration_tools(registry)` in [swarm/tools/orchestration.py](../swarm/tools/orchestration.py) and re-exported with the artifact and environment tools by `create_swarm_tools(registry)` in [swarm/tools/\_\_init\_\_.py](../swarm/tools/__init__.py):
 
 ```python
-def create_swarm_tools(registry: SwarmRegistry) -> list[Callable]:
+def create_orchestration_tools(registry: SwarmRegistry) -> list[Callable]:
     def spawn_agent(name, role, instruction, tool_names=None,
                     persist=True, tool_context=None):
         agent = registry.spawn_runtime_agent(...)
@@ -295,11 +301,11 @@ def create_swarm_tools(registry: SwarmRegistry) -> list[Callable]:
 
     async def delegate_to_agent(agent_name, task_prompt, tool_context=None):
         agent = registry.get_agent(agent_name)
-        runner = InMemoryRunner(agent=agent, ...)
-        # ... execute and collect response
-        return {"status": "success", "output": output_text}
+        # Inherit parent app/user/session & artifact_service, stream events,
+        # and propagate artifact_delta back to the parent session
+        return {"status": "success", "agent": agent_name, "output": output_text}
 
-    return [spawn_agent, list_swarm_agents, delegate_to_agent, ...]
+    return [spawn_agent, list_swarm_agents, delegate_to_agent]
 ```
 
 This closure-based factory avoids globals and makes testing straightforward — inject a mock registry and get mock tools.
@@ -359,13 +365,13 @@ What happens under the hood:
 sequenceDiagram
     participant C as Coordinator
     participant R as SwarmRegistry
-    participant Y as swarm_config.yaml
+    participant Y as swarm/config/swarm_config.yaml
     participant A as New Agent
 
     C->>R: spawn_runtime_agent(name, role, instruction, tools, persist=True)
     R->>R: Validate name uniqueness
-    R->>R: Resolve tool_names from catalog
-    R->>R: Auto-append default artifact tools
+    R->>R: Append DEFAULT_ARTIFACT_INSTRUCTION (if absent)
+    R->>R: Resolve tool_names & auto-append artifact tools
     R->>A: Construct Agent(name, model, instruction, tools)
     R->>R: Register in self.agents
     R->>R: Append to root_agent.sub_agents
@@ -374,7 +380,7 @@ sequenceDiagram
     R-->>C: Return Agent instance
 ```
 
-The `spawn_runtime_agent` method also **auto-equips artifact tools** (`save_file_as_artifact`, `load_file_artifact`, `list_session_artifacts`) on every new agent, ensuring all specialists can produce deliverables without explicit configuration:
+The `spawn_runtime_agent` method also **auto-equips artifact tools** (`save_file_as_artifact`, `load_file_artifact`, `list_session_artifacts`) and appends `DEFAULT_ARTIFACT_INSTRUCTION` (unless `save_file_as_artifact` is already mentioned) on every new agent, ensuring all specialists know to persist deliverables without explicit configuration:
 
 ```python
 DEFAULT_ARTIFACT_TOOLS = [
@@ -384,11 +390,15 @@ DEFAULT_ARTIFACT_TOOLS = [
 ]
 
 def spawn_runtime_agent(self, name, role, instruction, tool_names=None, persist=True):
+    final_instruction = instruction.strip()
+    if "save_file_as_artifact" not in final_instruction:
+        final_instruction = f"{final_instruction}\n\n{DEFAULT_ARTIFACT_INSTRUCTION}"
+
     final_tools = list(tool_names) if tool_names else []
     for default_tool in DEFAULT_ARTIFACT_TOOLS:
         if default_tool in self.tool_catalog and default_tool not in final_tools:
             final_tools.append(default_tool)
-    # ... construct and register
+    # ... construct, register, and persist both final_instruction and final_tools
 ```
 
 ---
@@ -399,31 +409,44 @@ ADK Swarm supports two distinct delegation mechanisms:
 
 ### Pattern 1: `delegate_to_agent` (Programmatic Dispatch)
 
-The coordinator explicitly calls the `delegate_to_agent` tool with a target agent name and a task prompt. Under the hood, this spins up an `InMemoryRunner`, creates a session, sends the prompt, and collects the streamed response:
+The coordinator explicitly calls the `delegate_to_agent` tool with a target agent name and a task prompt. Under the hood, this spins up an `InMemoryRunner`, **inherits the parent session's `app_name`, `user_id`, `session_id`, and `artifact_service`**, streams the worker's events, and propagates any `event.actions.artifact_delta` back to the parent `tool_context.actions`:
 
 ```python
 async def delegate_to_agent(agent_name, task_prompt, tool_context=None):
     agent = registry.get_agent(agent_name)
-    runner = InMemoryRunner(agent=agent, app_name=f"swarm_task_{agent_name}")
+    inv = getattr(tool_context, "_invocation_context", None) if tool_context else None
+    app_name = getattr(inv, "app_name", None) or "swarm"
+    user_id = getattr(inv, "user_id", None) or "swarm_coordinator"
+    session_id = (
+        inv.session.id
+        if inv and getattr(inv, "session", None)
+        else f"session_{agent_name}"
+    )
+
+    runner = InMemoryRunner(agent=agent, app_name=app_name)
+    if inv and getattr(inv, "artifact_service", None):
+        runner.artifact_service = inv.artifact_service
 
     await runner.session_service.create_session(
-        app_name=f"swarm_task_{agent_name}",
-        user_id="swarm_coordinator",
-        session_id=f"session_{agent_name}",
+        app_name=app_name, user_id=user_id, session_id=session_id
     )
 
     async for event in runner.run_async(
-        user_id="swarm_coordinator",
-        session_id=f"session_{agent_name}",
+        user_id=user_id,
+        session_id=session_id,
         new_message=Content(role="user", parts=[Part(text=task_prompt)]),
     ):
+        if tool_context and event.actions and event.actions.artifact_delta:
+            tool_context.actions.artifact_delta.update(event.actions.artifact_delta)
         if event.content and event.content.parts:
             for part in event.content.parts:
-                if part.text:
+                if getattr(part, "text", None):
                     response_chunks.append(part.text)
 
-    return {"status": "success", "output": "".join(response_chunks)}
+    return {"status": "success", "agent": agent_name, "output": "".join(response_chunks).strip()}
 ```
+
+Inheriting the parent artifact context ensures that deliverables saved by a delegated worker land directly in the user's active session (no stray per-worker artifact folders) and are immediately visible to the coordinator and downstream specialists.
 
 **When to use**: When the coordinator needs to process the specialist's output before returning to the user (filtering, aggregation, multi-step workflows).
 
@@ -460,7 +483,7 @@ The artifact system supports:
 | **Read** | `load_file_artifact` | Retrieves by filename, optionally at a specific version |
 | **Index** | `list_session_artifacts` | Lists all artifact filenames in the session |
 
-Artifacts are stored using ADK's `InMemoryArtifactService` (or any custom `ArtifactService` implementation). Each save increments the version counter, creating a full history of revisions.
+Artifacts are stored using ADK's `ArtifactService` — in-memory during unit tests (`InMemoryArtifactService`), or persisted on the local filesystem under `.adk/artifacts/` when running the FastAPI server (`main.py`, configurable via `ARTIFACT_SERVICE_URI`). Each save increments the version counter, creating a full history of revisions.
 
 **Example workflow**: A coordinator delegates a research task. The researcher produces `quantum_2026.md` as an artifact. The coordinator then delegates an editing task to a code reviewer, who loads the artifact, reviews it, and saves `quantum_2026_reviewed.md`.
 
@@ -468,10 +491,10 @@ Artifacts are stored using ADK's `InMemoryArtifactService` (or any custom `Artif
 
 ## Agent Skills: Progressive Capability Discovery
 
-ADK Swarm integrates Google ADK's native **Skills** system for progressive capability disclosure. Skills are structured packages stored in a `skills/` directory:
+ADK Swarm integrates Google ADK's native **Skills** system for progressive capability disclosure. Skills are structured packages stored in the `swarm/skills/` directory:
 
 ```
-skills/
+swarm/skills/
 └── market-research/
     └── SKILL.md
 ```
@@ -503,44 +526,57 @@ This creates a "just-in-time knowledge" pattern where agents don't need to have 
 
 ## ADK Integration: CLI, Web UI & API Server
 
-The swarm integrates seamlessly with every ADK runtime surface through the [swarm/](swarm/) package:
+The swarm integrates seamlessly with every ADK runtime surface through the [swarm/](../swarm/) package and the configured FastAPI server in [main.py](../main.py):
 
 ```python
 # swarm/__init__.py
 from .agent import app, root_agent
 
 # swarm/agent.py
+PACKAGE_DIR = Path(__file__).resolve().parent
+DEFAULT_CONFIG_PATH = PACKAGE_DIR / "config" / "swarm_config.yaml"
+DEFAULT_SKILLS_DIR = PACKAGE_DIR / "skills"
+
 def _build() -> App:
     registry = SwarmRegistry()
     registry.register_tool("serper_search", serper_search)
     registry.register_tool("get_weather_forecast", get_weather_forecast)
     registry.register_tool("get_current_datetime", get_current_datetime)
-    registry.load_skills_toolset(project_root / "skills")
+    registry.load_skills_toolset(DEFAULT_SKILLS_DIR)
 
     for fn in create_swarm_tools(registry):
         registry.register_tool(fn.__name__, fn)
 
-    registry.load_from_config(str(config))
-    return App(name="swarm", root_agent=registry.agents[registry.root_agent_name])
+    config_path = Path(os.environ.get("SWARM_CONFIG_PATH", str(DEFAULT_CONFIG_PATH)))
+    registry.load_from_config(str(config_path))
+
+    return App(
+        name="swarm",
+        root_agent=registry.agents[registry.root_agent_name],
+        events_compaction_config=EventsCompactionConfig(
+            compaction_interval=5,
+            overlap_size=1,
+        ),
+    )
 
 app = _build()
 root_agent = app.root_agent
 ```
 
-By exporting `app` and `root_agent` at the package level, the ADK CLI discovers the swarm automatically:
+By exporting `app` and `root_agent` at the package level, the ADK CLI discovers the swarm automatically, while `main.py` wraps it with `get_fast_api_app` backed by SQLite sessions/memory (`.adk/sessions.db`, `.adk/memory.db`), filesystem artifacts (`.adk/artifacts/`), and configurable CORS:
 
 | Command | Surface | Use Case |
 | --------- | --------- | ---------- |
 | `uv run adk web . --port 8000` | Browser DevUI | Visual playground with conversation history |
 | `uv run adk run swarm` | Terminal REPL | Interactive CLI session |
-| `uv run adk api_server` | HTTP API | Programmatic integration |
-| `uv run python main.py` | Standalone | Build verification & demo |
+| `uv run adk api_server swarm` | HTTP API | ADK CLI API server |
+| `uv run python main.py` | FastAPI Server | Persistent SQLite sessions/memory, file artifacts, CORS & DevUI |
 
 ---
 
 ## Testing Strategy
 
-The test suite ([test_swarm.py](test_swarm.py)) validates the system at multiple levels:
+The modular test suite under [tests/](../tests/) (`conftest.py`, `test_registry.py`, `test_tools.py`, `test_server.py`) validates the system at multiple levels:
 
 ### Configuration & Hierarchy Tests
 
@@ -583,7 +619,7 @@ def test_spawn_runtime_agent_ephemeral(sample_config):
 
 ### Artifact Integration Tests
 
-Full async tests for the save → list → load artifact lifecycle using `InMemoryArtifactService` and mocked `ToolContext`:
+Full async tests in `tests/test_tools.py` cover both the save → list → load artifact lifecycle (`InMemoryArtifactService`) and delegated worker artifact scope inheritance (`PerAgentFileArtifactService`), verifying that workers save under the parent app/session and propagate `artifact_delta` without creating stray `swarm_task_*` directories:
 
 ```python
 @pytest.mark.asyncio
@@ -595,9 +631,10 @@ async def test_artifact_tools():
     assert load_res["content"] == "Hello"
 ```
 
-### External API Mocking
+### External API Mocking & FastAPI Server Tests
 
-The Serper search tool is tested with both error cases (missing API key, empty query) and mocked success responses:
+- `tests/test_tools.py` tests `serper_search` with both error cases (missing API key, empty query) and mocked success responses, plus weather and datetime tools (including invalid-timezone UTC fallback).
+- `tests/test_server.py` validates FastAPI app discovery (`/list-apps`), session creation/deletion lifecycle, SQLite & filesystem storage URIs, `EventsCompactionConfig`, and CORS headers.
 
 ```python
 def test_serper_search_mocked_success(monkeypatch):
@@ -617,26 +654,27 @@ uv run pytest -v
 
 ## Putting It All Together: A Real Session Walkthrough
 
-Here's what a complete interaction looks like:
+Here's what a complete interaction looks like — combining pre-built specialists with dynamic runtime spawning:
 
 ```
-User: "Create a children's ebook about a robot learning to paint. 
-       I need 5 short stories, each illustrated, edited, and formatted."
+User: "Create a children's ebook about a robot learning to paint.
+       I need 5 short stories, edited, with a cover concept and formatted outline."
 
 Coordinator:
-  1. Checks roster → sees story_writer, illustrator, editor, ebook_formatter
-  2. Delegates to story_writer: "Write 5 short stories about a robot painter..."
-  3. story_writer produces story_1.txt through story_5.txt as artifacts
-  4. Delegates to editor: "Review and polish these stories..."
-  5. editor loads each artifact, edits, saves story_1_edited.txt through story_5_edited.txt
-  6. Delegates to illustrator: "Create illustration descriptions for each story..."
-  7. illustrator saves illustration_suggestions.md as artifact
-  8. Delegates to ebook_formatter: "Compile the final ebook content outline..."
-  9. ebook_formatter saves ebook_content_outline.md as artifact
-  10. Coordinator summarizes the full pipeline to the user
+  1. Checks roster → finds story_writer, childrens_editor, book_cover_designer
+  2. Notices no ebook_formatter exists → calls spawn_agent(name="ebook_formatter", persist=True)
+  3. Delegates to story_writer: "Write 5 short stories about a robot painter..."
+  4. story_writer saves story_1.md through story_5.md as session artifacts
+  5. Delegates to childrens_editor: "Review and polish these stories..."
+  6. childrens_editor loads each artifact, edits, saves story_1_edited.md through story_5_edited.md
+  7. Delegates to book_cover_designer: "Create a cover concept and visual prompt..."
+  8. book_cover_designer saves cover_concept.md as an artifact
+  9. Delegates to ebook_formatter: "Compile the final ebook content outline..."
+  10. ebook_formatter saves ebook_content_outline.md as an artifact
+  11. Coordinator summarizes the full pipeline to the user
 ```
 
-Every artifact is versioned, every agent interaction is tracked, and the entire workflow is orchestrated by a single natural-language request.
+Every artifact is versioned and shared across the parent session, the newly spawned `ebook_formatter` is persisted to `swarm/config/swarm_config.yaml`, and the entire workflow is orchestrated by a single natural-language request.
 
 ---
 
@@ -651,14 +689,14 @@ Every artifact is versioned, every agent interaction is tracked, and the entire 
 
 ### Current Limitations
 
-- **Single-file persistence** — `swarm_config.yaml` can grow large if agents accumulate. A directory-based layout (one YAML per agent) would scale better.
+- **Single-file persistence** — `swarm/config/swarm_config.yaml` can grow large if agents accumulate. A directory-based layout (one YAML per agent) would scale better.
 - **No agent retirement** — Once persisted, there's no mechanism to deprecate or remove agents. A TTL or usage-based pruning system would help.
 - **Synchronous YAML writes** — Under concurrent spawning, the YAML read-modify-write cycle could race. A locking mechanism or database-backed registry would be safer for production.
 
 ### Future Directions
 
 1. **Inter-agent messaging** — Allow agents to communicate directly with each other without routing through the coordinator.
-2. **Persistent session state** — Move from `InMemoryRunner` to database-backed sessions for production deployments.
+2. **Distributed session & artifact backends** — `main.py` already backs sessions and memory with local SQLite and artifacts with the local filesystem; scaling out to PostgreSQL/Cloud SQL and GCS/S3 is the next step for multi-node deployments.
 3. **Agent capability negotiation** — Let the coordinator query agents about their capabilities before delegation, rather than relying solely on role descriptions.
 4. **Tool marketplace** — A registry of community-contributed tools that agents can install on demand.
 5. **Observability dashboard** — Trace delegation chains, artifact production, and agent utilization metrics.
@@ -671,7 +709,9 @@ Every artifact is versioned, every agent interaction is tracked, and the entire 
 | ----------- | ----------- | --------- |
 | Runtime | Python | ≥ 3.13 |
 | Agent Framework | Google ADK | ≥ 2.15.0 |
-| LLM | Gemini 2.5 Flash | — |
+| LLM | Gemini 3.5 Flash (configurable) | — |
+| HTTP Server | FastAPI + Uvicorn (via `get_fast_api_app`) | — |
+| Persistence | SQLite (sessions & memory) + Local Filesystem (artifacts) | — |
 | Configuration | YAML (PyYAML) | ≥ 6.0.4 |
 | Package Manager | uv | Latest |
 | Validation | Pydantic | ≥ 2.14.4 |
@@ -686,7 +726,7 @@ Every artifact is versioned, every agent interaction is tracked, and the entire 
 
 ```bash
 # Clone and install
-git clone https://github.com/your-org/adk-swarm.git
+git clone https://github.com/anoochit/adk-swarm.git
 cd adk-swarm
 uv sync
 
@@ -696,6 +736,9 @@ cp .env.example .env
 
 # Launch the visual playground
 uv run adk web . --port 8000
+
+# Or run the FastAPI server with SQLite + file artifact persistence
+uv run python main.py
 
 # Or run interactively in the terminal
 uv run adk run swarm

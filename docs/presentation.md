@@ -22,7 +22,7 @@ footer: ADK Agent Swarm · Google ADK + Gemini
 
 Define an army of AI specialists in one YAML file — then let the coordinator **spawn new specialists at runtime** when it meets a task no one anticipated.
 
-Python 3.13+ · Google ADK ≥ 2.15 · Gemini 2.5 Flash · MIT
+Python 3.13+ · Google ADK ≥ 2.15 · Gemini 3.5 Flash · FastAPI · MIT
 
 ---
 
@@ -44,15 +44,15 @@ Python 3.13+ · Google ADK ≥ 2.15 · Gemini 2.5 Flash · MIT
 ## Architecture at a Glance
 
 ```
-User / CLI / Web UI
+User / CLI / Web UI / FastAPI
         │
    ┌────▼─────────────────────────┐
    │   Root Coordinator Agent     │
    └────┬─────────────────────────┘
         │  look up & delegate / spawn
-   ┌────▼──────────┐      ┌──────────────────┐
-   │ SwarmRegistry │◄────►│ swarm_config.yaml│
-   └────┬──────────┘      └──────────────────┘
+   ┌────▼──────────┐      ┌──────────────────────────────┐
+   │ SwarmRegistry │◄────►│ swarm/config/swarm_config.yaml│
+   └────┬──────────┘      └──────────────────────────────┘
         │
    ┌────▼──────────────────────────────────────┐
    │ Specialists: generalist · researcher ·    │
@@ -63,9 +63,9 @@ User / CLI / Web UI
 
 | Layer | Responsibility | Implementation |
 |---|---|---|
-| Configuration | Declarative agent definitions | `swarm_config.yaml` |
-| Registry | Lifecycle, tool binding, persistence | `SwarmRegistry` |
-| Tools | Capabilities agents can invoke | `swarm_tools.py` + APIs |
+| Configuration | Declarative agent definitions | `swarm/config/swarm_config.yaml` |
+| Registry | Lifecycle, tool binding, persistence | `SwarmRegistry` (`swarm/registry.py`) |
+| Tools | Capabilities agents can invoke | `swarm/tools/` + external APIs |
 
 ---
 
@@ -88,19 +88,19 @@ new agent back to YAML. Ephemeral agents supported via `persist=False`.
 
 ---
 
-## Configuration Layer: `swarm_config.yaml`
+## Configuration Layer: `swarm/config/swarm_config.yaml`
 
 ```yaml
 version: '1.0'
 swarm:
   name: adk_agent_swarm
-  default_model: gemini-2.5-flash
+  default_model: gemini-3.5-flash
 
 agents:
   - name: coordinator
     role: Swarm Orchestrator and Dispatcher
     is_root: true              # entry-point agent
-    model: gemini-2.5-flash
+    model: gemini-3.5-flash
     instruction: |
       You are the Coordinator of an ADK Agent Swarm...
     tools: [spawn_agent, list_swarm_agents,
@@ -113,23 +113,20 @@ agents:
 ```
 
 **Single source of truth** — name, role, instruction, model, tools, and
-transfer constraints, all declarative.
+transfer constraints, all declarative (overridable via `SWARM_CONFIG_PATH`).
 
 ---
 
-## The Current Roster
+## The Current Roster (17 Specialists)
 
-| Agent | Role |
+| Category | Agents |
 |---|---|
-| `coordinator` | Swarm Orchestrator & Dispatcher *(root)* |
-| `generalist` | Multi-disciplinary problem solver |
-| `researcher` | General technical researcher |
-| `code_reviewer` | Code review & quality specialist |
-| `security_auditor` | Application security auditor |
-| `story_writer` | Children's story author |
-| `illustrator` | Children's book illustrator |
-| `editor` | Children's content editor |
-| `ebook_formatter` | E-book production specialist |
+| **Orchestration** | `coordinator` *(root)* · `generalist` |
+| **Research** | `researcher` |
+| **Engineering & Ops** | `code_reviewer` · `security_auditor` · `docker_engineer` · `linux_admin` |
+| **Children's Content** | `story_writer` · `childrens_editor` |
+| **Solopreneur Business** | `cmo_growth_hacker` · `cfo_operations` · `customer_success` · `legal_advisor` |
+| **Creative & Media** | `book_cover_designer` · `video_scriptwriter` · `video_editor` · `slide_designer` |
 
 Add a new specialist with a **~10-line YAML block** — or let the
 coordinator spawn one for you.
@@ -138,7 +135,7 @@ coordinator spawn one for you.
 
 ## The Registry: Brain of the Swarm
 
-`SwarmRegistry` (swarm_registry.py) holds three responsibilities:
+`SwarmRegistry` (`swarm/registry.py`) holds three responsibilities:
 
 ```python
 class SwarmRegistry:
@@ -149,7 +146,7 @@ class SwarmRegistry:
 ```
 
 1. **Tool catalog** — `register_tool(name, fn)` before config loading
-   (plain functions, ADK built-ins, composite `SkillToolset`s)
+   (plain functions, orchestration/artifact tools, composite `SkillToolset`s)
 2. **Config loading** — parse YAML → construct `google.adk.agents.Agent`
    → resolve tool strings → wire every non-root agent into
    `root_agent.sub_agents`
@@ -158,20 +155,20 @@ class SwarmRegistry:
 
 ---
 
-## Tool System: Catalog
+## Tool System: Modular Catalog (`swarm/tools/`)
 
-| Category | Tools |
+| Category | Module & Tools |
 |---|---|
-| **Orchestration** | `spawn_agent` · `list_swarm_agents` · `delegate_to_agent` |
-| **Artifacts** | `save_file_as_artifact` · `load_file_artifact` · `list_session_artifacts` |
+| **Orchestration** | `orchestration.py`: `spawn_agent` · `list_swarm_agents` · `delegate_to_agent` |
+| **Artifacts** | `artifacts.py`: `save_file_as_artifact` · `load_file_artifact` · `list_session_artifacts` |
 | **Skills** | `skills` → `list_skills` / `load_skill` (native `SkillToolset`) |
-| **Live Context** | `serper_search` · `google_search` · `get_weather_forecast` · `get_current_datetime` |
+| **Live Context** | `search.py` & `environment.py`: `serper_search` · `get_weather_forecast` · `get_current_datetime` |
 
 - Tools accept typed parameters, return `{"status": ...}` dicts, handle errors gracefully
 - Registry-bound tools use a **closure factory** — no globals, trivial to mock:
 
 ```python
-def create_swarm_tools(registry: SwarmRegistry) -> list[Callable]:
+def create_orchestration_tools(registry: SwarmRegistry) -> list[Callable]:
     def spawn_agent(name, role, instruction, tool_names=None, persist=True, ...):
         return {"status": "success", "agent": registry.spawn_runtime_agent(...)}
     ...
@@ -199,14 +196,14 @@ spawn_agent(
 Under the hood:
 
 ```
-validate name → resolve tools from catalog → auto-append artifact tools
+validate name → append artifact instruction → resolve & auto-append artifact tools
 → construct Agent → register → append to root.sub_agents
-→ write swarm_config.yaml → return Agent
+→ write swarm/config/swarm_config.yaml → return Agent
 ```
 
-**Auto-equipped:** every spawned agent receives `save` / `load` /
-`list` artifact tools by default, so it can produce deliverables
-immediately — and it **survives restarts**.
+**Auto-equipped:** every spawned agent receives `save` / `load` / `list`
+artifact tools **and** `DEFAULT_ARTIFACT_INSTRUCTION`, so it persists
+deliverables immediately — and **survives restarts**.
 
 ---
 
@@ -217,20 +214,21 @@ immediately — and it **survives restarts**.
 ```python
 async def delegate_to_agent(agent_name, task_prompt, tool_context=None):
     agent = registry.get_agent(agent_name)
-    runner = InMemoryRunner(agent=agent, app_name=f"swarm_task_{agent_name}")
-    await runner.session_service.create_session(...)
+    runner = InMemoryRunner(agent=agent, app_name=parent_app_name)
+    runner.artifact_service = parent_artifact_service  # inherit parent scope
+    await runner.session_service.create_session(app_name, user_id, session_id)
     async for event in runner.run_async(...):
-        # stream and collect response parts
-    return {"status": "success", "output": "".join(response_chunks)}
+        # propagate artifact_delta & collect response parts
+    return {"status": "success", "agent": agent_name, "output": output_text}
 ```
 
-✔ Coordinator can post-process the output — filtering, aggregation,
-multi-step workflows.
+✔ Worker artifacts land directly in the parent session; coordinator can
+filter, aggregate, or chain multi-step workflows.
 
 **Pattern 2 — ADK native sub-agent transfer**
 
 All specialists are wired as `sub_agents`, so ADK routes internally
-when the coordinator simply mentions one.
+when the coordinator transfers control.
 
 ✔ Simple pass-through — user interacts directly with the specialist.
 
@@ -260,7 +258,7 @@ it, saves `quantum_2026_reviewed.md` → full revision history retained.
 ## Agent Skills: Progressive Discovery
 
 ```
-skills/
+swarm/skills/
 └── market-research/
     └── SKILL.md
 ```
@@ -288,38 +286,36 @@ they discover and apply specialized workflows on demand.
 def _build() -> App:
     registry = SwarmRegistry()
     registry.register_tool("serper_search", serper_search)
-    ...
+    registry.load_skills_toolset(DEFAULT_SKILLS_DIR)
     for fn in create_swarm_tools(registry):
         registry.register_tool(fn.__name__, fn)
-    registry.load_from_config(str(config))
-    return App(name="swarm", root_agent=registry.agents[registry.root_agent_name])
+    registry.load_from_config(str(config_path))
+    return App(
+        name="swarm",
+        root_agent=registry.agents[registry.root_agent_name],
+        events_compaction_config=EventsCompactionConfig(compaction_interval=5, overlap_size=1),
+    )
 
 app = _build()
-root_agent = app.root_agent   # auto-discovered by the ADK CLI
+root_agent = app.root_agent   # auto-discovered by the ADK CLI & main.py
 ```
 
 | Command | Surface | Use case |
 |---|---|---|
 | `uv run adk web . --port 8000` | Browser DevUI | Visual playground |
 | `uv run adk run swarm` | Terminal REPL | Interactive CLI |
-| `uv run adk api_server` | HTTP API | Programmatic integration |
-| `uv run python main.py` | Standalone | Build verification & demo |
+| `uv run adk api_server swarm` | HTTP API | ADK CLI API server |
+| `uv run python main.py` | FastAPI Server | SQLite sessions/memory, file artifacts, CORS & DevUI |
 
 ---
 
 ## Testing Strategy
 
-`test_swarm.py` — pytest + pytest-asyncio:
+Modular `tests/` suite — pytest + pytest-asyncio:
 
-- **Configuration & hierarchy** — root agent and sub-agent wiring from YAML
-- **Persistence round-trip** — spawn `crypto_analyst` → fresh registry
-  reloads from YAML → agent still present
-- **Ephemeral agents** — `persist=False` never touches the config file
-- **Artifact lifecycle** — async save → list → load against
-  `InMemoryArtifactService` with a mocked `ToolContext`
-- **External API mocking** — Serper success paths via
-  `monkeypatch.setattr("urllib.request.urlopen", ...)`, plus missing-key
-  and empty-query error cases
+- **`test_registry.py`** — YAML hierarchy wiring, persistence round-trip (`crypto_analyst`), ephemeral spawning (`persist=False`), `DEFAULT_ARTIFACT_INSTRUCTION` injection, and `SkillToolset` discovery
+- **`test_tools.py`** — Async artifact lifecycle (`InMemoryArtifactService`), delegated worker parent artifact scope & `artifact_delta` propagation (`PerAgentFileArtifactService`), mocked Serper API, weather & datetime UTC fallback
+- **`test_server.py`** — FastAPI `/list-apps` & session lifecycle, SQLite & file storage URIs, `EventsCompactionConfig`, and CORS headers
 
 ```bash
 uv run pytest -v
@@ -330,16 +326,17 @@ uv run pytest -v
 ## Session Walkthrough
 
 > _"Create a children's ebook about a robot learning to paint —
-> 5 short stories, illustrated, edited, formatted."_
+> 5 short stories, edited, with a cover concept and formatted outline."_
 
-1. Coordinator checks the roster → `story_writer`, `illustrator`, `editor`, `ebook_formatter`
-2. Delegates to `story_writer` → `story_1.txt` … `story_5.txt` saved as artifacts
-3. Delegates to `editor` → loads each, saves `story_1_edited.txt` …
-4. Delegates to `illustrator` → saves `illustration_suggestions.md`
-5. Delegates to `ebook_formatter` → saves `ebook_content_outline.md`
-6. Coordinator summarizes the pipeline to the user
+1. Coordinator checks roster → `story_writer`, `childrens_editor`, `book_cover_designer`
+2. Missing formatter → calls `spawn_agent("ebook_formatter", persist=True)`
+3. Delegates to `story_writer` → saves `story_1.md` … `story_5.md` as session artifacts
+4. Delegates to `childrens_editor` → loads each, saves `story_1_edited.md` …
+5. Delegates to `book_cover_designer` → saves `cover_concept.md`
+6. Delegates to `ebook_formatter` → saves `ebook_content_outline.md`
+7. Coordinator summarizes the pipeline to the user
 
-Every artifact versioned · every interaction tracked ·
+Every artifact versioned & shared · new specialist persisted ·
 **one natural-language request** orchestrates the whole workflow.
 
 ---
@@ -353,12 +350,12 @@ Every artifact versioned · every interaction tracked ·
 - ADK's native sub-agent wiring removed the need for a custom router
 
 **Current limitations**
-- Single-file persistence — YAML grows unbounded
+- Single-file persistence — `swarm/config/swarm_config.yaml` grows unbounded
 - No agent retirement — no TTL / usage-based pruning yet
 - Synchronous YAML writes — read-modify-write can race under concurrency
 
 **Roadmap**
-1. Inter-agent messaging 2. DB-backed persistent sessions
+1. Inter-agent messaging 2. Distributed DB/object-storage backends (beyond local SQLite/files)
 3. Capability negotiation 4. Tool marketplace
 5. Observability dashboard
 
@@ -370,13 +367,13 @@ Every artifact versioned · every interaction tracked ·
 |---|---|---|
 | Runtime | Python | ≥ 3.13 |
 | Agent Framework | Google ADK | ≥ 2.15.0 |
-| LLM | Gemini 2.5 Flash | — |
+| LLM | Gemini 3.5 Flash (configurable) | — |
+| HTTP & Storage | FastAPI + Uvicorn · SQLite + Local Filesystem | — |
 | Configuration | YAML (PyYAML) | ≥ 6.0.4 |
 | Package Manager | uv | latest |
 | Validation | Pydantic | ≥ 2.14.4 |
 | Testing | pytest + pytest-asyncio | ≥ 9.2.0 |
-| Web Search | Serper API (`google.serper.dev`) | — |
-| Weather | wttr.in | — |
+| Web Search & Weather | Serper API (`google.serper.dev`) · wttr.in | — |
 
 ---
 
@@ -385,11 +382,12 @@ Every artifact versioned · every interaction tracked ·
 # Get Started
 
 ```bash
-git clone https://github.com/your-org/adk-swarm.git
+git clone https://github.com/anoochit/adk-swarm.git
 cd adk-swarm && uv sync
 cp .env.example .env    # add GEMINI_API_KEY + SERPER_API_KEY
 
 uv run adk web . --port 8000   # visual playground
+uv run python main.py          # FastAPI server (SQLite + file artifacts)
 uv run adk run swarm           # terminal REPL
 uv run pytest -v               # test suite
 ```

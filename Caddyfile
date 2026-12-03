@@ -1,0 +1,8 @@
+{$DOMAIN:localhost} {
+    encode zstd gzip
+
+    reverse_proxy adk-swarm:8000 {
+        # Disable buffering so ADK /run_sse streams tokens in real time
+        flush_interval -1
+    }
+}

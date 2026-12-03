@@ -1,0 +1,97 @@
+services:
+  adk-swarm:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ${IMAGE_NAME:-adk-swarm:latest}
+    container_name: adk-swarm
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "8000"
+      SERVE_WEB_INTERFACE: ${SERVE_WEB_INTERFACE:-true}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+      SWARM_CONFIG_PATH: ${SWARM_CONFIG_PATH:-/app/swarm/config/swarm_config.yaml}
+      SESSION_SERVICE_URI: ${SESSION_SERVICE_URI:-sqlite:////app/.adk/sessions.db}
+      MEMORY_SERVICE_URI: ${MEMORY_SERVICE_URI:-sqlite:////app/.adk/memory.db}
+      ARTIFACT_SERVICE_URI: ${ARTIFACT_SERVICE_URI:-file:///app/.adk/artifacts}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://jaeger:4318}
+    ports:
+      - "${PORT:-8000}:8000"
+    volumes:
+      - adk_data:/app/.adk
+      - ./swarm/config:/app/swarm/config
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/list-apps', timeout=3)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  # Optional PostgreSQL 17 backend for ADK DatabaseSessionService
+  # Enable with: docker compose --profile postgres up -d
+  # Set SESSION_SERVICE_URI=postgresql+asyncpg://adk:adk@postgres:5432/adk_swarm in .env
+  postgres:
+    image: postgres:17-alpine
+    container_name: adk-swarm-postgres
+    profiles: ["postgres", "full"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-adk}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-adk}
+      POSTGRES_DB: ${POSTGRES_DB:-adk_swarm}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-adk} -d ${POSTGRES_DB:-adk_swarm}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Optional Caddy reverse proxy with automatic HTTPS & SSE/WebSocket streaming
+  # Enable with: docker compose --profile proxy up -d (set DOMAIN=swarm.example.com for TLS)
+  caddy:
+    image: caddy:2-alpine
+    container_name: adk-swarm-caddy
+    profiles: ["proxy", "full"]
+    restart: unless-stopped
+    depends_on:
+      adk-swarm:
+        condition: service_healthy
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  # Optional Jaeger all-in-one OTLP trace collector & UI (http://localhost:16686)
+  # Enable with: docker compose --profile observability up -d
+  jaeger:
+    image: jaegertracing/jaeger:2
+    container_name: adk-swarm-jaeger
+    profiles: ["observability", "full"]
+    restart: unless-stopped
+    ports:
+      - "16686:16686"
+      - "4317:4317"
+      - "4318:4318"
+
+volumes:
+  adk_data:
+  postgres_data:
+  caddy_data:
+  caddy_config:
