@@ -135,7 +135,6 @@ def get_current_datetime(timezone: str = "UTC") -> dict[str, Any]
 ```python
 async def export_slidev_deck(
     slides_artifact: str = "slides.md",
-    output_format: str = "pdf",
     output_filename: str | None = None,
     with_clicks: bool = False,
     tool_context: ToolContext | None = None,
@@ -143,11 +142,10 @@ async def export_slidev_deck(
 ```
 
 - Loads `slides_artifact` (plus optional companion `style.css` and `global-bottom.vue` session artifacts, falling back to `swarm/skills/slidev-presentation/assets/`) into an isolated temporary build directory.
-- Auto-bootstraps and caches `@slidev/cli`, `@slidev/theme-seriph`, `playwright-chromium`, and `vite-plugin-singlefile` once under `.adk/slidev_runtime/` (overridable via `SLIDEV_RUNTIME_DIR`).
-- Runs `slidev export` when `output_format="pdf"` (with `--with-clicks` if `with_clicks=True`) or `slidev build` with `vite-plugin-singlefile` when `output_format="html"` to produce a single self-contained HTML file.
-- Saves the rendered binary/HTML back as a versioned session artifact (`application/pdf` or `text/html`).
-- **Returns (success)**: `{"status": "success", "message": ..., "filename": ..., "version": ..., "format": "pdf"|"html", "mime_type": ..., "size_bytes": ...}`
-- **Returns (error)**: `{"status": "error", "message": ...}` (invalid format/filename, missing artifact, missing Node.js, or CLI failure).
+- Auto-bootstraps and caches `@slidev/cli`, `@slidev/theme-seriph`, and `playwright-chromium` once under `.adk/slidev_runtime/` (overridable via `SLIDEV_RUNTIME_DIR`).
+- Runs `slidev export` (with `--with-clicks` if `with_clicks=True`) and saves the rendered PDF back as a versioned session artifact (`application/pdf`).
+- **Returns (success)**: `{"status": "success", "message": ..., "filename": ..., "version": ..., "format": "pdf", "mime_type": "application/pdf", "size_bytes": ...}`
+- **Returns (error)**: `{"status": "error", "message": ...}` (invalid filename, missing artifact, missing Node.js, or CLI failure).
 
 ---
 

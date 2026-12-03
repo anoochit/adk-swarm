@@ -31,7 +31,7 @@
 | `GEMINI_API_KEY` | *(required)* | Google GenAI / ADK | API key for Gemini models. |
 | `SERPER_API_KEY` | *(optional)* | `swarm/tools/search.py` | API key for `serper_search` (`google.serper.dev`). |
 | `SWARM_CONFIG_PATH` | `swarm/config/swarm_config.yaml` | `swarm/agent.py` | Path to the YAML swarm configuration file. |
-| `SLIDEV_RUNTIME_DIR` | `<root>/.adk/slidev_runtime` | `swarm/tools/slidev.py` | Cached Node.js runtime directory for Slidev PDF & single-file HTML export. |
+| `SLIDEV_RUNTIME_DIR` | `<root>/.adk/slidev_runtime` | `swarm/tools/slidev.py` | Cached Node.js runtime directory for Slidev PDF export. |
 | `SESSION_SERVICE_URI` | `sqlite:///<root>/.adk/sessions.db` | `main.py` | ADK session service backend URI. |
 | `MEMORY_SERVICE_URI` | `sqlite:///<root>/.adk/memory.db` | `main.py` | ADK memory service backend URI. |
 | `ARTIFACT_SERVICE_URI` | `file:///<root>/.adk/artifacts` | `main.py` | ADK artifact service backend URI. |

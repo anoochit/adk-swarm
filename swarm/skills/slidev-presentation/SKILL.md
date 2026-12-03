@@ -70,7 +70,6 @@ Load these resources on demand with `load_skill_resource`:
      - `style.css` (`mime_type="text/css"`) — when creating a full deck
      - `global-bottom.vue` (`mime_type="text/plain"`) — customized with the deck's short uppercase footer label
      - `package.json` (`mime_type="application/json"`) — customized with a slugified package name
-   - When the user asks for a rendered **PDF** or **single-file HTML** output (and `export_slidev_deck` is available):
-     - Call `export_slidev_deck(slides_artifact="slides.md", output_format="pdf")` to generate and save `slides.pdf` (`application/pdf`), or pass `with_clicks=True` to export every `v-click` step as its own page.
-     - Call `export_slidev_deck(slides_artifact="slides.md", output_format="html")` to generate and save a single self-contained `slides.html` (`text/html`).
+   - When the user asks for a rendered **PDF** output (and `export_slidev_deck` is available):
+     - Call `export_slidev_deck(slides_artifact="slides.md")` to generate and save `slides.pdf` (`application/pdf`), or pass `with_clicks=True` to export every `v-click` step as its own page.
    - In your final response, summarize the slide outline, list all saved artifact filenames, and include quick-start local commands (`npm install`, `npm run dev`, `npm run build`, `npm run export`).

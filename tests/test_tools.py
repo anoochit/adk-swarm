@@ -214,8 +214,8 @@ async def test_delegate_to_agent_inherits_parent_artifact_scope(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_export_slidev_deck_validation_and_mocked_exports(monkeypatch, tmp_path):
-    """Verify export_slidev_deck input validation, PDF export, and single-file HTML export."""
+async def test_export_slidev_deck_validation_and_mocked_pdf_export(monkeypatch, tmp_path):
+    """Verify export_slidev_deck input validation and mocked PDF export."""
     import swarm.tools.slidev as slidev_mod
 
     artifact_service = InMemoryArtifactService()
@@ -233,17 +233,12 @@ async def test_export_slidev_deck_validation_and_mocked_exports(monkeypatch, tmp
         event_actions=EventActions(),
     )
 
-    # 1. Invalid format rejected
-    bad_fmt = await export_slidev_deck(output_format="pptx", tool_context=ctx)
-    assert bad_fmt["status"] == "error"
-    assert "Unsupported output_format" in bad_fmt["message"]
-
-    # 2. Path traversal rejected
+    # 1. Path traversal rejected
     bad_name = await export_slidev_deck(slides_artifact="../secret.md", tool_context=ctx)
     assert bad_name["status"] == "error"
     assert "Invalid slides_artifact" in bad_name["message"]
 
-    # 3. Missing artifact returns clear error
+    # 2. Missing artifact returns clear error
     missing = await export_slidev_deck(slides_artifact="missing.md", tool_context=ctx)
     assert missing["status"] == "error"
     assert "not found" in missing["message"]
@@ -274,52 +269,36 @@ async def test_export_slidev_deck_validation_and_mocked_exports(monkeypatch, tmp
         assert (cwd / "slides.md").exists()
         assert (cwd / "style.css").exists()
         assert (cwd / "global-bottom.vue").exists()
-        if "export" in args:
-            out_idx = args.index("--output") + 1
-            from pathlib import Path
+        out_idx = args.index("--output") + 1
+        from pathlib import Path
 
-            Path(args[out_idx]).write_bytes(b"%PDF-1.4 fake-pdf-bytes")
-        elif "build" in args:
-            assert (cwd / "vite.config.ts").exists()
-            vite_cfg = (cwd / "vite.config.ts").read_text(encoding="utf-8")
-            assert "viteSingleFile" in vite_cfg
-            assert "clearManualChunks" in vite_cfg
-            out_idx = args.index("--out") + 1
-            from pathlib import Path
-
-            dist = Path(args[out_idx])
-            dist.mkdir(parents=True, exist_ok=True)
-            (dist / "index.html").write_text("<html><body>Single-file Deck</body></html>", encoding="utf-8")
+        Path(args[out_idx]).write_bytes(b"%PDF-1.4 fake-pdf-bytes")
         return 0, "ok", ""
 
     monkeypatch.setattr(slidev_mod, "_ensure_slidev_runtime", fake_ensure_runtime)
     monkeypatch.setattr(slidev_mod, "_run_subprocess", fake_run_subprocess)
 
-    # 4. PDF export with --with-clicks
+    # 3. PDF export with --with-clicks
     pdf_res = await export_slidev_deck(
         slides_artifact="slides.md",
-        output_format="pdf",
         with_clicks=True,
         tool_context=ctx,
     )
     assert pdf_res["status"] == "success"
     assert pdf_res["filename"] == "slides.pdf"
+    assert pdf_res["format"] == "pdf"
     assert pdf_res["mime_type"] == "application/pdf"
     assert "--with-clicks" in recorded_cmds[0][0]
     pdf_part = await ctx.load_artifact("slides.pdf")
     assert pdf_part is not None
     assert pdf_part.inline_data.data == b"%PDF-1.4 fake-pdf-bytes"
 
-    # 5. Single-file HTML export
-    html_res = await export_slidev_deck(
+    # 4. PDF export with custom output filename
+    custom_res = await export_slidev_deck(
         slides_artifact="slides.md",
-        output_format="html",
-        output_filename="deck_bundle.html",
+        output_filename="custom_deck.pdf",
         tool_context=ctx,
     )
-    assert html_res["status"] == "success"
-    assert html_res["filename"] == "deck_bundle.html"
-    assert html_res["mime_type"] == "text/html"
-    html_part = await ctx.load_artifact("deck_bundle.html")
-    assert html_part is not None
-    assert b"Single-file Deck" in html_part.inline_data.data
+    assert custom_res["status"] == "success"
+    assert custom_res["filename"] == "custom_deck.pdf"
+    assert "--with-clicks" not in recorded_cmds[1][0]

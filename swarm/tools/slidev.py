@@ -1,4 +1,4 @@
-"""Slidev presentation export tool: converts Slidev Markdown artifacts to PDF or single-file HTML."""
+"""Slidev presentation export tool: converts Slidev Markdown artifacts to PDF."""
 
 from __future__ import annotations
 
@@ -26,35 +26,8 @@ RUNTIME_PACKAGE_JSON: dict[str, Any] = {
         "@slidev/cli": "^52.0.0",
         "@slidev/theme-seriph": "latest",
         "playwright-chromium": "latest",
-        "vite-plugin-singlefile": "^2.0.0",
     },
 }
-
-SINGLEFILE_VITE_CONFIG = """\
-import { defineConfig } from 'vite'
-import { viteSingleFile } from 'vite-plugin-singlefile'
-
-function clearManualChunks() {
-  return {
-    name: 'clear-manual-chunks',
-    enforce: 'post' as const,
-    configResolved(config: any) {
-      for (const key of ['rollupOptions', 'rolldownOptions']) {
-        const out = config.build?.[key]?.output
-        if (Array.isArray(out)) {
-          for (const o of out) delete o.manualChunks
-        } else if (out && typeof out === 'object') {
-          delete out.manualChunks
-        }
-      }
-    },
-  }
-}
-
-export default defineConfig({
-  plugins: [viteSingleFile(), clearManualChunks()],
-})
-"""
 
 
 def _validate_artifact_name(name: str, param_name: str) -> str:
@@ -108,14 +81,13 @@ async def _run_subprocess(
 
 
 async def _ensure_slidev_runtime(runtime_dir: Path) -> Path:
-    """Ensure the cached Slidev runtime (CLI, theme, playwright-chromium, singlefile) is installed."""
+    """Ensure the cached Slidev runtime (CLI, theme, playwright-chromium) is installed."""
     slidev_bin = _slidev_bin_path(runtime_dir)
     node_modules = runtime_dir / "node_modules"
     required_pkgs = (
         node_modules / "@slidev" / "cli",
         node_modules / "@slidev" / "theme-seriph",
         node_modules / "playwright-chromium",
-        node_modules / "vite-plugin-singlefile",
     )
     if slidev_bin.exists() and all(p.exists() for p in required_pkgs):
         return slidev_bin
@@ -124,7 +96,7 @@ async def _ensure_slidev_runtime(runtime_dir: Path) -> Path:
     if not npm_exe:
         raise RuntimeError(
             "Node.js / npm is not installed or not on PATH. "
-            "Install Node.js >= 22 to enable Slidev PDF/HTML export."
+            "Install Node.js >= 22 to enable Slidev PDF export."
         )
 
     runtime_dir.mkdir(parents=True, exist_ok=True)
@@ -157,36 +129,27 @@ async def _load_artifact_text(tool_context: ToolContext, filename: str) -> str |
 
 async def export_slidev_deck(
     slides_artifact: str = "slides.md",
-    output_format: str = "pdf",
     output_filename: str | None = None,
     with_clicks: bool = False,
     tool_context: ToolContext | None = None,
 ) -> dict[str, Any]:
-    """Exports a Slidev presentation artifact to a PDF or single-file HTML artifact.
+    """Exports a Slidev presentation artifact to a PDF session artifact.
 
     Loads `slides_artifact` (and optional companion `style.css` and `global-bottom.vue`
-    artifacts, falling back to the built-in Swiss-Technical skill assets), runs Slidev
-    CLI, and persists the exported file as a versioned session artifact.
+    artifacts, falling back to the built-in Swiss-Technical skill assets), runs
+    `slidev export`, and persists the exported PDF as a versioned session artifact.
 
     Args:
         slides_artifact: Session artifact filename for the Slidev Markdown deck (default: 'slides.md').
-        output_format: Target export format: 'pdf' or 'html' (single self-contained HTML file).
-        output_filename: Optional output artifact filename. Defaults to '<stem>.pdf' or '<stem>.html'.
-        with_clicks: For PDF export, whether to render each v-click step on its own page.
+        output_filename: Optional output PDF artifact filename. Defaults to '<stem>.pdf'.
+        with_clicks: Whether to render each v-click step on its own PDF page.
     """
     if not tool_context:
         return {"status": "error", "message": "No tool context available to export Slidev deck."}
 
-    fmt = output_format.strip().lower()
-    if fmt not in {"pdf", "html"}:
-        return {
-            "status": "error",
-            "message": f"Unsupported output_format '{output_format}'. Use 'pdf' or 'html'.",
-        }
-
     try:
         slides_name = _validate_artifact_name(slides_artifact, "slides_artifact")
-        default_out = f"{Path(slides_name).stem}.{fmt}"
+        default_out = f"{Path(slides_name).stem}.pdf"
         out_name = _validate_artifact_name(output_filename or default_out, "output_filename")
     except ValueError as e:
         return {"status": "error", "message": str(e)}
@@ -213,10 +176,8 @@ async def export_slidev_deck(
     build_dir = Path(tempfile.mkdtemp(prefix="deck_", dir=str(builds_root)))
 
     try:
-        # Write slides.md
         (build_dir / "slides.md").write_text(slides_content, encoding="utf-8")
 
-        # Write companion style.css and global-bottom.vue from session or skill defaults
         for companion in ("style.css", "global-bottom.vue"):
             content = await _load_artifact_text(tool_context, companion)
             if content is None:
@@ -226,28 +187,21 @@ async def export_slidev_deck(
             if content is not None:
                 (build_dir / companion).write_text(content, encoding="utf-8")
 
-        if fmt == "pdf":
-            out_file = build_dir / "presentation.pdf"
-            cmd = [str(slidev_bin), "export", "slides.md", "--output", str(out_file)]
-            if with_clicks:
-                cmd.append("--with-clicks")
-            mime_type = "application/pdf"
-        else:
-            (build_dir / "vite.config.ts").write_text(SINGLEFILE_VITE_CONFIG, encoding="utf-8")
-            dist_dir = build_dir / "dist"
-            out_file = dist_dir / "index.html"
-            cmd = [str(slidev_bin), "build", "slides.md", "--out", str(dist_dir)]
-            mime_type = "text/html"
+        out_file = build_dir / "presentation.pdf"
+        cmd = [str(slidev_bin), "export", "slides.md", "--output", str(out_file)]
+        if with_clicks:
+            cmd.append("--with-clicks")
 
         rc, stdout, stderr = await _run_subprocess(cmd, cwd=build_dir, timeout=180.0)
         if rc != 0 or not out_file.exists():
             detail = (stderr or stdout).strip()[-1000:]
             return {
                 "status": "error",
-                "message": f"Slidev {fmt.upper()} export failed (exit {rc}): {detail}",
+                "message": f"Slidev PDF export failed (exit {rc}): {detail}",
             }
 
         exported_bytes = out_file.read_bytes()
+        mime_type = "application/pdf"
         part = genai_types.Part(
             inline_data=genai_types.Blob(mime_type=mime_type, data=exported_bytes)
         )
@@ -255,10 +209,10 @@ async def export_slidev_deck(
 
         return {
             "status": "success",
-            "message": f"Exported '{slides_name}' to {fmt.upper()} artifact '{out_name}'.",
+            "message": f"Exported '{slides_name}' to PDF artifact '{out_name}'.",
             "filename": out_name,
             "version": version,
-            "format": fmt,
+            "format": "pdf",
             "mime_type": mime_type,
             "size_bytes": len(exported_bytes),
         }

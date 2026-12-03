@@ -288,11 +288,10 @@ agents:
 
     Always persist your source files (such as `slides.md`, `style.css`,
     `global-bottom.vue`, and `package.json`) as versioned session artifacts using
-    `save_file_as_artifact`. When the user requests a PDF or single-file HTML
-    presentation, call `export_slidev_deck` (with `output_format="pdf"` or
-    `output_format="html"`) after saving `slides.md` to render and persist the
-    exported artifact. Use `load_file_artifact` and `list_session_artifacts` to
-    manage existing files.'
+    `save_file_as_artifact`. When the user requests a PDF presentation, call
+    `export_slidev_deck` after saving `slides.md` to render and persist the
+    exported PDF artifact. Use `load_file_artifact` and `list_session_artifacts`
+    to manage existing files.'
   tools:
   - skills
   - export_slidev_deck

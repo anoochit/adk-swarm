@@ -70,7 +70,7 @@ flowchart TD
 - **Session-Scoped Versioned Artifacts**: Full set of tools for saving, loading, and listing session deliverables (`save_file_as_artifact`, `load_file_artifact`, `list_session_artifacts`) across conversation rounds.
 - **Automatic Context Compaction**: Configures ADK's `EventsCompactionConfig(compaction_interval=5, overlap_size=1)` on the `App` to keep long multi-turn sessions compact.
 - **Native Agent Skills Support**: Agents can discover and execute standard Agent Skills (`swarm/skills/<skill-name>/SKILL.md`, plus optional `references/` and `assets/`) using Google ADK's native `SkillToolset` (progressive disclosure via `list_skills`, `load_skill`, and `load_skill_resource`). Includes `market-research` and `slidev-presentation` skills.
-- **Slidev Presentation Export**: `slide_designer` pairs the `slidev-presentation` skill with `export_slidev_deck` to author Slidev decks and export them directly to **PDF** (`slidev export`) or **single-file HTML** (`slidev build` + `vite-plugin-singlefile`) as versioned session artifacts.
+- **Slidev Presentation Export**: `slide_designer` pairs the `slidev-presentation` skill with `export_slidev_deck` to author Slidev decks and export them directly to **PDF** (`slidev export`) as versioned session artifacts.
 - **Tiered Gemini Model Routing**: Each specialist in `swarm/config/swarm_config.yaml` is assigned an appropriate Gemini model (`gemini-4-carbon`, `gemini-4-neon`, `gemini-3.8-flash`, or `gemini-3.5-flash-lite`) matched to its reasoning depth and latency profile.
 - **Live Real-World Tools**: Equips agents with Serper Google Search (`serper_search`), live weather (`get_weather_forecast`), and accurate datetime/timezone data (`get_current_datetime`).
 - **Pre-built Specialist Workforce**: 17 ready-to-use agents for engineering, security, research, content creation, solopreneur operations, and creative production.
@@ -100,7 +100,7 @@ adk-swarm/
 │       ├── __init__.py             # Tool catalog re-exports & create_swarm_tools factory
 │       ├── orchestration.py        # spawn_agent, list_swarm_agents, delegate_to_agent
 │       ├── artifacts.py            # save_file_as_artifact, load_file_artifact, list_session_artifacts
-│       ├── slidev.py               # export_slidev_deck (PDF & single-file HTML export)
+│       ├── slidev.py               # export_slidev_deck (PDF export)
 │       ├── search.py               # serper_search
 │       └── environment.py          # get_weather_forecast, get_current_datetime
 ├── tests/
@@ -231,7 +231,7 @@ docker compose --profile full up -d            # All services together
 | `GEMINI_API_KEY` | _(required)_ | Google AI Studio API key powering Gemini agents. |
 | `SERPER_API_KEY` | _(optional)_ | Serper API key for `serper_search` live web search. |
 | `SWARM_CONFIG_PATH` | `swarm/config/swarm_config.yaml` | Override path to the YAML swarm configuration file. |
-| `SLIDEV_RUNTIME_DIR` | `.adk/slidev_runtime` | Cache directory for Slidev CLI, theme, Playwright, and single-file build plugins used by `export_slidev_deck`. |
+| `SLIDEV_RUNTIME_DIR` | `.adk/slidev_runtime` | Cache directory for Slidev CLI, theme, and Playwright used by `export_slidev_deck`. |
 | `SESSION_SERVICE_URI` | `sqlite:///.../.adk/sessions.db` | ADK session store URI used by `main.py`. |
 | `MEMORY_SERVICE_URI` | `sqlite:///.../.adk/memory.db` | ADK memory store URI used by `main.py`. |
 | `ARTIFACT_SERVICE_URI` | `file:///.../.adk/artifacts` | ADK artifact store URI used by `main.py`. |
@@ -271,7 +271,7 @@ All tools are modular (organized under `swarm/tools/`) and can be assigned to an
 | | `load_file_artifact` | `filename`, `version=None` | Loads a saved artifact from the current session (latest or specific version). |
 | | `list_session_artifacts` | _(none)_ | Lists all artifact files created during the active session. |
 | **Agent Skills** | `skills` | _(managed)_ | Native `SkillToolset` exposing `list_skills`, `load_skill`, and `load_skill_resource` loaded from `swarm/skills/`. |
-| **Slidev Export** | `export_slidev_deck` | `slides_artifact="slides.md"`, `output_format="pdf"`, `output_filename=None`, `with_clicks=False` | Exports a Slidev Markdown artifact to **PDF** (`application/pdf`) or **single-file HTML** (`text/html`) and saves it as a session artifact. |
+| **Slidev Export** | `export_slidev_deck` | `slides_artifact="slides.md"`, `output_filename=None`, `with_clicks=False` | Exports a Slidev Markdown artifact to **PDF** (`application/pdf`) and saves it as a session artifact. |
 | **Real-time Context & Search** | `serper_search` | `query`, `num_results=5` | Google Web Search via Serper API (`google.serper.dev`). Reads `SERPER_API_KEY` from `.env`. |
 | | `get_weather_forecast` | `location="London"` | Real-time weather conditions and 3-day forecast via wttr.in. |
 | | `get_current_datetime` | `timezone="UTC"` | Current time, date, weekday, and ISO timestamp for any IANA timezone. |
@@ -394,9 +394,9 @@ The coordinator delegates to `cmo_growth_hacker` (marketing plan, using `serper_
 
 ### 4. Creating and Exporting a Slidev Presentation
 
-> _"Create a 10-slide technical presentation about Zero-Trust Architecture for Kubernetes with a Mermaid diagram, and export it to both PDF and single-file HTML."_
+> _"Create a 10-slide technical presentation about Zero-Trust Architecture for Kubernetes with a Mermaid diagram, and export it to PDF."_
 
-The coordinator delegates to `slide_designer`, which loads the `slidev-presentation` skill (`SKILL.md`, `references/slide-patterns.md`, and Swiss-Technical starter assets), saves `slides.md` and companion files via `save_file_as_artifact`, and calls `export_slidev_deck` to persist `slides.pdf` and `slides.html` as session artifacts.
+The coordinator delegates to `slide_designer`, which loads the `slidev-presentation` skill (`SKILL.md`, `references/slide-patterns.md`, and Swiss-Technical starter assets), saves `slides.md` and companion files via `save_file_as_artifact`, and calls `export_slidev_deck` to persist `slides.pdf` as a session artifact.
 
 ---
 
@@ -423,7 +423,7 @@ uv run pytest -v
 The modular test suite under [`tests/`](tests/) validates:
 
 - **`tests/test_registry.py`** — YAML parsing and sub-agent hierarchy wiring, dynamic spawning with permanent disk persistence, ephemeral spawning (`persist=False`), automatic `DEFAULT_ARTIFACT_INSTRUCTION` injection, and Agent Skills discovery via `SkillToolset`.
-- **`tests/test_tools.py`** — Versioned artifact creation/listing/retrieval, delegated agent inheritance of parent session/artifact scope and `artifact_delta` propagation, `export_slidev_deck` validation and mocked PDF/single-HTML export, `serper_search` error handling and mocked API responses, and weather/datetime tools (including invalid-timezone fallback).
+- **`tests/test_tools.py`** — Versioned artifact creation/listing/retrieval, delegated agent inheritance of parent session/artifact scope and `artifact_delta` propagation, `export_slidev_deck` validation and mocked PDF export, `serper_search` error handling and mocked API responses, and weather/datetime tools (including invalid-timezone fallback).
 - **`tests/test_server.py`** — FastAPI server app discovery and session lifecycle, SQLite & filesystem storage URIs, `EventsCompactionConfig`, and CORS headers.
 
 ---
