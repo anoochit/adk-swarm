@@ -91,18 +91,23 @@ def create_orchestration_tools(registry: SwarmRegistry) -> list[Callable]:
             }
 
         try:
-            runner = InMemoryRunner(agent=agent, app_name=f"swarm_task_{agent_name}")
-            if (
-                tool_context
-                and hasattr(tool_context, "_invocation_context")
-                and tool_context._invocation_context.artifact_service
-            ):
-                runner.artifact_service = tool_context._invocation_context.artifact_service
+            inv = getattr(tool_context, "_invocation_context", None) if tool_context else None
+            app_name = getattr(inv, "app_name", None) or "swarm"
+            user_id = getattr(inv, "user_id", None) or "swarm_coordinator"
+            session_id = (
+                inv.session.id
+                if inv and getattr(inv, "session", None)
+                else f"session_{agent_name}"
+            )
+
+            runner = InMemoryRunner(agent=agent, app_name=app_name)
+            if inv and getattr(inv, "artifact_service", None):
+                runner.artifact_service = inv.artifact_service
 
             await runner.session_service.create_session(
-                app_name=f"swarm_task_{agent_name}",
-                user_id="swarm_coordinator",
-                session_id=f"session_{agent_name}",
+                app_name=app_name,
+                user_id=user_id,
+                session_id=session_id,
             )
             new_message = genai_types.Content(
                 role="user",
@@ -111,10 +116,17 @@ def create_orchestration_tools(registry: SwarmRegistry) -> list[Callable]:
             response_chunks = []
 
             async for event in runner.run_async(
-                user_id="swarm_coordinator",
-                session_id=f"session_{agent_name}",
+                user_id=user_id,
+                session_id=session_id,
                 new_message=new_message,
             ):
+                if (
+                    tool_context
+                    and getattr(tool_context, "actions", None) is not None
+                    and event.actions
+                    and event.actions.artifact_delta
+                ):
+                    tool_context.actions.artifact_delta.update(event.actions.artifact_delta)
                 if event.content and event.content.parts:
                     for part in event.content.parts:
                         if getattr(part, "text", None):
