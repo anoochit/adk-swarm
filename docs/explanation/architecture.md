@@ -1,0 +1,81 @@
+# Explanation: Swarm Architecture & Design Decisions
+
+This document explains *why* **ADK Agent Swarm** is structured the way it is, how its runtime components interact, and what trade-offs the design makes.
+
+---
+
+## System Topology
+
+```mermaid
+flowchart TD
+    User([User / DevUI / API Client]) <--> FastAPI[FastAPI Server / ADK CLI]
+    FastAPI <--> App["ADK App ('swarm' + EventsCompactionConfig)"]
+    App <--> Coordinator[Root Coordinator Agent]
+
+    subgraph Swarm Core
+        Registry[(SwarmRegistry)]
+        Config[(swarm/config/swarm_config.yaml)]
+        Skills[(swarm/skills/*/SKILL.md)]
+        Registry <-->|Read / Append| Config
+        Skills -->|SkillToolset| Registry
+    end
+
+    Coordinator <-->|Orchestration Tools| Registry
+    Coordinator -->|delegate_to_agent / sub_agents| Specialists[17+ Specialist Agents]
+
+    subgraph Persistence
+        Sessions[(SQLite / PostgreSQL Sessions)]
+        Memory[(SQLite Memory)]
+        Artifacts[(File / GCS Artifacts)]
+    end
+
+    FastAPI --> Sessions
+    FastAPI --> Memory
+    FastAPI --> Artifacts
+    Specialists -.->|Inherited artifact_service & artifact_delta| Artifacts
+```
+
+---
+
+## Core Design Principles
+
+### 1. Declarative YAML-First Composition
+
+All agents live in `swarm/config/swarm_config.yaml` rather than hard-coded Python classes. This keeps agent prompts, models, and tool assignments diffable in Git, editable by non-engineers, and symmetric with runtime-spawned agents (which append identical YAML blocks back to the same file).
+
+### 2. Late-Bound Shared Tool Catalog
+
+`swarm/agent.py` registers every tool callable and `SkillToolset` into `SwarmRegistry.tool_catalog` *before* loading YAML. Agents reference tools purely by string name (e.g., `serper_search`, `skills`). Decoupling tool code from agent declarations lets many specialists share the same tools and makes unit testing trivial by injecting mock registries or monkeypatched functions.
+
+### 3. Coordinator as an LLM Agent (Not a Hard-Coded Router)
+
+The root `coordinator` is a full ADK `Agent` with orchestration tools (`list_swarm_agents`, `delegate_to_agent`, `spawn_agent`). Instead of static keyword routing, it reasons about the user's goal, inspects the roster, chains multiple specialists, or spawns a brand-new specialist when none fits.
+
+### 4. Dual Delegation Patterns & Artifact Scope Inheritance
+
+ADK Agent Swarm supports two ways to route work:
+
+1. **Programmatic Dispatch (`delegate_to_agent`)**: Used when the coordinator needs to inspect, aggregate, or chain outputs across multiple specialists. Under the hood, `delegate_to_agent` creates an `InMemoryRunner` for the target specialist and **inherits the parent invocation's `app_name`, `user_id`, `session_id`, and `artifact_service`**. As events stream, any `event.actions.artifact_delta` emitted by the worker is merged into the parent `tool_context.actions.artifact_delta`. This guarantees that worker-created files land directly in the user's active session instead of orphaned `swarm_task_*` directories.
+2. **ADK Native Sub-Agent Transfer**: Every non-root agent is attached to `root_agent.sub_agents`, enabling direct hand-off when the user should converse straight with a specialist.
+
+### 5. Artifact-First Deliverables for Spawned Agents
+
+Dynamically spawned agents can easily forget to persist outputs if the coordinator writes a terse prompt. `SwarmRegistry.spawn_runtime_agent()` prevents this structurally by:
+- Automatically appending `DEFAULT_ARTIFACT_TOOLS` (`save_file_as_artifact`, `load_file_artifact`, `list_session_artifacts`).
+- Automatically appending `DEFAULT_ARTIFACT_INSTRUCTION` unless the prompt already mentions `save_file_as_artifact`.
+
+### 6. Context Compaction & Local-First Persistence
+
+Long multi-agent conversations quickly inflate token usage. `swarm/agent.py` enables ADK's `EventsCompactionConfig(compaction_interval=5, overlap_size=1)` on the `App` so older turns are summarized periodically while keeping a 1-turn overlap for continuity.
+
+For storage, `main.py` defaults to zero-config local persistence (`.adk/sessions.db`, `.adk/memory.db`, `.adk/artifacts/`) via standard ADK service URIs (`SESSION_SERVICE_URI`, `MEMORY_SERVICE_URI`, `ARTIFACT_SERVICE_URI`), allowing seamless promotion to PostgreSQL (`postgresql+asyncpg://`) or GCS (`gs://`) in Docker or cloud deployments without code changes.
+
+---
+
+## Known Trade-Offs & Limitations
+
+- **Single-file YAML persistence**: Appending spawned agents to one `swarm_config.yaml` is simple and transparent, but concurrent spawns could race on read-modify-write. High-concurrency production deployments should disable `persist=True` or move agent definitions into a database-backed registry.
+- **No automatic agent retirement**: Persisted agents remain in `swarm_config.yaml` until manually pruned.
+- **Delegated sub-sessions**: `delegate_to_agent` shares the parent `artifact_service` and session identifiers, while running each subtask in a fresh `InMemoryRunner` session so worker context stays focused on the delegated prompt.
+
+For a narrative walkthrough of how these ideas evolved, see the [long-form design article](article.md).

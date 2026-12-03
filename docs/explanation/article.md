@@ -137,7 +137,7 @@ When `spawn_agent` is called with `persist=True` (the default), the new agent is
 
 ## The Configuration Layer: `swarm/config/swarm_config.yaml`
 
-The configuration file ([swarm/config/swarm_config.yaml](../swarm/config/swarm_config.yaml), overridable via `SWARM_CONFIG_PATH`) is the single source of truth for the swarm's composition. Out of the box, it defines **17 specialist agents** across orchestration, research, engineering & ops, children's content, solopreneur business, and creative media — all running on `gemini-3.5-flash` by default:
+The configuration file ([swarm/config/swarm_config.yaml](../../swarm/config/swarm_config.yaml), overridable via `SWARM_CONFIG_PATH`) is the single source of truth for the swarm's composition. Out of the box, it defines **17 specialist agents** across orchestration, research, engineering & ops, children's content, solopreneur business, and creative media — all running on `gemini-3.5-flash` by default:
 
 ```yaml
 version: '1.0'
@@ -202,7 +202,7 @@ agents:
 
 ## The Registry: Brain of the Swarm
 
-The `SwarmRegistry` class ([swarm/registry.py](../swarm/registry.py)) is the central nervous system. Its responsibilities:
+The `SwarmRegistry` class ([swarm/registry.py](../../swarm/registry.py)) is the central nervous system. Its responsibilities:
 
 ### Tool Catalog Management
 
@@ -283,11 +283,11 @@ The deduplication guard ensures idempotency — spawning the same agent name twi
 
 ## Tool System Deep Dive
 
-All tools are modularized under [swarm/tools/](../swarm/tools/) (`orchestration.py`, `artifacts.py`, `search.py`, and `environment.py`) and follow a consistent pattern: they accept typed parameters, return structured dictionaries with a `status` field, and gracefully handle errors.
+All tools are modularized under [swarm/tools/](../../swarm/tools/) (`orchestration.py`, `artifacts.py`, `search.py`, and `environment.py`) and follow a consistent pattern: they accept typed parameters, return structured dictionaries with a `status` field, and gracefully handle errors.
 
 ### Factory Pattern for Registry-Bound Tools
 
-Tools that need access to the registry (`spawn_agent`, `list_swarm_agents`, `delegate_to_agent`) are created via `create_orchestration_tools(registry)` in [swarm/tools/orchestration.py](../swarm/tools/orchestration.py) and re-exported with the artifact and environment tools by `create_swarm_tools(registry)` in [swarm/tools/\_\_init\_\_.py](../swarm/tools/__init__.py):
+Tools that need access to the registry (`spawn_agent`, `list_swarm_agents`, `delegate_to_agent`) are created via `create_orchestration_tools(registry)` in [swarm/tools/orchestration.py](../../swarm/tools/orchestration.py) and re-exported with the artifact and environment tools by `create_swarm_tools(registry)` in [swarm/tools/\_\_init\_\_.py](../../swarm/tools/__init__.py):
 
 ```python
 def create_orchestration_tools(registry: SwarmRegistry) -> list[Callable]:
@@ -526,7 +526,7 @@ This creates a "just-in-time knowledge" pattern where agents don't need to have 
 
 ## ADK Integration: CLI, Web UI & API Server
 
-The swarm integrates seamlessly with every ADK runtime surface through the [swarm/](../swarm/) package and the configured FastAPI server in [main.py](../main.py):
+The swarm integrates seamlessly with every ADK runtime surface through the [swarm/](../../swarm/) package and the configured FastAPI server in [main.py](../../main.py):
 
 ```python
 # swarm/__init__.py
@@ -576,7 +576,7 @@ By exporting `app` and `root_agent` at the package level, the ADK CLI discovers 
 
 ## Testing Strategy
 
-The modular test suite under [tests/](../tests/) (`conftest.py`, `test_registry.py`, `test_tools.py`, `test_server.py`) validates the system at multiple levels:
+The modular test suite under [tests/](../../tests/) (`conftest.py`, `test_registry.py`, `test_tools.py`, `test_server.py`) validates the system at multiple levels:
 
 ### Configuration & Hierarchy Tests
 

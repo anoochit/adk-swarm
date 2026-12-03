@@ -1,0 +1,143 @@
+# Reference: Tools & `SwarmRegistry` API
+
+## Tool Catalog
+
+All tools return a `dict[str, Any]` containing `"status"` (`"success"`, `"warning"`, or `"error"`).
+
+### Orchestration Tools ([swarm/tools/orchestration.py](../../swarm/tools/orchestration.py))
+
+Created via `create_orchestration_tools(registry: SwarmRegistry)`.
+
+#### `spawn_agent`
+
+```python
+def spawn_agent(
+    name: str,
+    role: str,
+    instruction: str,
+    tool_names: list[str] | None = None,
+    persist: bool = True,
+    tool_context: ToolContext | None = None,
+) -> dict[str, Any]
+```
+
+- Creates and registers a new specialist agent via `registry.spawn_runtime_agent(...)`.
+- Automatically equips `DEFAULT_ARTIFACT_TOOLS` and appends `DEFAULT_ARTIFACT_INSTRUCTION` (if `save_file_as_artifact` is not already in `instruction`).
+- Appends `{"name", "role", "persisted"}` to `tool_context.session.state["swarm:workers"]` when `tool_context.session` is present.
+- **Returns (success)**: `{"status": "success", "message": ..., "agent": {"name", "role", "tools"}}`
+- **Returns (error)**: `{"status": "error", "message": ...}` (e.g., duplicate agent name).
+
+#### `list_swarm_agents`
+
+```python
+def list_swarm_agents(tool_context: ToolContext | None = None) -> dict[str, Any]
+```
+
+- **Returns**: `{"status": "success", "agents": [{"name", "role", "model", "tools", "is_root"}, ...]}`
+
+#### `delegate_to_agent`
+
+```python
+async def delegate_to_agent(
+    agent_name: str,
+    task_prompt: str,
+    tool_context: ToolContext | None = None,
+) -> dict[str, Any]
+```
+
+- Executes `task_prompt` on a registered agent using `InMemoryRunner`.
+- Inherits `app_name`, `user_id`, `session_id`, and `artifact_service` from `tool_context._invocation_context` when available, and merges `event.actions.artifact_delta` into `tool_context.actions.artifact_delta`.
+- **Returns (success)**: `{"status": "success", "agent": agent_name, "output": ...}`
+- **Returns (error)**: `{"status": "error", "message": ...}` (if agent not found or execution raises).
+
+---
+
+### Artifact Tools ([swarm/tools/artifacts.py](../../swarm/tools/artifacts.py))
+
+#### `save_file_as_artifact`
+
+```python
+async def save_file_as_artifact(
+    filename: str,
+    content: str,
+    mime_type: str = "text/plain",
+    tool_context: ToolContext | None = None,
+) -> dict[str, Any]
+```
+
+- Encodes `content` as UTF-8 bytes inside `genai_types.Part(inline_data=Blob(...))` and saves via `await tool_context.save_artifact(...)`.
+- **Returns (success)**: `{"status": "success", "message": ..., "filename": filename, "version": version}`
+
+#### `load_file_artifact`
+
+```python
+async def load_file_artifact(
+    filename: str,
+    version: int | None = None,
+    tool_context: ToolContext | None = None,
+) -> dict[str, Any]
+```
+
+- Loads latest version (or specific integer `version`) via `await tool_context.load_artifact(...)`.
+- **Returns (success)**: `{"status": "success", "filename": filename, "content": content}`
+
+#### `list_session_artifacts`
+
+```python
+async def list_session_artifacts(
+    tool_context: ToolContext | None = None,
+) -> dict[str, Any]
+```
+
+- **Returns (success)**: `{"status": "success", "artifacts": [filename, ...]}`
+
+---
+
+### Search & Environment Tools
+
+#### `serper_search` ([swarm/tools/search.py](../../swarm/tools/search.py))
+
+```python
+def serper_search(query: str, num_results: int = 5) -> dict[str, Any]
+```
+
+- Sends `POST https://google.serper.dev/search` using `SERPER_API_KEY` (`num_results` clamped to `1..20`, timeout `10s`).
+- **Returns (success)**: `{"status": "success", "query": ..., "organic": [...], "knowledge_graph": {...}?, "people_also_ask": [...]?}`
+
+#### `get_weather_forecast` ([swarm/tools/environment.py](../../swarm/tools/environment.py))
+
+```python
+def get_weather_forecast(location: str = "London") -> dict[str, Any]
+```
+
+- Fetches `https://wttr.in/{location}?format=j1` (timeout `8s`).
+- **Returns (success)**: `{"status": "success", "location", "temperature_C", "temperature_F", "condition", "humidity", "wind_speed_kmh", "wind_dir", "forecast_3_days": [...]}`
+
+#### `get_current_datetime` ([swarm/tools/environment.py](../../swarm/tools/environment.py))
+
+```python
+def get_current_datetime(timezone: str = "UTC") -> dict[str, Any]
+```
+
+- Uses Python `zoneinfo.ZoneInfo` + `tzdata`. Invalid timezones return `"status": "warning"` and fall back to `"UTC"`.
+- **Returns**: `{"status": "success"|"warning", "timezone", "datetime_iso", "date", "time", "weekday", "unix_timestamp"}`
+
+#### `skills` (`SkillToolset`)
+
+- Auto-loaded by `SwarmRegistry.load_skills_toolset(DEFAULT_SKILLS_DIR)` from `swarm/skills/<name>/SKILL.md` and registered under `"skills"`. Exposes ADK's `list_skills` and `load_skill` tools.
+
+---
+
+## `SwarmRegistry` API ([swarm/registry.py](../../swarm/registry.py))
+
+| Method / Constant | Signature | Description |
+| --- | --- | --- |
+| `DEFAULT_ARTIFACT_TOOLS` | `list[str]` | `["save_file_as_artifact", "load_file_artifact", "list_session_artifacts"]` |
+| `DEFAULT_ARTIFACT_INSTRUCTION` | `str` | Instruction appended to spawned agents unless `save_file_as_artifact` is already mentioned. |
+| `register_tool` | `(name: str, tool_fn_or_obj: Any) -> None` | Register a single callable or toolset in `tool_catalog`. |
+| `register_tools` | `(tools_dict: dict[str, Any]) -> None` | Bulk-register tools into `tool_catalog`. |
+| `load_skills_toolset` | `(skills_dir: str \| Path = "skills") -> SkillToolset \| None` | Discover `*/SKILL.md` skills and register them under `"skills"`. |
+| `load_from_config` | `(config_path: str) -> Agent` | Parse YAML, construct `Agent` instances, wire `root_agent.sub_agents`, and return root agent. |
+| `spawn_runtime_agent` | `(name, role, instruction, tool_names=None, model=None, persist=True) -> Agent` | Construct, register, link to `root_agent.sub_agents`, and optionally persist to YAML. |
+| `get_agent` | `(name: str) -> Agent \| None` | Retrieve a registered agent by name. |
+| `list_agents` | `() -> list[dict[str, Any]]` | Return roster metadata for all registered agents. |

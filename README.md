@@ -101,14 +101,13 @@ adk-swarm/
 │   ├── test_registry.py            # Registry, dynamic spawning, persistence & skills tests
 │   ├── test_tools.py               # Artifact, Serper search, weather & datetime tool tests
 │   └── test_server.py              # FastAPI server, storage URIs, compaction & CORS tests
-├── docs/
-│   ├── article.md                  # Long-form article: building a self-organizing agent swarm
-│   ├── presentation.md             # Marp slide source (English)
-│   ├── presentation.pdf            # Rendered slides (English)
-│   ├── presentation-speaker-note.pdf    # Speaker notes (English)
-│   ├── presentation-th.pdf         # Rendered slides (Thai)
-│   ├── presentation-sheet-th.pdf   # Slide handout sheet (Thai)
-│   └── presentation-speaker-note-th.pdf # Speaker notes (Thai)
+├── docs/                           # Diátaxis technical documentation & presentations
+│   ├── README.md                   # Documentation hub (Tutorials, How-To, Reference, Explanation)
+│   ├── tutorials/                  # Hands-on learning guides (getting-started.md)
+│   ├── how-to/                     # Task recipes (agents, tools, skills, Docker deployment)
+│   ├── reference/                  # Schemas, tools/registry API, server & env vars
+│   ├── explanation/                # Architecture deep dive & long-form design article
+│   └── presentations/              # Marp slides & rendered PDFs (EN / TH)
 ├── Dockerfile                      # Multi-stage Python 3.13 + uv production image
 ├── .dockerignore                   # Docker build context exclusions
 ├── docker-compose.yaml             # Universal Compose stack (core + postgres/proxy/observability profiles)
@@ -383,11 +382,13 @@ The coordinator delegates to `cmo_growth_hacker` (marketing plan, using `serper_
 
 ## Documentation & Presentations
 
-More writing about the project lives in [`docs/`](docs/):
+Full technical documentation lives in [`docs/`](docs/README.md) and is organized using the [Diátaxis](https://diataxis.fr/) framework:
 
-- [`docs/article.md`](docs/article.md) — *Building a Self-Organizing Agent Swarm with Google ADK*: the long-form design article.
-- [`docs/presentation.md`](docs/presentation.md) — Marp source for the slide deck (English), alongside rendered PDFs (`docs/presentation.pdf`, `docs/presentation-speaker-note.pdf`).
-- `docs/presentation-th.pdf` / `docs/presentation-sheet-th.pdf` / `docs/presentation-speaker-note-th.pdf` — Thai translations, handout sheet, and speaker notes.
+- **Tutorials**: [`docs/tutorials/getting-started.md`](docs/tutorials/getting-started.md) — step-by-step first session, delegation, and dynamic agent spawning.
+- **How-To Guides**: [Add a Specialist Agent](docs/how-to/add-specialist-agent.md) · [Create a Custom Tool](docs/how-to/create-custom-tool.md) · [Add an Agent Skill](docs/how-to/add-agent-skill.md) · [Deploy with Docker](docs/how-to/deploy-with-docker.md).
+- **Reference**: [YAML Configuration & Roster](docs/reference/configuration.md) · [Tools & Registry API](docs/reference/tools-api.md) · [Server, CLI & Environment Variables](docs/reference/server-and-env.md).
+- **Explanation**: [Swarm Architecture & Design Decisions](docs/explanation/architecture.md) · [Long-Form Design Article](docs/explanation/article.md).
+- **Presentations**: [`docs/presentations/presentation.md`](docs/presentations/presentation.md) (Marp source) alongside English and Thai PDF decks and speaker notes in [`docs/presentations/`](docs/presentations/).
 
 ---
 
