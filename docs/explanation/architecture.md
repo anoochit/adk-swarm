@@ -21,7 +21,7 @@ flowchart TD
     end
 
     Coordinator <-->|Orchestration Tools| Registry
-    Coordinator -->|delegate_to_agent / sub_agents| Specialists[17+ Specialist Agents]
+    Coordinator -->|delegate_to_agent / sub_agents| Specialists[22+ Specialist Agents]
 
     subgraph Persistence
         Sessions[(SQLite / PostgreSQL Sessions)]
@@ -58,11 +58,13 @@ ADK Agent Swarm supports two ways to route work:
 1. **Programmatic Dispatch (`delegate_to_agent`)**: Used when the coordinator needs to inspect, aggregate, or chain outputs across multiple specialists. Under the hood, `delegate_to_agent` creates an `InMemoryRunner` for the target specialist and **inherits the parent invocation's `app_name`, `user_id`, `session_id`, and `artifact_service`**. As events stream, any `event.actions.artifact_delta` emitted by the worker is merged into the parent `tool_context.actions.artifact_delta`. This guarantees that worker-created files land directly in the user's active session instead of orphaned `swarm_task_*` directories.
 2. **ADK Native Sub-Agent Transfer**: Every non-root agent is attached to `root_agent.sub_agents`, enabling direct hand-off when the user should converse straight with a specialist.
 
-### 5. Artifact-First Deliverables for Spawned Agents
+### 5. Artifact-First Deliverables (Text & Binary Multi-Media)
 
 Dynamically spawned agents can easily forget to persist outputs if the coordinator writes a terse prompt. `SwarmRegistry.spawn_runtime_agent()` prevents this structurally by:
 - Automatically appending `DEFAULT_ARTIFACT_TOOLS` (`save_file_as_artifact`, `load_file_artifact`, `list_session_artifacts`).
 - Automatically appending `DEFAULT_ARTIFACT_INSTRUCTION` unless the prompt already mentions `save_file_as_artifact`.
+
+The same versioned `ArtifactService` also stores binary outputs produced by `swarm/tools/media.py` (`image/png`, `video/mp4`, `audio/wav` from Imagen, Veo, Gemini TTS, and Lyria RealTime) and `swarm/tools/slidev.py` (`application/pdf`). Because artifacts are session-scoped, specialists can chain binary outputs — for example, `media_producer` or `video_generator` can render a keyframe with `generate_image` and pass its filename directly to `generate_video(..., reference_image_artifact=...)`.
 
 ### 6. Context Compaction & Local-First Persistence
 

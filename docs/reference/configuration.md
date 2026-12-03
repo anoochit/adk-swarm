@@ -43,9 +43,9 @@ agents:
 
 ---
 
-## Built-In Specialist Roster (17 Agents)
+## Built-In Specialist Roster (22 Agents)
 
-All 17 agents in the default `swarm_config.yaml` include the three session artifact tools (`save_file_as_artifact`, `load_file_artifact`, `list_session_artifacts`) and are assigned a Gemini model matched to their task complexity:
+All 22 agents in the default `swarm_config.yaml` include the three session artifact tools (`save_file_as_artifact`, `load_file_artifact`, `list_session_artifacts`) and are assigned a Gemini model matched to their task complexity:
 
 | Agent | Category | Model | Role | Extra Tools Beyond Artifacts |
 | --- | --- | --- | --- | --- |
@@ -66,3 +66,8 @@ All 17 agents in the default `swarm_config.yaml` include the three session artif
 | `video_scriptwriter` | Creative & Media | `gemini-3.8-flash` | Short-Form Video Scriptwriter | — |
 | `video_editor` | Creative & Media | `gemini-3.5-flash-lite` | Video Editor and Storyboard Artist | — |
 | `slide_designer` | Creative & Media | `gemini-4-neon` | Slidev Presentation Design Specialist | `skills`, `export_slidev_deck` |
+| `media_producer` | Multi-Media Generation | `gemini-4-neon` | Multi-Media Creative Producer & Director | `generate_image`, `generate_video`, `generate_voice`, `generate_music` |
+| `image_generator` | Multi-Media Generation | `gemini-3.8-flash` | Visual & Image Generation Specialist | `generate_image` |
+| `video_generator` | Multi-Media Generation | `gemini-3.8-flash` | AI Video Generation Specialist | `generate_video`, `generate_image` |
+| `voice_artist` | Multi-Media Generation | `gemini-3.8-flash` | Voiceover & Speech Synthesis Specialist | `generate_voice` |
+| `music_composer` | Multi-Media Generation | `gemini-3.8-flash` | AI Music & Soundscape Composer | `generate_music` |

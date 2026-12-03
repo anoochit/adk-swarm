@@ -12,7 +12,7 @@ You can add a new specialist agent either **declaratively** in YAML (best for ve
 ```yaml
 - name: data_analyst
   role: Quantitative Data Analyst & Visualization Specialist
-  model: gemini-3.5-flash          # Optional; defaults to swarm.default_model
+  model: gemini-3.8-flash          # Optional; defaults to swarm.default_model
   instruction: |
     You are a senior data analyst. Analyze datasets, compute summary statistics,
     and recommend clear chart types.

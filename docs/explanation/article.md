@@ -4,7 +4,7 @@
 
 ---
 
-> **TL;DR** — We built an open-source Agent Swarm framework on top of Google's Agent Development Kit (ADK) that lets you define an army of AI specialists in a single YAML file, then watch the coordinator spawn brand-new agents on the fly when it encounters a task no existing specialist can handle. Spawned agents are automatically persisted to disk, survive restarts, and immediately join the swarm's hierarchy. The system ships with live web search, weather intelligence, timezone-aware timestamps, versioned session artifacts, and native ADK Skills support — all wirable from configuration.
+> **TL;DR** — We built an open-source Agent Swarm framework on top of Google's Agent Development Kit (ADK) that lets you define an army of AI specialists in a single YAML file, then watch the coordinator spawn brand-new agents on the fly when it encounters a task no existing specialist can handle. Spawned agents are automatically persisted to disk, survive restarts, and immediately join the swarm's hierarchy. The system ships with live web search, weather intelligence, timezone-aware timestamps, versioned session artifacts, Slidev PDF export, multi-media generation (image, video, voice, and music), and native ADK Skills support — all wirable from configuration.
 
 ---
 
@@ -107,7 +107,7 @@ The architecture separates three concerns cleanly:
 | ------- | --------------- | ---------------- |
 | **Configuration** | Declarative agent definitions | `swarm/config/swarm_config.yaml` (YAML) |
 | **Registry** | Agent lifecycle, tool binding, persistence | `SwarmRegistry` (`swarm/registry.py`) |
-| **Tools** | Capabilities agents can invoke | `swarm/tools/` (`orchestration`, `artifacts`, `search`, `environment`) |
+| **Tools** | Capabilities agents can invoke | `swarm/tools/` (`orchestration`, `artifacts`, `media`, `slidev`, `search`, `environment`) |
 
 ---
 
@@ -137,13 +137,13 @@ When `spawn_agent` is called with `persist=True` (the default), the new agent is
 
 ## The Configuration Layer: `swarm/config/swarm_config.yaml`
 
-The configuration file ([swarm/config/swarm_config.yaml](../../swarm/config/swarm_config.yaml), overridable via `SWARM_CONFIG_PATH`) is the single source of truth for the swarm's composition. Out of the box, it defines **17 specialist agents** across orchestration, research, engineering & ops, children's content, solopreneur business, and creative media — all running on `gemini-3.5-flash` by default:
+The configuration file ([swarm/config/swarm_config.yaml](../../swarm/config/swarm_config.yaml), overridable via `SWARM_CONFIG_PATH`) is the single source of truth for the swarm's composition. Out of the box, it defines **22 specialist agents** across orchestration, research, engineering & ops, children's content, solopreneur business, creative media, and multi-media generation — using `gemini-3.8-flash` as `swarm.default_model` with tiered Gemini models (`gemini-4-carbon`, `gemini-4-neon`, `gemini-3.8-flash`, `gemini-3.5-flash-lite`) matched to each specialist's role:
 
 ```yaml
 version: '1.0'
 swarm:
   name: adk_agent_swarm
-  default_model: gemini-3.5-flash
+  default_model: gemini-3.8-flash
   shared_state:
     task_board: []
     active_workers: []
@@ -152,7 +152,7 @@ agents:
   - name: coordinator
     role: Swarm Orchestrator and Dispatcher
     is_root: true
-    model: gemini-3.5-flash
+    model: gemini-4-neon
     instruction: |
       You are the Coordinator of an ADK Agent Swarm.
       You coordinate tasks across available specialists.
@@ -171,7 +171,7 @@ agents:
 
   - name: researcher
     role: General Technical Researcher
-    model: gemini-3.5-flash
+    model: gemini-3.8-flash
     instruction: |
       You are an expert researcher. Use `skills` and `serper_search`
       to find accurate, up-to-date web information...
@@ -283,7 +283,7 @@ The deduplication guard ensures idempotency — spawning the same agent name twi
 
 ## Tool System Deep Dive
 
-All tools are modularized under [swarm/tools/](../../swarm/tools/) (`orchestration.py`, `artifacts.py`, `search.py`, and `environment.py`) and follow a consistent pattern: they accept typed parameters, return structured dictionaries with a `status` field, and gracefully handle errors.
+All tools are modularized under [swarm/tools/](../../swarm/tools/) (`orchestration.py`, `artifacts.py`, `media.py`, `slidev.py`, `search.py`, and `environment.py`) and follow a consistent pattern: they accept typed parameters, return structured dictionaries with a `status` field, and gracefully handle errors.
 
 ### Factory Pattern for Registry-Bound Tools
 
@@ -495,8 +495,16 @@ ADK Swarm integrates Google ADK's native **Skills** system for progressive capab
 
 ```
 swarm/skills/
-└── market-research/
-    └── SKILL.md
+├── market-research/
+│   └── SKILL.md
+└── slidev-presentation/
+    ├── SKILL.md
+    ├── references/
+    │   └── slide-patterns.md
+    └── assets/
+        ├── style.css
+        ├── global-bottom.vue
+        └── package.json
 ```
 
 The registry discovers and loads skills at startup:
@@ -576,7 +584,7 @@ By exporting `app` and `root_agent` at the package level, the ADK CLI discovers 
 
 ## Testing Strategy
 
-The modular test suite under [tests/](../../tests/) (`conftest.py`, `test_registry.py`, `test_tools.py`, `test_server.py`) validates the system at multiple levels:
+The modular test suite under [tests/](../../tests/) (`conftest.py`, `test_registry.py`, `test_tools.py`, `test_media.py`, `test_server.py`) validates the system at multiple levels:
 
 ### Configuration & Hierarchy Tests
 
@@ -633,7 +641,8 @@ async def test_artifact_tools():
 
 ### External API Mocking & FastAPI Server Tests
 
-- `tests/test_tools.py` tests `serper_search` with both error cases (missing API key, empty query) and mocked success responses, plus weather and datetime tools (including invalid-timezone UTC fallback).
+- `tests/test_tools.py` tests `serper_search` with both error cases (missing API key, empty query) and mocked success responses, `export_slidev_deck` validation and mocked PDF export, plus weather and datetime tools (including invalid-timezone UTC fallback).
+- `tests/test_media.py` tests `generate_image` (Imagen & Gemini), `generate_video` (Veo text-to-video & image-to-video polling), `generate_voice` (single- and multi-speaker WAV wrapping), `generate_music` (Lyria RealTime stereo WAV streaming), and the 5 media specialist agents in `swarm_config.yaml`.
 - `tests/test_server.py` validates FastAPI app discovery (`/list-apps`), session creation/deletion lifecycle, SQLite & filesystem storage URIs, `EventsCompactionConfig`, and CORS headers.
 
 ```python
@@ -709,7 +718,9 @@ Every artifact is versioned and shared across the parent session, the newly spaw
 | ----------- | ----------- | --------- |
 | Runtime | Python | ≥ 3.13 |
 | Agent Framework | Google ADK | ≥ 2.15.0 |
-| LLM | Gemini 3.5 Flash (configurable) | — |
+| LLM | Tiered Gemini (`gemini-4-carbon`, `gemini-4-neon`, `gemini-3.8-flash`, `gemini-3.5-flash-lite`) | — |
+| Multi-Media Gen | Google GenAI (Imagen 4, Veo 3, Gemini TTS, Lyria RealTime) | — |
+| Slidev Export | `@slidev/cli` + Playwright Chromium (PDF) | — |
 | HTTP Server | FastAPI + Uvicorn (via `get_fast_api_app`) | — |
 | Persistence | SQLite (sessions & memory) + Local Filesystem (artifacts) | — |
 | Configuration | YAML (PyYAML) | ≥ 6.0.4 |

@@ -7,9 +7,9 @@
 
 A flexible, production-ready **Agent Swarm Architecture** built upon the **Google Agent Development Kit (ADK)**.
 
-It provides declarative agent definitions via YAML, dynamic runtime agent generation with automatic on-disk persistence, session-scoped versioned artifacts, native Agent Skills support, and real-time environment intelligence (live web search, weather, and timezone timestamps).
+It provides declarative agent definitions via YAML, dynamic runtime agent generation with automatic on-disk persistence, session-scoped versioned artifacts, native Agent Skills support, multi-media generation (image, video, voice, and music), Slidev PDF export, and real-time environment intelligence (live web search, weather, and timezone timestamps).
 
-The default configuration ships with **17 specialist agents** spanning orchestration, engineering, research, children's content, solopreneur business ops, and creative media — all editable in a single `swarm/config/swarm_config.yaml`.
+The default configuration ships with **22 specialist agents** spanning orchestration, engineering, research, children's content, solopreneur business ops, and creative/multi-media production — all editable in a single `swarm/config/swarm_config.yaml`.
 
 ---
 
@@ -48,6 +48,8 @@ flowchart TD
         T3[get_current_datetime]
         T4[save / load / list session artifacts]
         T5[skills: SkillToolset]
+        T6[generate_image / video / voice / music]
+        T7[export_slidev_deck]
     end
 
     Researcher --> T1
@@ -71,9 +73,10 @@ flowchart TD
 - **Automatic Context Compaction**: Configures ADK's `EventsCompactionConfig(compaction_interval=5, overlap_size=1)` on the `App` to keep long multi-turn sessions compact.
 - **Native Agent Skills Support**: Agents can discover and execute standard Agent Skills (`swarm/skills/<skill-name>/SKILL.md`, plus optional `references/` and `assets/`) using Google ADK's native `SkillToolset` (progressive disclosure via `list_skills`, `load_skill`, and `load_skill_resource`). Includes `market-research` and `slidev-presentation` skills.
 - **Slidev Presentation Export**: `slide_designer` pairs the `slidev-presentation` skill with `export_slidev_deck` to author Slidev decks and export them directly to **PDF** (`slidev export`) as versioned session artifacts.
+- **Multi-Media Generation (Image, Video, Voice, Music)**: Built-in `google-genai` tools (`generate_image`, `generate_video`, `generate_voice`, `generate_music`) powered by Imagen, Veo, Gemini TTS, and Lyria RealTime — saving generated PNG/JPEG, MP4, and WAV files directly as versioned session artifacts.
 - **Tiered Gemini Model Routing**: Each specialist in `swarm/config/swarm_config.yaml` is assigned an appropriate Gemini model (`gemini-4-carbon`, `gemini-4-neon`, `gemini-3.8-flash`, or `gemini-3.5-flash-lite`) matched to its reasoning depth and latency profile.
 - **Live Real-World Tools**: Equips agents with Serper Google Search (`serper_search`), live weather (`get_weather_forecast`), and accurate datetime/timezone data (`get_current_datetime`).
-- **Pre-built Specialist Workforce**: 17 ready-to-use agents for engineering, security, research, content creation, solopreneur operations, and creative production.
+- **Pre-built Specialist Workforce**: 22 ready-to-use agents for engineering, security, research, content creation, solopreneur operations, and creative/multi-media production.
 - **ADK Native Tooling & FastAPI Server**: Out-of-the-box support for `adk run` (terminal REPL), `adk web` (browser visual playground), `adk api_server`, and a configured FastAPI server (`main.py`) with SQLite session/memory persistence, local filesystem artifacts, and CORS.
 
 ---
@@ -88,7 +91,7 @@ adk-swarm/
 │   ├── agent.py                    # App factory wiring registry, tools, skills & compaction
 │   ├── registry.py                 # SwarmRegistry: manages tools, parses YAML, spawns agents
 │   ├── config/
-│   │   └── swarm_config.yaml       # Declarative swarm configuration and persisted agents (17 specialists)
+│   │   └── swarm_config.yaml       # Declarative swarm configuration and persisted agents (22 specialists)
 │   ├── skills/
 │   │   ├── market-research/
 │   │   │   └── SKILL.md            # Competitive & SWOT market research skill
@@ -100,13 +103,15 @@ adk-swarm/
 │       ├── __init__.py             # Tool catalog re-exports & create_swarm_tools factory
 │       ├── orchestration.py        # spawn_agent, list_swarm_agents, delegate_to_agent
 │       ├── artifacts.py            # save_file_as_artifact, load_file_artifact, list_session_artifacts
+│       ├── media.py                # generate_image, generate_video, generate_voice, generate_music
 │       ├── slidev.py               # export_slidev_deck (PDF export)
 │       ├── search.py               # serper_search
 │       └── environment.py          # get_weather_forecast, get_current_datetime
 ├── tests/
 │   ├── conftest.py                 # Shared pytest fixtures
 │   ├── test_registry.py            # Registry, dynamic spawning, persistence & skills tests
-│   ├── test_tools.py               # Artifact, Serper search, weather & datetime tool tests
+│   ├── test_tools.py               # Artifact, Slidev, Serper search, weather & datetime tool tests
+│   ├── test_media.py               # Multi-media generation (image, video, voice, music) & agent tests
 │   └── test_server.py              # FastAPI server, storage URIs, compaction & CORS tests
 ├── docs/                           # Diátaxis technical documentation & presentations
 │   ├── README.md                   # Documentation hub (Tutorials, How-To, Reference, Explanation)
@@ -228,8 +233,12 @@ docker compose --profile full up -d            # All services together
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `GEMINI_API_KEY` | _(required)_ | Google AI Studio API key powering Gemini agents. |
+| `GEMINI_API_KEY` | _(required)_ | Google AI Studio API key powering Gemini agents and multi-media tools (also accepts `GOOGLE_API_KEY`). |
 | `SERPER_API_KEY` | _(optional)_ | Serper API key for `serper_search` live web search. |
+| `MEDIA_IMAGE_MODEL` | `imagen-4.0-generate-001` | Default model override for `generate_image` (supports Imagen and `gemini-*` image models). |
+| `MEDIA_VIDEO_MODEL` | `veo-3.0-generate-001` | Default Veo model override for `generate_video`. |
+| `MEDIA_VOICE_MODEL` | `gemini-2.5-flash-preview-tts` | Default Gemini TTS model override for `generate_voice`. |
+| `MEDIA_MUSIC_MODEL` | `models/lyria-realtime-exp` | Default Lyria RealTime model override for `generate_music`. |
 | `SWARM_CONFIG_PATH` | `swarm/config/swarm_config.yaml` | Override path to the YAML swarm configuration file. |
 | `SLIDEV_RUNTIME_DIR` | `.adk/slidev_runtime` | Cache directory for Slidev CLI, theme, and Playwright used by `export_slidev_deck`. |
 | `SESSION_SERVICE_URI` | `sqlite:///.../.adk/sessions.db` | ADK session store URI used by `main.py`. |
@@ -253,6 +262,7 @@ The default `swarm/config/swarm_config.yaml` uses `gemini-3.8-flash` as `swarm.d
 | **Children's Content** | `story_writer`, `childrens_editor` | `gemini-3.8-flash`, `gemini-3.5-flash-lite` |
 | **Solopreneur Business** | `cmo_growth_hacker`, `cfo_operations`, `customer_success`, `legal_advisor` | `gemini-4-carbon` (CFO/legal), `gemini-3.8-flash` (CMO), `gemini-3.5-flash-lite` (support) |
 | **Creative & Media** | `book_cover_designer`, `video_scriptwriter`, `video_editor`, `slide_designer` | `gemini-4-neon` (slides), `gemini-3.8-flash` (cover/script), `gemini-3.5-flash-lite` (editor) |
+| **Multi-Media Generation** | `media_producer`, `image_generator`, `video_generator`, `voice_artist`, `music_composer` | `gemini-4-neon` (producer), `gemini-3.8-flash` (image/video/voice/music) |
 
 Need a specialist that isn't listed? Just ask the coordinator to spawn one — it persists to YAML automatically (see [Example Usage Scenarios](#example-usage-scenarios)).
 
@@ -272,6 +282,10 @@ All tools are modular (organized under `swarm/tools/`) and can be assigned to an
 | | `list_session_artifacts` | _(none)_ | Lists all artifact files created during the active session. |
 | **Agent Skills** | `skills` | _(managed)_ | Native `SkillToolset` exposing `list_skills`, `load_skill`, and `load_skill_resource` loaded from `swarm/skills/`. |
 | **Slidev Export** | `export_slidev_deck` | `slides_artifact="slides.md"`, `output_filename=None`, `with_clicks=False` | Exports a Slidev Markdown artifact to **PDF** (`application/pdf`) and saves it as a session artifact. |
+| **Multi-Media Generation** | `generate_image` | `prompt`, `output_filename="generated_image.png"`, `aspect_ratio="1:1"`, `negative_prompt=None`, `model=None` | Generates an image via Imagen (or `gemini-*` image model) and saves it as a versioned session artifact. |
+| | `generate_video` | `prompt`, `output_filename="generated_video.mp4"`, `aspect_ratio="16:9"`, `duration_seconds=8`, `reference_image_artifact=None`, `negative_prompt=None`, `model=None` | Generates a text-to-video or image-to-video clip via Google Veo and saves the MP4 as a session artifact. |
+| | `generate_voice` | `text`, `output_filename="generated_voice.wav"`, `voice_name="Kore"`, `speaker_voices=None`, `style_instructions=None`, `model=None` | Synthesizes single- or multi-speaker speech via Gemini TTS and saves a RIFF WAV artifact (`audio/wav`). |
+| | `generate_music` | `prompt`, `output_filename="generated_music.wav"`, `duration_seconds=15`, `bpm=None`, `density=None`, `brightness=None`, `model=None` | Composes an instrumental track via Lyria RealTime and saves a 48 kHz stereo WAV artifact (`audio/wav`). |
 | **Real-time Context & Search** | `serper_search` | `query`, `num_results=5` | Google Web Search via Serper API (`google.serper.dev`). Reads `SERPER_API_KEY` from `.env`. |
 | | `get_weather_forecast` | `location="London"` | Real-time weather conditions and 3-day forecast via wttr.in. |
 | | `get_current_datetime` | `timezone="UTC"` | Current time, date, weekday, and ISO timestamp for any IANA timezone. |
@@ -398,6 +412,12 @@ The coordinator delegates to `cmo_growth_hacker` (marketing plan, using `serper_
 
 The coordinator delegates to `slide_designer`, which loads the `slidev-presentation` skill (`SKILL.md`, `references/slide-patterns.md`, and Swiss-Technical starter assets), saves `slides.md` and companion files via `save_file_as_artifact`, and calls `export_slidev_deck` to persist `slides.pdf` as a session artifact.
 
+### 5. Generating Multi-Media Assets (Image, Video, Voice, Music)
+
+> _"Produce a 10-second launch teaser for our AI coffee roaster: generate a hero image, animate it into a short video, record an energetic voiceover, and compose an upbeat lo-fi backing track."_
+
+The coordinator delegates to `media_producer` (or individual specialists `image_generator`, `video_generator`, `voice_artist`, `music_composer`), which creates the hero visual via `generate_image`, passes it as `reference_image_artifact` into `generate_video`, synthesizes narration with `generate_voice`, composes the backing score with `generate_music`, and saves a production manifest via `save_file_as_artifact`.
+
 ---
 
 ## Documentation & Presentations
@@ -424,6 +444,7 @@ The modular test suite under [`tests/`](tests/) validates:
 
 - **`tests/test_registry.py`** — YAML parsing and sub-agent hierarchy wiring, dynamic spawning with permanent disk persistence, ephemeral spawning (`persist=False`), automatic `DEFAULT_ARTIFACT_INSTRUCTION` injection, and Agent Skills discovery via `SkillToolset`.
 - **`tests/test_tools.py`** — Versioned artifact creation/listing/retrieval, delegated agent inheritance of parent session/artifact scope and `artifact_delta` propagation, `export_slidev_deck` validation and mocked PDF export, `serper_search` error handling and mocked API responses, and weather/datetime tools (including invalid-timezone fallback).
+- **`tests/test_media.py`** — Validation and mocked end-to-end tests for `generate_image` (Imagen & Gemini), `generate_video` (Veo text-to-video & image-to-video polling), `generate_voice` (single- and multi-speaker WAV wrapping), `generate_music` (Lyria RealTime stereo WAV streaming), and YAML wiring of the 5 media specialist agents.
 - **`tests/test_server.py`** — FastAPI server app discovery and session lifecycle, SQLite & filesystem storage URIs, `EventsCompactionConfig`, and CORS headers.
 
 ---

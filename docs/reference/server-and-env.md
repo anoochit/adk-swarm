@@ -28,8 +28,12 @@
 
 | Variable | Default | Used By | Description |
 | --- | --- | --- | --- |
-| `GEMINI_API_KEY` | *(required)* | Google GenAI / ADK | API key for Gemini models. |
+| `GEMINI_API_KEY` | *(required)* | Google GenAI / ADK / `swarm/tools/media.py` | API key for Gemini models and multi-media tools (also accepts `GOOGLE_API_KEY`). |
 | `SERPER_API_KEY` | *(optional)* | `swarm/tools/search.py` | API key for `serper_search` (`google.serper.dev`). |
+| `MEDIA_IMAGE_MODEL` | `imagen-4.0-generate-001` | `swarm/tools/media.py` | Default model override for `generate_image` (Imagen or `gemini-*` image models). |
+| `MEDIA_VIDEO_MODEL` | `veo-3.0-generate-001` | `swarm/tools/media.py` | Default Veo model override for `generate_video`. |
+| `MEDIA_VOICE_MODEL` | `gemini-2.5-flash-preview-tts` | `swarm/tools/media.py` | Default Gemini TTS model override for `generate_voice`. |
+| `MEDIA_MUSIC_MODEL` | `models/lyria-realtime-exp` | `swarm/tools/media.py` | Default Lyria RealTime model override for `generate_music`. |
 | `SWARM_CONFIG_PATH` | `swarm/config/swarm_config.yaml` | `swarm/agent.py` | Path to the YAML swarm configuration file. |
 | `SLIDEV_RUNTIME_DIR` | `<root>/.adk/slidev_runtime` | `swarm/tools/slidev.py` | Cached Node.js runtime directory for Slidev PDF export. |
 | `SESSION_SERVICE_URI` | `sqlite:///<root>/.adk/sessions.db` | `main.py` | ADK session service backend URI. |

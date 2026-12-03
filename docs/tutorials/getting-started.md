@@ -25,7 +25,7 @@ Verify your environment by running the test suite:
 uv run pytest -v
 ```
 
-You should see all tests in `tests/test_registry.py`, `tests/test_tools.py`, and `tests/test_server.py` pass.
+You should see all tests in `tests/test_registry.py`, `tests/test_tools.py`, `tests/test_media.py`, and `tests/test_server.py` pass.
 
 ---
 
@@ -66,7 +66,7 @@ In the chat box, ask the root `coordinator`:
 
 > *"What specialists are currently available in the swarm?"*
 
-The coordinator invokes `list_swarm_agents` and returns the roster of **17 pre-built agents** loaded from `swarm/config/swarm_config.yaml` (including `researcher`, `code_reviewer`, `security_auditor`, `story_writer`, `cmo_growth_hacker`, `slide_designer`, and more).
+The coordinator invokes `list_swarm_agents` and returns the roster of **22 pre-built agents** loaded from `swarm/config/swarm_config.yaml` (including `researcher`, `code_reviewer`, `security_auditor`, `story_writer`, `cmo_growth_hacker`, `slide_designer`, `media_producer`, `image_generator`, `video_generator`, `voice_artist`, `music_composer`, and more).
 
 ---
 
