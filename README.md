@@ -107,7 +107,7 @@ adk-swarm/
 │   ├── how-to/                     # Task recipes (agents, tools, skills, Docker deployment)
 │   ├── reference/                  # Schemas, tools/registry API, server & env vars
 │   ├── explanation/                # Architecture deep dive & long-form design article
-│   └── presentations/              # Slidev interactive deck (slides.md) & Marp source (presentation.md)
+│   └── presentations/              # Slidev interactive deck (slides.md, style.css) & PDF (presentation.pdf)
 ├── Dockerfile                      # Multi-stage Python 3.13 + uv production image
 ├── .dockerignore                   # Docker build context exclusions
 ├── docker-compose.yaml             # Universal Compose stack (core + postgres/proxy/observability profiles)
@@ -388,7 +388,7 @@ Full technical documentation lives in [`docs/`](docs/README.md) and is organized
 - **How-To Guides**: [Add a Specialist Agent](docs/how-to/add-specialist-agent.md) · [Create a Custom Tool](docs/how-to/create-custom-tool.md) · [Add an Agent Skill](docs/how-to/add-agent-skill.md) · [Deploy with Docker](docs/how-to/deploy-with-docker.md).
 - **Reference**: [YAML Configuration & Roster](docs/reference/configuration.md) · [Tools & Registry API](docs/reference/tools-api.md) · [Server, CLI & Environment Variables](docs/reference/server-and-env.md).
 - **Explanation**: [Swarm Architecture & Design Decisions](docs/explanation/architecture.md) · [Long-Form Design Article](docs/explanation/article.md).
-- **Presentations**: [`docs/presentations/slides.md`](docs/presentations/slides.md) — interactive [Slidev](https://sli.dev/) deck (`cd docs/presentations && npm run dev`), alongside the legacy Marp source [`docs/presentations/presentation.md`](docs/presentations/presentation.md).
+- **Presentations**: [`docs/presentations/slides.md`](docs/presentations/slides.md) — interactive [Slidev](https://sli.dev/) deck styled with the design system from [`docs/presentations/presentation.pdf`](docs/presentations/presentation.pdf) (`cd docs/presentations && npm install && npm run dev`, or `npm run build` for static SPA).
 
 ---
 
