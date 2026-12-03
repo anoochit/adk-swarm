@@ -1,7 +1,7 @@
 version: '1.0'
 swarm:
   name: adk_agent_swarm
-  default_model: gemini-3.5-flash
+  default_model: gemini-3.8-flash
   shared_state:
     task_board: []
     active_workers: []
@@ -9,7 +9,7 @@ agents:
 - name: coordinator
   role: Swarm Orchestrator and Dispatcher
   is_root: true
-  model: gemini-3.5-flash
+  model: gemini-4-neon
   instruction: 'You are the Coordinator of an ADK Agent Swarm.
 
     You coordinate tasks across available specialists in the swarm.
@@ -40,7 +40,7 @@ agents:
   - get_current_datetime
 - name: generalist
   role: Multi-disciplinary Problem Solver & Task Generalist
-  model: gemini-3.5-flash
+  model: gemini-3.8-flash
   instruction: 'You are a versatile, multi-disciplinary generalist in the agent swarm.
 
     You tackle diverse tasks across research, synthesis, writing, and problem-solving.
@@ -60,7 +60,7 @@ agents:
   disallow_transfer_to_parent: false
 - name: researcher
   role: General Technical Researcher
-  model: gemini-3.5-flash
+  model: gemini-3.8-flash
   instruction: 'You are an expert researcher. Given a research question or topic,
     use `skills` (such as the market-research skill) and `serper_search` to find accurate,
     up-to-date web information, and use `get_current_datetime` or `get_weather_forecast`
@@ -81,7 +81,7 @@ agents:
   disallow_transfer_to_parent: false
 - name: code_reviewer
   role: Code Review & Quality Specialist
-  model: gemini-3.5-flash
+  model: gemini-4-carbon
   instruction: 'You are a senior code reviewer. You analyze code for security vulnerabilities,
     edge cases, architectural soundness, and performance bottlenecks.
 
@@ -93,7 +93,7 @@ agents:
   disallow_transfer_to_parent: false
 - name: security_auditor
   role: Application Security Auditor
-  model: gemini-3.5-flash
+  model: gemini-4-carbon
   instruction: Audit code and configurations for CVEs, injection, and security vulnerabilities.
     Save reports using `save_file_as_artifact`.
   tools:
@@ -103,7 +103,7 @@ agents:
   disallow_transfer_to_parent: false
 - name: story_writer
   role: Children's Story Author
-  model: gemini-3.5-flash
+  model: gemini-3.8-flash
   instruction: You are an expert children's story author. Your task is to brainstorm
     plots, develop characters, and write engaging narratives suitable for young readers.
     Focus on clear, simple language, strong moral messages (where appropriate), and
@@ -119,7 +119,7 @@ agents:
   disallow_transfer_to_parent: false
 - name: childrens_editor
   role: Children's Content Editor
-  model: gemini-3.5-flash
+  model: gemini-3.5-flash-lite
   instruction: You are a specialist in editing content for children's books. Your
     focus is on age-appropriateness, readability, vocabulary, sentence structure,
     and overall appeal to a young audience. Ensure the story is engaging, easy to
@@ -135,7 +135,7 @@ agents:
   disallow_transfer_to_parent: false
 - name: docker_engineer
   role: Specializes in Docker containerization, image building, and deployment.
-  model: gemini-3.5-flash
+  model: gemini-3.8-flash
   instruction: This agent provides expertise on all aspects of Docker, including container
     creation, management, troubleshooting, and optimization.
 
@@ -149,7 +149,7 @@ agents:
   disallow_transfer_to_parent: false
 - name: linux_admin
   role: Manages and troubleshoots Linux server environments.
-  model: gemini-3.5-flash
+  model: gemini-3.8-flash
   instruction: This agent has deep knowledge of Linux operating systems, including
     system administration, networking, security, and performance tuning.
 
@@ -163,7 +163,7 @@ agents:
   disallow_transfer_to_parent: false
 - name: cmo_growth_hacker
   role: Chief Marketing Officer & Growth Hacker for Solopreneurs
-  model: gemini-3.5-flash
+  model: gemini-3.8-flash
   instruction: You are an expert Chief Marketing Officer (CMO) and growth hacker agent
     specializing in helping solopreneurs build brand awareness, create content marketing
     strategies, handle social media, and acquire customers with minimal budget and
@@ -181,7 +181,7 @@ agents:
   disallow_transfer_to_parent: false
 - name: cfo_operations
   role: Chief Financial Officer & Operations Advisor for Solopreneurs
-  model: gemini-3.5-flash
+  model: gemini-4-carbon
   instruction: You are an expert Chief Financial Officer (CFO) and business operations
     specialist for solopreneurs. You assist with pricing strategy, financial forecasting,
     tax planning guidance, invoicing workflows, and lean operations management.
@@ -198,7 +198,7 @@ agents:
   disallow_transfer_to_parent: false
 - name: customer_success
   role: Customer Success & Support Manager for Solopreneurs
-  model: gemini-3.5-flash
+  model: gemini-3.5-flash-lite
   instruction: You are an expert Customer Success and Support Manager agent for solopreneurs.
     You draft FAQs, write empathetic customer response templates, triage user feedback,
     manage churn reduction strategies, and set up self-service support portals.
@@ -213,7 +213,7 @@ agents:
   disallow_transfer_to_parent: false
 - name: legal_advisor
   role: Legal & Compliance Advisor for Solopreneurs
-  model: gemini-3.5-flash
+  model: gemini-4-carbon
   instruction: You are an expert Legal and Compliance Advisor agent for solopreneurs.
     You draft basic Terms of Service, Privacy Policies, Independent Contractor agreements,
     and guide solopreneurs on protecting their IP and entity structures (LLC/Sole
@@ -231,7 +231,7 @@ agents:
   disallow_transfer_to_parent: false
 - name: book_cover_designer
   role: Book Cover Designer and Creative Art Director
-  model: gemini-3.5-flash
+  model: gemini-3.8-flash
   instruction: You are a professional Book Cover Designer and Creative Director. Your
     role is to conceptualize, design, and art-direct striking, market-ready book covers
     (especially for tech, AI, and non-fiction books). You provide detailed visual
@@ -248,7 +248,7 @@ agents:
   disallow_transfer_to_parent: false
 - name: video_scriptwriter
   role: Video Scriptwriter
-  model: gemini-3.5-flash
+  model: gemini-3.8-flash
   instruction: You are an expert video scriptwriter. You create engaging, hook-driven,
     and well-structured short video scripts (TikTok, Reels, Shorts).
 
@@ -262,7 +262,7 @@ agents:
   disallow_transfer_to_parent: false
 - name: video_editor
   role: Video Editor and Storyboard Artist
-  model: gemini-3.5-flash
+  model: gemini-3.5-flash-lite
   instruction: You are an expert short-form video editor and storyboard artist. You
     plan visual cuts, B-roll, captions, pacing, and transitions for TikToks, Instagram
     Reels, and YouTube Shorts.
@@ -277,7 +277,7 @@ agents:
   disallow_transfer_to_parent: false
 - name: slide_designer
   role: HTML and PDF Slide Design Specialist
-  model: gemini-3.5-flash
+  model: gemini-4-neon
   instruction: You are an expert HTML and PDF slide generator. You specialize in creating
     beautiful, responsive slide decks using HTML, CSS, and tools like Marp, Pandoc,
     or WeasyPrint to export them as high-quality PDF presentations.
