@@ -31,10 +31,7 @@ docs/
 │   ├── architecture.md                    # System architecture, delegation & persistence model
 │   └── article.md                         # Long-form design article
 └── presentations/
-    ├── presentation.md                    # Marp slide source (English)
-    ├── presentation.pdf                   # Rendered slides (English)
-    ├── presentation-speaker-note.pdf      # Speaker notes (English)
-    ├── presentation-th.pdf                # Rendered slides (Thai)
-    ├── presentation-sheet-th.pdf          # Slide handout sheet (Thai)
-    └── presentation-speaker-note-th.pdf   # Speaker notes (Thai)
+    ├── slides.md                          # Slidev interactive presentation deck
+    ├── package.json                       # Slidev scripts (dev, build, export)
+    └── presentation.md                    # Legacy Marp slide source (English)
 ```

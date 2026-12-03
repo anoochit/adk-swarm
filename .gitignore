@@ -23,3 +23,7 @@ wheels/
 .coverage
 htmlcov/
 .ruff_cache
+
+# Slidev / Node.js
+node_modules/
+docs/presentations/dist/
