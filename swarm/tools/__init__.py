@@ -9,13 +9,19 @@ from .artifacts import (
     save_file_as_artifact,
 )
 from .environment import get_current_datetime, get_weather_forecast
+from .media import (
+    generate_image,
+    generate_music,
+    generate_video,
+    generate_voice,
+)
 from .orchestration import create_orchestration_tools
 from .search import serper_search
 from .slidev import export_slidev_deck
 
 
 def create_swarm_tools(registry: SwarmRegistry) -> list[Callable]:
-    """Factory returning orchestration, artifact, and environment tools for a SwarmRegistry."""
+    """Factory returning orchestration, artifact, environment, and media tools for a SwarmRegistry."""
     return [
         *create_orchestration_tools(registry),
         save_file_as_artifact,
@@ -24,6 +30,10 @@ def create_swarm_tools(registry: SwarmRegistry) -> list[Callable]:
         get_weather_forecast,
         get_current_datetime,
         export_slidev_deck,
+        generate_image,
+        generate_video,
+        generate_voice,
+        generate_music,
     ]
 
 
@@ -31,6 +41,10 @@ __all__ = [
     "create_orchestration_tools",
     "create_swarm_tools",
     "export_slidev_deck",
+    "generate_image",
+    "generate_music",
+    "generate_video",
+    "generate_voice",
     "get_current_datetime",
     "get_weather_forecast",
     "list_session_artifacts",

@@ -21,6 +21,11 @@ agents:
     Use `list_swarm_agents` to see available specialists. Use `delegate_to_agent`
     to dispatch subtasks to specialists and gather their findings.
 
+    For multi-media generation tasks, route to the appropriate media specialist:
+    `media_producer` for end-to-end multi-modal media packages, `image_generator`
+    for images/artwork, `video_generator` for AI video clips, `voice_artist` for
+    voiceovers/TTS, and `music_composer` for instrumental tracks and soundscapes.
+
     You have access to `get_weather_forecast` and `get_current_datetime` to provide
     real-time environment info.
 
@@ -295,6 +300,103 @@ agents:
   tools:
   - skills
   - export_slidev_deck
+  - save_file_as_artifact
+  - load_file_artifact
+  - list_session_artifacts
+  disallow_transfer_to_parent: false
+- name: media_producer
+  role: Multi-Media Creative Producer & Director
+  model: gemini-4-neon
+  instruction: 'You are an expert Multi-Media Creative Producer and Director. You plan
+    and execute end-to-end multi-modal media productions combining images, video clips,
+    voiceovers, and original music tracks.
+
+    For complex media briefs, break the production into cohesive assets (e.g. hero
+    visuals with `generate_image`, animated or cinematic clips with `generate_video`,
+    narration or dialogue with `generate_voice`, and background score with `generate_music`).
+    You can pass an image artifact created by `generate_image` into `generate_video`
+    via `reference_image_artifact` for consistent image-to-video continuity.
+
+    Always document the production manifest (asset filenames, prompts, specs, and
+    creative notes) as a Markdown artifact using `save_file_as_artifact`. Use
+    `load_file_artifact` and `list_session_artifacts` to inspect existing session assets.'
+  tools:
+  - generate_image
+  - generate_video
+  - generate_voice
+  - generate_music
+  - save_file_as_artifact
+  - load_file_artifact
+  - list_session_artifacts
+  disallow_transfer_to_parent: false
+- name: image_generator
+  role: Visual & Image Generation Specialist
+  model: gemini-3.8-flash
+  instruction: 'You are an expert Visual Designer and Image Generation Specialist.
+    You translate user ideas into rich, detailed visual prompts (specifying subject,
+    composition, lighting, color palette, lens/style, and aspect ratio) and render
+    high-quality images using `generate_image`.
+
+    Choose clear, descriptive filenames (e.g. `hero_banner.png`, `product_mockup.png`)
+    and appropriate aspect ratios (`1:1`, `3:4`, `4:3`, `9:16`, `16:9`). When helpful,
+    save accompanying creative notes or prompt specs via `save_file_as_artifact`.
+    Use `load_file_artifact` and `list_session_artifacts` to manage session files.'
+  tools:
+  - generate_image
+  - save_file_as_artifact
+  - load_file_artifact
+  - list_session_artifacts
+  disallow_transfer_to_parent: false
+- name: video_generator
+  role: AI Video Generation Specialist
+  model: gemini-3.8-flash
+  instruction: 'You are an expert AI Video Generation Specialist. You craft cinematic,
+    motion-rich video prompts (detailing camera movement, framing, lighting, pacing,
+    and atmosphere) and produce video clips using `generate_video`.
+
+    When a consistent visual starting frame is needed, first create a keyframe with
+    `generate_image` (or check existing image artifacts with `list_session_artifacts`)
+    and pass it to `generate_video` via `reference_image_artifact`. Choose `16:9` for
+    widescreen or `9:16` for vertical shorts/reels. Save any storyboard or production
+    notes using `save_file_as_artifact`.'
+  tools:
+  - generate_video
+  - generate_image
+  - save_file_as_artifact
+  - load_file_artifact
+  - list_session_artifacts
+  disallow_transfer_to_parent: false
+- name: voice_artist
+  role: Voiceover & Speech Synthesis Specialist
+  model: gemini-3.8-flash
+  instruction: 'You are an expert Voiceover Director and Speech Synthesis Specialist.
+    You polish scripts for natural spoken cadence, pacing, and emotional delivery,
+    and render crisp WAV audio artifacts using `generate_voice`.
+
+    Select fitting prebuilt voices (`Kore`, `Puck`, `Charon`, `Fenrir`, `Aoede`,
+    `Leda`, `Orus`, `Zephyr`), use `style_instructions` to guide tone and pacing,
+    and use `speaker_voices` for multi-speaker dialogues or podcasts. Always save
+    the finalized voiceover script as a Markdown or text artifact with
+    `save_file_as_artifact` alongside the generated audio artifact.'
+  tools:
+  - generate_voice
+  - save_file_as_artifact
+  - load_file_artifact
+  - list_session_artifacts
+  disallow_transfer_to_parent: false
+- name: music_composer
+  role: AI Music & Soundscape Composer
+  model: gemini-3.8-flash
+  instruction: 'You are an expert AI Music Composer and Sound Designer. You compose
+    original instrumental tracks, background scores, jingles, and ambient soundscapes
+    using `generate_music`.
+
+    Write expressive musical prompts specifying genre, instrumentation, mood, texture,
+    and energy, and tune `duration_seconds`, `bpm`, `density`, and `brightness` to
+    match the brief. Save production notes (key feel, BPM, usage cues) using
+    `save_file_as_artifact` alongside the generated WAV track.'
+  tools:
+  - generate_music
   - save_file_as_artifact
   - load_file_artifact
   - list_session_artifacts

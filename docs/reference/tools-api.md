@@ -149,6 +149,85 @@ async def export_slidev_deck(
 
 ---
 
+### Multi-Media Generation Tools ([swarm/tools/media.py](../../swarm/tools/media.py))
+
+All media tools authenticate with `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) via `google-genai` and save binary outputs directly as versioned ADK session artifacts.
+
+#### `generate_image`
+
+```python
+async def generate_image(
+    prompt: str,
+    output_filename: str = "generated_image.png",
+    aspect_ratio: str = "1:1",
+    negative_prompt: str | None = None,
+    model: str | None = None,
+    tool_context: ToolContext | None = None,
+) -> dict[str, Any]
+```
+
+- Uses Imagen (`imagen-4.0-generate-001` default, overridable via `MEDIA_IMAGE_MODEL`) or Gemini native image generation when a `gemini-*` model is specified.
+- Validates `aspect_ratio` (`"1:1"`, `"3:4"`, `"4:3"`, `"9:16"`, `"16:9"`) and filename safety.
+- **Returns (success)**: `{"status": "success", "message", "filename", "version", "mime_type", "size_bytes", "aspect_ratio", "model"}`
+
+#### `generate_video`
+
+```python
+async def generate_video(
+    prompt: str,
+    output_filename: str = "generated_video.mp4",
+    aspect_ratio: str = "16:9",
+    duration_seconds: int = 8,
+    reference_image_artifact: str | None = None,
+    negative_prompt: str | None = None,
+    model: str | None = None,
+    tool_context: ToolContext | None = None,
+) -> dict[str, Any]
+```
+
+- Uses Google Veo (`veo-3.0-generate-001` default, overridable via `MEDIA_VIDEO_MODEL`) for text-to-video or image-to-video (when `reference_image_artifact` is provided).
+- Polls the long-running operation until completion, downloads the MP4 bytes, and saves as a session artifact (`video/mp4`).
+- **Returns (success)**: `{"status": "success", "message", "filename", "version", "mime_type", "size_bytes", "aspect_ratio", "duration_seconds", "model"}`
+
+#### `generate_voice`
+
+```python
+async def generate_voice(
+    text: str,
+    output_filename: str = "generated_voice.wav",
+    voice_name: str = "Kore",
+    speaker_voices: dict[str, str] | None = None,
+    style_instructions: str | None = None,
+    model: str | None = None,
+    tool_context: ToolContext | None = None,
+) -> dict[str, Any]
+```
+
+- Uses Gemini TTS (`gemini-2.5-flash-preview-tts` default, overridable via `MEDIA_VOICE_MODEL`) for single-speaker or multi-speaker dialogue synthesis.
+- Wraps raw 24 kHz mono PCM output in a standard RIFF WAV container (`audio/wav`) and saves as a session artifact.
+- **Returns (success)**: `{"status": "success", "message", "filename", "version", "mime_type", "size_bytes", "voice", "model"}`
+
+#### `generate_music`
+
+```python
+async def generate_music(
+    prompt: str,
+    output_filename: str = "generated_music.wav",
+    duration_seconds: int = 15,
+    bpm: int | None = None,
+    density: float | None = None,
+    brightness: float | None = None,
+    model: str | None = None,
+    tool_context: ToolContext | None = None,
+) -> dict[str, Any]
+```
+
+- Uses Google Lyria RealTime (`models/lyria-realtime-exp` default, overridable via `MEDIA_MUSIC_MODEL`) over the `v1alpha` live music session.
+- Captures `duration_seconds` (clamped `5..60`) of 48 kHz stereo PCM audio, wraps it as a standard WAV (`audio/wav`), and saves as a session artifact.
+- **Returns (success)**: `{"status": "success", "message", "filename", "version", "mime_type", "size_bytes", "duration_seconds", "model"}`
+
+---
+
 ## `SwarmRegistry` API ([swarm/registry.py](../../swarm/registry.py))
 
 | Method / Constant | Signature | Description |
