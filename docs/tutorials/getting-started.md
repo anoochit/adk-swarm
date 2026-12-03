@@ -1,6 +1,6 @@
 # Tutorial: Getting Started with ADK Agent Swarm
 
-In this tutorial, you will set up **ADK Agent Swarm** locally, run your first multi-agent session, dynamically spawn a new specialist agent, and inspect both the persisted YAML configuration and the versioned session artifacts produced by the swarm.
+In this tutorial, you will set up **ADK Agent Swarm** locally, run your first multi-agent session, dynamically spawn a new specialist agent, and explore key real-world use cases (business planning, live Slidev presentations, multi-media asset generation, deep code reviews, and live market research) while inspecting persisted YAML configurations and versioned session artifacts.
 
 ## Prerequisites
 
@@ -95,6 +95,81 @@ What happens:
 3. `coordinator` delegates the schema design task to `db_architect`, which saves `saas_schema.sql` as a versioned session artifact.
 
 Open `swarm/config/swarm_config.yaml` and scroll to the bottom — you will see `db_architect` persisted there, ready for all future restarts.
+
+---
+
+## Step 7: Multi-Specialist Business Strategy (Solopreneur Ops)
+
+You can coordinate cross-functional business planning by tasking specialists across growth marketing, financial modeling, and legal compliance in a single session:
+
+> *"Coordinator, draft a 30-day go-to-market plan for our new B2B AI developer tool, calculate subscription pricing tiers with unit economics, and outline key compliance checks for European customer data."*
+
+What happens behind the scenes:
+1. `coordinator` delegates the marketing and acquisition strategy to `cmo_growth_hacker`, who develops positioning, acquisition loops, and content pillars, saving `gtm_launch_plan.md`.
+2. `coordinator` delegates the monetization model to `cfo_operations`, who projects server COGS, gross margins, and tiered pricing structures, saving `pricing_model.md`.
+3. `coordinator` delegates regulatory review to `legal_advisor`, which summarizes GDPR data processing obligations, cookie consent requirements, and privacy checklist items into `compliance_brief.md`.
+4. All three deliverables are registered in the active session's artifact catalog, allowing you or subsequent agents to cross-reference them.
+
+---
+
+## Step 8: Author, Live-Preview, and Export a Slidev Presentation
+
+The swarm includes dedicated presentation tooling that pairs the `slidev-presentation` skill with a real-time hot-reloading dev server and PDF exporter:
+
+> *"Coordinator, have the slide designer create an 8-slide technical deck about 'Zero-Trust Architecture for Kubernetes' with a Mermaid architecture diagram, start the preview server, and export the deck as a PDF."*
+
+What happens:
+1. `coordinator` dispatches the request to `slide_designer`.
+2. `slide_designer` loads the `slidev-presentation` skill (`swarm/skills/slidev-presentation/SKILL.md`), inspects layout patterns from `references/slide-patterns.md`, and drafts the presentation frontmatter and markdown slides, saving them as `slides.md`.
+3. `slide_designer` calls `start_slidev_server(slides_artifact="slides.md")`. The tool installs Slidev assets into `.adk/slidev_runtime/` if necessary, binds a local HTTP server, and returns direct clickable URLs in chat:
+   - **Slide Show**: `http://localhost:3030`
+   - **Presenter Mode**: `http://localhost:3030/presenter`
+   - **Overview Grid**: `http://localhost:3030/overview`
+4. `slide_designer` calls `export_slidev_deck(slides_artifact="slides.md", output_filename="zero_trust_k8s.pdf")`. Playwright renders each slide headless and saves `zero_trust_k8s.pdf` as a session artifact (`application/pdf`).
+5. When you are finished reviewing your slides, tell the coordinator: *"Stop the slide server"*, and `slide_designer` cleanly terminates the process via `stop_slidev_server()`.
+
+---
+
+## Step 9: Multi-Media Production Pipeline (Image, Video, Voice, Music)
+
+The swarm comes pre-configured with Google GenAI media tools (`generate_image`, `generate_video`, `generate_voice`, `generate_music`) and a dedicated creative team (`media_producer`, `image_generator`, `video_generator`, `voice_artist`, `music_composer`):
+
+> *"Produce a complete 10-second product launch teaser for an artisanal AI coffee roaster: generate a cinematic hero image, animate it into a video clip, record an energetic voiceover, and compose an upbeat lo-fi backing track."*
+
+What happens:
+1. `coordinator` orchestrates the creative pipeline through `media_producer` (or invokes individual specialists directly).
+2. `image_generator` calls `generate_image(prompt="Cinematic shot of modern minimalist smart coffee roaster with glowing amber heating elements...", aspect_ratio="16:9", output_filename="coffee_hero.png")` using Imagen.
+3. `video_generator` calls `generate_video(prompt="Steam gently rising as premium beans tumble through glowing drum...", reference_image_artifact="coffee_hero.png", duration_seconds=8, output_filename="coffee_teaser.mp4")` using Google Veo.
+4. `voice_artist` synthesizes speech via `generate_voice(text="Meet precision brewing. The artisanal roast perfected by intelligence.", voice_name="Kore", output_filename="voiceover.wav")` using Gemini TTS.
+5. `music_composer` calls `generate_music(prompt="Warm acoustic lo-fi beat with gentle jazz piano and vinyl texture", duration_seconds=15, output_filename="soundtrack.wav")` using Lyria RealTime.
+6. `media_producer` bundles all generated media assets into a `production_manifest.json` artifact for your production team.
+
+---
+
+## Step 10: Deep Technical Code Review and Security Audit
+
+Engineering workflows benefit from tiered Gemini model routing, where complex analytical tasks run on high-capacity models (`gemini-4-carbon`):
+
+> *"Coordinator, have the code reviewer and security auditor inspect our FastAPI authentication and session middleware for security vulnerabilities, and have the Docker engineer prepare a hardened production container configuration."*
+
+What happens:
+1. `code_reviewer` (powered by `gemini-4-carbon`) evaluates code structure, error handling paths, concurrency safety, and type soundness, outputting `code_review_report.md`.
+2. `security_auditor` (powered by `gemini-4-carbon`) conducts threat modeling, scans for OWASP Top 10 vulnerabilities, evaluates secret exposure risks, and checks session fixation mitigations, saving `security_audit.md`.
+3. `docker_engineer` (powered by `gemini-3.8-flash`) drafts a minimal, multi-stage, non-root `Dockerfile` and hardened `docker-compose.yaml` with resource limits, saving `docker_hardening.md`.
+
+---
+
+## Step 11: Real-Time Market Research with Live Search & Skills
+
+Agents can dynamically discover and follow structured methodologies packaged as Agent Skills while leveraging real-time search:
+
+> *"Coordinator, have the researcher conduct a competitive SWOT analysis on current open-source multi-agent frameworks using live web search data, and save the report as 'frameworks_swot.md'."*
+
+What happens:
+1. `coordinator` delegates the task to `researcher`.
+2. `researcher` discovers and loads the `market-research` skill (`swarm/skills/market-research/SKILL.md`) using its `skills` toolset (`list_skills`, `load_skill`).
+3. Following the skill's methodology, `researcher` issues targeted search queries via `serper_search` to gather real-time data on framework releases, GitHub adoption, and ecosystem trends.
+4. `researcher` synthesizes a structured SWOT matrix covering Strengths, Weaknesses, Opportunities, and Threats, and saves `frameworks_swot.md` as a session artifact.
 
 ---
 
