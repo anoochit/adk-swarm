@@ -77,6 +77,7 @@ Ask the coordinator to delegate a task that creates a deliverable:
 > *"Have the researcher write a concise comparison of SQLite vs PostgreSQL for small AI agent backends, and save it as `db_comparison.md`."*
 
 What happens behind the scenes:
+
 1. `coordinator` calls `delegate_to_agent(agent_name="researcher", task_prompt="...")`.
 2. The delegated `researcher` runs inside the parent session's artifact scope and calls `save_file_as_artifact(filename="db_comparison.md", content="...", mime_type="text/markdown")`.
 3. `delegate_to_agent` propagates the `artifact_delta` back to the parent session so `db_comparison.md` is immediately visible in the DevUI **Artifacts** panel and persisted under `.adk/artifacts/`.
@@ -90,6 +91,7 @@ Now ask for a specialty that is not in the default roster:
 > *"We need a PostgreSQL database architect named `db_architect` to design a multi-tenant SaaS schema. Please spawn this specialist and have them save the schema as `saas_schema.sql`."*
 
 What happens:
+
 1. `coordinator` calls `spawn_agent(name="db_architect", role="...", instruction="...", persist=True)`.
 2. `SwarmRegistry` automatically equips `db_architect` with the three session artifact tools (`save_file_as_artifact`, `load_file_artifact`, `list_session_artifacts`), appends `DEFAULT_ARTIFACT_INSTRUCTION`, links it to `coordinator.sub_agents`, and writes the new agent entry to `swarm/config/swarm_config.yaml`.
 3. `coordinator` delegates the schema design task to `db_architect`, which saves `saas_schema.sql` as a versioned session artifact.
@@ -105,6 +107,7 @@ You can coordinate cross-functional business planning by tasking specialists acr
 > *"Coordinator, draft a 30-day go-to-market plan for our new B2B AI developer tool, calculate subscription pricing tiers with unit economics, and outline key compliance checks for European customer data."*
 
 What happens behind the scenes:
+
 1. `coordinator` delegates the marketing and acquisition strategy to `cmo_growth_hacker`, who develops positioning, acquisition loops, and content pillars, saving `gtm_launch_plan.md`.
 2. `coordinator` delegates the monetization model to `cfo_operations`, who projects server COGS, gross margins, and tiered pricing structures, saving `pricing_model.md`.
 3. `coordinator` delegates regulatory review to `legal_advisor`, which summarizes GDPR data processing obligations, cookie consent requirements, and privacy checklist items into `compliance_brief.md`.
@@ -119,6 +122,7 @@ The swarm includes dedicated presentation tooling that pairs the `slidev-present
 > *"Coordinator, have the slide designer create an 8-slide technical deck about 'Zero-Trust Architecture for Kubernetes' with a Mermaid architecture diagram, start the preview server, and export the deck as a PDF."*
 
 What happens:
+
 1. `coordinator` dispatches the request to `slide_designer`.
 2. `slide_designer` loads the `slidev-presentation` skill (`swarm/skills/slidev-presentation/SKILL.md`), inspects layout patterns from `references/slide-patterns.md`, and drafts the presentation frontmatter and markdown slides, saving them as `slides.md`.
 3. `slide_designer` calls `start_slidev_server(slides_artifact="slides.md")`. The tool installs Slidev assets into `.adk/slidev_runtime/` if necessary, binds a local HTTP server, and returns direct clickable URLs in chat:
@@ -137,6 +141,7 @@ The swarm comes pre-configured with Google GenAI media tools (`generate_image`, 
 > *"Produce a complete 10-second product launch teaser for an artisanal AI coffee roaster: generate a cinematic hero image, animate it into a video clip, record an energetic voiceover, and compose an upbeat lo-fi backing track."*
 
 What happens:
+
 1. `coordinator` orchestrates the creative pipeline through `media_producer` (or invokes individual specialists directly).
 2. `image_generator` calls `generate_image(prompt="Cinematic shot of modern minimalist smart coffee roaster with glowing amber heating elements...", aspect_ratio="16:9", output_filename="coffee_hero.png")` using Imagen.
 3. `video_generator` calls `generate_video(prompt="Steam gently rising as premium beans tumble through glowing drum...", reference_image_artifact="coffee_hero.png", duration_seconds=8, output_filename="coffee_teaser.mp4")` using Google Veo.
@@ -153,6 +158,7 @@ Engineering workflows benefit from tiered Gemini model routing, where complex an
 > *"Coordinator, have the code reviewer and security auditor inspect our FastAPI authentication and session middleware for security vulnerabilities, and have the Docker engineer prepare a hardened production container configuration."*
 
 What happens:
+
 1. `code_reviewer` (powered by `gemini-4-carbon`) evaluates code structure, error handling paths, concurrency safety, and type soundness, outputting `code_review_report.md`.
 2. `security_auditor` (powered by `gemini-4-carbon`) conducts threat modeling, scans for OWASP Top 10 vulnerabilities, evaluates secret exposure risks, and checks session fixation mitigations, saving `security_audit.md`.
 3. `docker_engineer` (powered by `gemini-3.8-flash`) drafts a minimal, multi-stage, non-root `Dockerfile` and hardened `docker-compose.yaml` with resource limits, saving `docker_hardening.md`.
@@ -166,6 +172,7 @@ Agents can dynamically discover and follow structured methodologies packaged as 
 > *"Coordinator, have the researcher conduct a competitive SWOT analysis on current open-source multi-agent frameworks using live web search data, and save the report as 'frameworks_swot.md'."*
 
 What happens:
+
 1. `coordinator` delegates the task to `researcher`.
 2. `researcher` discovers and loads the `market-research` skill (`swarm/skills/market-research/SKILL.md`) using its `skills` toolset (`list_skills`, `load_skill`).
 3. Following the skill's methodology, `researcher` issues targeted search queries via `serper_search` to gather real-time data on framework releases, GitHub adoption, and ecosystem trends.
