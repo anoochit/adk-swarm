@@ -12,6 +12,10 @@ version: '1.0'
 swarm:
   name: adk_agent_swarm
   default_model: gemini-3.8-flash
+  fallback_models:
+    - gemini-3.8-flash
+    - gemini-2.5-flash
+  auto_fallback: true
   shared_state:
     task_board: []
     active_workers: []
@@ -25,7 +29,9 @@ agents:
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
 | `name` | `string` | — | Human-readable swarm identifier stored in `SwarmRegistry.config_metadata`. |
-| `default_model` | `string` | `gemini-2.5-flash` *(registry fallback)* / `gemini-3.8-flash` *(YAML)* | Default Gemini model assigned to agents that omit `model`. |
+| `default_model` | `string` | `gemini-3.8-flash` | Default Gemini model assigned to agents that omit `model` or during error recovery. |
+| `fallback_models` | `list[string]` | `[default_model]` | Global list of fallback models tried sequentially upon retriable errors (HTTP 429, 500, 502, 503, 504). |
+| `auto_fallback` | `bool` | `true` | If `true`, automatically assigns `FallbackModel` to every agent whose primary model differs from `default_model`. |
 | `shared_state` | `object` | `{}` | Optional metadata dictionary stored in `SwarmRegistry.config_metadata`. |
 
 ### `agents[]` Item Schema
@@ -36,6 +42,7 @@ agents:
 | `role` | `string` | No | `"Agent <name>"` | Maps to ADK `Agent.description`, visible to the coordinator for routing. |
 | `is_root` | `bool` | No | `false` | Marks the entry-point agent (`root_agent`). All other agents become its `sub_agents`. |
 | `model` | `string` | No | `swarm.default_model` | Gemini model ID for this agent. |
+| `fallback_models` | `list[string]` | No | `swarm.fallback_models` *(if auto_fallback)* | Optional per-agent list of fallback models tried sequentially when the primary model fails. |
 | `instruction` | `string` | No | `""` | System prompt governing the agent's behavior. |
 | `tools` | `list[string]` | No | `[]` | Tool names resolved from `SwarmRegistry.tool_catalog` (Python tools, `skills`, or MCP servers such as `mcp_fetch`). Unknown names are skipped. |
 | `disallow_transfer_to_parent` | `bool` | No | `false` | ADK constraint preventing transfer back to parent agent. |
@@ -49,7 +56,7 @@ All 22 agents in the default `swarm_config.yaml` include the three session artif
 
 | Agent | Category | Model | Role | Extra Tools Beyond Artifacts |
 | --- | --- | --- | --- | --- |
-| `coordinator` *(root)* | Orchestration | `gemini-4-neon` | Swarm Orchestrator and Dispatcher | `spawn_agent`, `list_swarm_agents`, `delegate_to_agent`, `get_weather_forecast`, `get_current_datetime` |
+| `coordinator` *(root)* | Orchestration | `gemini-4-neon` | Swarm Orchestrator and Dispatcher | `spawn_agent`, `list_swarm_agents`, `set_agent_model`, `delegate_to_agent`, `get_weather_forecast`, `get_current_datetime` |
 | `generalist` | Orchestration | `gemini-3.8-flash` | Multi-disciplinary Problem Solver & Task Generalist | `skills`, `serper_search`, `get_current_datetime`, `get_weather_forecast` |
 | `researcher` | Research | `gemini-3.8-flash` | General Technical Researcher | `skills`, `serper_search`, `get_current_datetime`, `get_weather_forecast` |
 | `code_reviewer` | Engineering & Ops | `gemini-4-carbon` | Code Review & Quality Specialist | — |

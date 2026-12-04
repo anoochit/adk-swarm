@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 import yaml
 from google.adk.agents import Agent
+from google.adk.models import FallbackModel
 from google.adk.skills import load_skills_from_dir
 from google.adk.tools.skill_toolset import SkillToolset
 
@@ -45,14 +46,56 @@ DEFAULT_ARTIFACT_INSTRUCTION = (
 
 
 class SwarmRegistry:
-    def __init__(self, default_model: str = "gemini-2.5-flash"):
+    def __init__(
+        self,
+        default_model: str = "gemini-3.8-flash",
+        fallback_models: list[str] | None = None,
+        auto_fallback: bool = True,
+    ):
         self.default_model = default_model
+        self.fallback_models = fallback_models or [default_model]
+        self.auto_fallback = auto_fallback
         self.agents: dict[str, Agent] = {}
         self.tool_catalog: dict[str, Any] = {}
         self.mcp_toolsets: dict[str, Any] = {}
         self.root_agent_name: str | None = None
         self.config_metadata: dict[str, Any] = {}
         self.config_path: str | None = None
+
+    def _resolve_agent_model(
+        self,
+        primary_model: str,
+        fallback_models: list[str] | None = None,
+    ) -> Any:
+        """Constructs a FallbackModel if fallback models are configured, otherwise returns primary_model string.
+
+        If fallback_models is not explicitly provided, and auto_fallback is enabled,
+        and the primary model differs from default_model, default_model is automatically
+        configured as the fallback.
+        """
+        fallbacks = list(fallback_models) if fallback_models is not None else None
+        if fallbacks is None and self.auto_fallback:
+            if primary_model != self.default_model:
+                fallbacks = [self.default_model]
+            elif len(self.fallback_models) > 1 or (
+                self.fallback_models and self.fallback_models[0] != primary_model
+            ):
+                fallbacks = [m for m in self.fallback_models if m != primary_model]
+
+        if fallbacks:
+            chain = [primary_model]
+            for fb in fallbacks:
+                if fb not in chain:
+                    chain.append(fb)
+            if len(chain) > 1:
+                try:
+                    return FallbackModel(models=chain)
+                except Exception as e:
+                    logger.warning(
+                        f"[SwarmRegistry] Could not initialize FallbackModel for {chain}: {e}"
+                    )
+                    return primary_model
+        return primary_model
 
     def register_tool(self, name: str, tool_fn_or_obj: Any) -> None:
         """Register a tool in the catalog available to be assigned to agents."""
@@ -181,6 +224,11 @@ class SwarmRegistry:
 
         swarm_cfg = data.get("swarm", {})
         self.default_model = swarm_cfg.get("default_model", self.default_model)
+        if "fallback_models" in swarm_cfg:
+            self.fallback_models = swarm_cfg.get("fallback_models") or [self.default_model]
+        elif self.default_model not in self.fallback_models:
+            self.fallback_models = [self.default_model]
+        self.auto_fallback = swarm_cfg.get("auto_fallback", self.auto_fallback)
         self.config_metadata = swarm_cfg
 
         agents_data = data.get("agents", [])
@@ -191,9 +239,13 @@ class SwarmRegistry:
             tool_names = item.get("tools", [])
             resolved_tools = [self.tool_catalog[t] for t in tool_names if t in self.tool_catalog]
 
+            primary_model = item.get("model", self.default_model)
+            agent_fallbacks = item.get("fallback_models")
+            resolved_model = self._resolve_agent_model(primary_model, agent_fallbacks)
+
             agent = Agent(
                 name=name,
-                model=item.get("model", self.default_model),
+                model=resolved_model,
                 instruction=item.get("instruction", "").strip(),
                 description=item.get("role", f"Agent {name}"),
                 tools=resolved_tools,
@@ -220,6 +272,7 @@ class SwarmRegistry:
         instruction: str,
         tool_names: list[str] | None = None,
         model: str | None = None,
+        fallback_models: list[str] | None = None,
     ) -> None:
         """Persists a new agent definition into the YAML configuration file."""
         if not self.config_path or not Path(self.config_path).exists():
@@ -244,10 +297,81 @@ class SwarmRegistry:
             "tools": tool_names or [],
             "disallow_transfer_to_parent": False,
         }
+        if fallback_models:
+            new_entry["fallback_models"] = fallback_models
+
         data["agents"].append(new_entry)
 
         with open(self.config_path, "w", encoding="utf-8") as f:
             yaml.dump(data, f, default_flow_style=False, sort_keys=False, allow_unicode=True)
+
+    def _update_agent_model_in_yaml(
+        self,
+        name: str,
+        model: str,
+        fallback_models: list[str] | None = None,
+    ) -> None:
+        """Updates an existing agent's model in the YAML configuration file."""
+        if not self.config_path or not Path(self.config_path).exists():
+            return
+
+        with open(self.config_path, "r", encoding="utf-8") as f:
+            data = yaml.safe_load(f) or {}
+
+        if "agents" not in data or not isinstance(data["agents"], list):
+            return
+
+        for entry in data["agents"]:
+            if entry.get("name") == name:
+                entry["model"] = model
+                if fallback_models is not None:
+                    if fallback_models:
+                        entry["fallback_models"] = fallback_models
+                    elif "fallback_models" in entry:
+                        del entry["fallback_models"]
+                break
+
+        with open(self.config_path, "w", encoding="utf-8") as f:
+            yaml.dump(data, f, default_flow_style=False, sort_keys=False, allow_unicode=True)
+
+    def set_agent_model(
+        self,
+        name: str,
+        model: str,
+        fallback_models: list[str] | None = None,
+        persist: bool = False,
+    ) -> dict[str, Any]:
+        """Dynamically switches an agent's LLM model at runtime.
+
+        Args:
+            name: Name of the registered agent.
+            model: Primary Gemini model identifier (e.g. 'gemini-2.5-flash').
+            fallback_models: Optional list of fallback models.
+            persist: If True, writes the model change permanently to YAML config.
+        """
+        agent = self.get_agent(name)
+        if not agent:
+            raise ValueError(f"Agent '{name}' not found in swarm registry.")
+
+        resolved_model = self._resolve_agent_model(model, fallback_models)
+        agent.model = resolved_model
+
+        if persist and self.config_path:
+            self._update_agent_model_in_yaml(name, model, fallback_models)
+
+        effective_fallbacks = []
+        if isinstance(resolved_model, FallbackModel):
+            effective_fallbacks = [
+                m if isinstance(m, str) else m.model for m in resolved_model.models[1:]
+            ]
+
+        return {
+            "status": "success",
+            "agent": name,
+            "model": model,
+            "fallback_models": effective_fallbacks,
+            "persisted": persist,
+        }
 
     def spawn_runtime_agent(
         self,
@@ -256,6 +380,7 @@ class SwarmRegistry:
         instruction: str,
         tool_names: list[str] | None = None,
         model: str | None = None,
+        fallback_models: list[str] | None = None,
         persist: bool = True,
     ) -> Agent:
         """Dynamically creates and registers a new Agent at runtime.
@@ -266,6 +391,7 @@ class SwarmRegistry:
             instruction: Detailed system instruction.
             tool_names: Tool names to bind from catalog.
             model: Optional model override.
+            fallback_models: Optional fallback models.
             persist: Whether to permanently write this agent to swarm/config/swarm_config.yaml.
         """
         if name in self.agents:
@@ -288,9 +414,12 @@ class SwarmRegistry:
             if t in self.tool_catalog:
                 resolved_tools.append(self.tool_catalog[t])
 
+        primary_model = model or self.default_model
+        resolved_model = self._resolve_agent_model(primary_model, fallback_models)
+
         new_agent = Agent(
             name=name,
-            model=model or self.default_model,
+            model=resolved_model,
             instruction=final_instruction,
             description=role,
             tools=resolved_tools,
@@ -312,7 +441,8 @@ class SwarmRegistry:
                 role=role,
                 instruction=final_instruction,
                 tool_names=final_tools,
-                model=model,
+                model=primary_model,
+                fallback_models=fallback_models,
             )
 
         return new_agent
@@ -342,10 +472,22 @@ class SwarmRegistry:
                     tool_names.append(found_name or "mcp_toolset")
                 else:
                     tool_names.append(str(t))
+            model_val = getattr(agent, "model", self.default_model)
+            primary_model = model_val
+            fallback_list: list[str] = []
+            if isinstance(model_val, FallbackModel):
+                primary_model = model_val.model
+                fallback_list = [
+                    m if isinstance(m, str) else m.model for m in model_val.models[1:]
+                ]
+            elif hasattr(model_val, "model"):
+                primary_model = getattr(model_val, "model", str(model_val))
+
             roster.append({
                 "name": name,
                 "role": agent.description,
-                "model": getattr(agent, "model", self.default_model),
+                "model": primary_model,
+                "fallback_models": fallback_list,
                 "tools": tool_names,
                 "is_root": (name == self.root_agent_name),
             })

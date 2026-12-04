@@ -82,6 +82,14 @@ Long multi-agent conversations quickly inflate token usage. `swarm/agent.py` ena
 
 For storage, `main.py` defaults to zero-config local persistence (`.adk/sessions.db`, `.adk/memory.db`, `.adk/artifacts/`) via standard ADK service URIs (`SESSION_SERVICE_URI`, `MEMORY_SERVICE_URI`, `ARTIFACT_SERVICE_URI`), allowing seamless promotion to PostgreSQL (`postgresql+asyncpg://`) or GCS (`gs://`) in Docker or cloud deployments without code changes.
 
+### 8. Multi-Tiered Runtime Model Resilience & Dynamic Switching
+
+Real-world AI systems must survive model quota spikes, rate limits, and outages without crashing multi-agent coordination. ADK Agent Swarm implements a 3-tier resilience architecture:
+
+1. **Tier 1 (In-Flight Transparent Failover)**: Specialists using high-tier models (e.g., `gemini-4-carbon`, `gemini-4-neon`) are wrapped in ADK's `FallbackModel`. If the primary model returns a retriable HTTP error (429 Rate Limit / Quota, 500, 502, 503 Service Unavailable, 504 Timeout), ADK transparently rolls back request state and fails over to the backup model (e.g. `gemini-3.8-flash`) within the exact same turn.
+2. **Tier 2 (Delegation Runtime Error Recovery)**: If an unhandled model exception escapes to `delegate_to_agent`, the delegator catches the error, switches the target agent's model to `default_model`, and retries the subtask once, returning the output with a clear fallback recovery notice.
+3. **Tier 3 (Dynamic Runtime Model Switching)**: The coordinator and users can dynamically inspect and switch any agent's LLM model on the fly using `set_agent_model(name, model, persist)`. If `persist=True`, the change is permanently recorded in `swarm/config/swarm_config.yaml`.
+
 ---
 
 ## Known Trade-Offs & Limitations

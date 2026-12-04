@@ -2,6 +2,10 @@ version: '1.0'
 swarm:
   name: adk_agent_swarm
   default_model: gemini-3.8-flash
+  fallback_models:
+    - gemini-3.8-flash
+    - gemini-2.5-flash
+  auto_fallback: true
   shared_state:
     task_board: []
     active_workers: []
@@ -21,6 +25,9 @@ agents:
     Use `list_swarm_agents` to see available specialists. Use `delegate_to_agent`
     to dispatch subtasks to specialists and gather their findings.
 
+    Use `set_agent_model` to dynamically switch any specialist''s LLM model at runtime
+    if needed (or persist model changes to configuration).
+
     For multi-media generation tasks, route to the appropriate media specialist:
     `media_producer` for end-to-end multi-modal media packages, `image_generator`
     for images/artwork, `video_generator` for AI video clips, `voice_artist` for
@@ -37,6 +44,7 @@ agents:
   tools:
   - spawn_agent
   - list_swarm_agents
+  - set_agent_model
   - delegate_to_agent
   - save_file_as_artifact
   - load_file_artifact

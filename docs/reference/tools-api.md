@@ -33,7 +33,23 @@ def spawn_agent(
 def list_swarm_agents(tool_context: ToolContext | None = None) -> dict[str, Any]
 ```
 
-- **Returns**: `{"status": "success", "agents": [{"name", "role", "model", "tools", "is_root"}, ...]}`
+- **Returns**: `{"status": "success", "agents": [{"name", "role", "model", "fallback_models", "tools", "is_root"}, ...]}`
+
+#### `set_agent_model`
+
+```python
+def set_agent_model(
+    agent_name: str,
+    model: str,
+    persist: bool = False,
+    tool_context: ToolContext | None = None,
+) -> dict[str, Any]
+```
+
+- Dynamically switches the LLM model assigned to `agent_name` at runtime without restarting the server.
+- Supports optional fallback chains and automatically updates `swarm/config/swarm_config.yaml` when `persist=True`.
+- **Returns (success)**: `{"status": "success", "message": ..., "details": {"agent", "model", "fallback_models", "persisted"}}`
+- **Returns (error)**: `{"status": "error", "message": ...}` (e.g. agent not found).
 
 #### `delegate_to_agent`
 
@@ -47,8 +63,9 @@ async def delegate_to_agent(
 
 - Executes `task_prompt` on a registered agent using `InMemoryRunner`.
 - Inherits `app_name`, `user_id`, `session_id`, and `artifact_service` from `tool_context._invocation_context` when available, and merges `event.actions.artifact_delta` into `tool_context.actions.artifact_delta`.
-- **Returns (success)**: `{"status": "success", "agent": agent_name, "output": ...}`
-- **Returns (error)**: `{"status": "error", "message": ...}` (if agent not found or execution raises).
+- **Runtime Error Recovery**: If execution on the primary model fails (and the model is not already `default_model`), it automatically switches `agent.model = registry.default_model` and retries the task once.
+- **Returns (success)**: `{"status": "success", "agent": agent_name, "output": ...}` (includes `"model_fallback_recovered": true` and `"fallback_note"` if recovered via fallback).
+- **Returns (error)**: `{"status": "error", "message": ...}` (if agent not found or all model attempts fail).
 
 ---
 
@@ -283,6 +300,7 @@ Loaded dynamically from [swarm/config/mcp.json](../../swarm/config/mcp.json) via
 | `load_mcp_toolsets` | `(mcp_config_path: str \| Path = "config/mcp.json") -> dict[str, Any]` | Parse `mcpServers` JSON/YAML config, instantiate `McpToolset` objects, and register them into `tool_catalog`. |
 | `close_mcp_toolsets` | `() -> None` | Asynchronously close all active MCP toolset sessions. |
 | `load_from_config` | `(config_path: str) -> Agent` | Parse YAML, construct `Agent` instances, wire `root_agent.sub_agents`, and return root agent. |
-| `spawn_runtime_agent` | `(name, role, instruction, tool_names=None, model=None, persist=True) -> Agent` | Construct, register, link to `root_agent.sub_agents`, and optionally persist to YAML. |
+| `spawn_runtime_agent` | `(name, role, instruction, tool_names=None, model=None, fallback_models=None, persist=True) -> Agent` | Construct, register, link to `root_agent.sub_agents`, and optionally persist to YAML. |
+| `set_agent_model` | `(name: str, model: str, fallback_models=None, persist=False) -> dict[str, Any]` | Dynamically update an agent's model at runtime and optionally persist to YAML. |
 | `get_agent` | `(name: str) -> Agent \| None` | Retrieve a registered agent by name. |
 | `list_agents` | `() -> list[dict[str, Any]]` | Return roster metadata for all registered agents. |

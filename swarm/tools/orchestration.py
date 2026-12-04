@@ -72,6 +72,29 @@ def create_orchestration_tools(registry: SwarmRegistry) -> list[Callable]:
             "agents": registry.list_agents(),
         }
 
+    def set_agent_model(
+        agent_name: str,
+        model: str,
+        persist: bool = False,
+        tool_context: ToolContext | None = None,
+    ) -> dict[str, Any]:
+        """Changes the LLM model of an agent at runtime.
+
+        Args:
+            agent_name: Name of the registered agent (e.g. 'code_reviewer').
+            model: Gemini model identifier (e.g. 'gemini-2.5-flash', 'gemini-3.8-flash').
+            persist: If True, writes the model change permanently to swarm_config.yaml.
+        """
+        try:
+            res = registry.set_agent_model(name=agent_name, model=model, persist=persist)
+            return {
+                "status": "success",
+                "message": f"Successfully updated agent '{agent_name}' model to '{model}' (persisted={persist}).",
+                "details": res,
+            }
+        except Exception as e:
+            return {"status": "error", "message": str(e)}
+
     async def delegate_to_agent(
         agent_name: str,
         task_prompt: str,
@@ -90,17 +113,17 @@ def create_orchestration_tools(registry: SwarmRegistry) -> list[Callable]:
                 "message": f"Agent '{agent_name}' not found. Available agents: {list(registry.agents.keys())}",
             }
 
-        try:
-            inv = getattr(tool_context, "_invocation_context", None) if tool_context else None
-            app_name = getattr(inv, "app_name", None) or "swarm"
-            user_id = getattr(inv, "user_id", None) or "swarm_coordinator"
-            session_id = (
-                inv.session.id
-                if inv and getattr(inv, "session", None)
-                else f"session_{agent_name}"
-            )
+        inv = getattr(tool_context, "_invocation_context", None) if tool_context else None
+        app_name = getattr(inv, "app_name", None) or "swarm"
+        user_id = getattr(inv, "user_id", None) or "swarm_coordinator"
+        session_id = (
+            inv.session.id
+            if inv and getattr(inv, "session", None)
+            else f"session_{agent_name}"
+        )
 
-            runner = InMemoryRunner(agent=agent, app_name=app_name)
+        async def _execute_runner(target_agent) -> str:
+            runner = InMemoryRunner(agent=target_agent, app_name=app_name)
             if inv and getattr(inv, "artifact_service", None):
                 runner.artifact_service = inv.artifact_service
 
@@ -132,17 +155,52 @@ def create_orchestration_tools(registry: SwarmRegistry) -> list[Callable]:
                         if getattr(part, "text", None):
                             response_chunks.append(part.text)
 
-            output_text = "".join(response_chunks).strip()
+            return "".join(response_chunks).strip()
+
+        try:
+            output_text = await _execute_runner(agent)
             return {
                 "status": "success",
                 "agent": agent_name,
                 "output": output_text or "Task executed with no direct text response.",
             }
-        except Exception as e:
+        except Exception as primary_exc:
+            # Runtime fallback to default_model if primary model execution fails
+            current_model = getattr(agent, "model", None)
+            is_fallback_candidate = (
+                current_model != registry.default_model
+                and getattr(current_model, "model", None) != registry.default_model
+            )
+            if is_fallback_candidate and registry.default_model:
+                original_model = agent.model
+                try:
+                    agent.model = registry.default_model
+                    output_text = await _execute_runner(agent)
+                    return {
+                        "status": "success",
+                        "agent": agent_name,
+                        "output": output_text or "Task executed with no direct text response.",
+                        "model_fallback_recovered": True,
+                        "fallback_note": (
+                            f"Execution failed on primary model ({primary_exc!s}). "
+                            f"Automatically fell back and recovered using default model '{registry.default_model}'."
+                        ),
+                    }
+                except Exception as fallback_exc:
+                    agent.model = original_model
+                    return {
+                        "status": "error",
+                        "agent": agent_name,
+                        "message": (
+                            f"Primary model execution failed: {primary_exc!s}. "
+                            f"Fallback to '{registry.default_model}' also failed: {fallback_exc!s}"
+                        ),
+                    }
+
             return {
                 "status": "error",
                 "agent": agent_name,
-                "message": f"Failed executing task on agent '{agent_name}': {e!s}",
+                "message": f"Failed executing task on agent '{agent_name}': {primary_exc!s}",
             }
 
-    return [spawn_agent, list_swarm_agents, delegate_to_agent]
+    return [spawn_agent, list_swarm_agents, set_agent_model, delegate_to_agent]
