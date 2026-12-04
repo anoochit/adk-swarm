@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json.schemastore.org/mcp-config.json",
+  "mcpServers": {
+    "fetch": {
+      "command": "uvx",
+      "args": [
+        "mcp-server-fetch"
+      ],
+      "description": "Web fetch and HTML-to-markdown content extraction MCP server"
+    }
+  }
+}

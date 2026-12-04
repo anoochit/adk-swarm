@@ -19,6 +19,7 @@ from .tools import (
 PACKAGE_DIR = Path(__file__).resolve().parent
 DEFAULT_CONFIG_PATH = PACKAGE_DIR / "config" / "swarm_config.yaml"
 DEFAULT_SKILLS_DIR = PACKAGE_DIR / "skills"
+DEFAULT_MCP_CONFIG_PATH = PACKAGE_DIR / "config" / "mcp.json"
 
 
 def _build() -> App:
@@ -29,6 +30,10 @@ def _build() -> App:
 
     # Auto-load skills from swarm/skills/ directory
     registry.load_skills_toolset(DEFAULT_SKILLS_DIR)
+
+    # Auto-load MCP toolsets from swarm/config/mcp.json (overridable via SWARM_MCP_CONFIG_PATH)
+    mcp_config_path = Path(os.environ.get("SWARM_MCP_CONFIG_PATH", str(DEFAULT_MCP_CONFIG_PATH)))
+    registry.load_mcp_toolsets(mcp_config_path)
 
     for fn in create_swarm_tools(registry):
         registry.register_tool(fn.__name__, fn)

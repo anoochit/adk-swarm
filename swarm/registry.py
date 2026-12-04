@@ -3,12 +3,30 @@ ADK Agent Swarm Registry and Dynamic Agent Factory.
 Manages pre-defined agents loaded from configuration and dynamic agents created at runtime.
 Supports permanent persistence of dynamic agents into YAML configuration files.
 """
+import json
+import logging
 from pathlib import Path
 from typing import Any
 import yaml
 from google.adk.agents import Agent
 from google.adk.skills import load_skills_from_dir
 from google.adk.tools.skill_toolset import SkillToolset
+
+try:
+    from mcp import StdioServerParameters
+    from google.adk.tools import McpToolset
+    from google.adk.tools.mcp_tool.mcp_session_manager import (
+        SseConnectionParams,
+        StdioConnectionParams,
+        StreamableHTTPConnectionParams,
+    )
+    from google.adk.tools.mcp_tool.mcp_toolset import _set_allow_config_stdio_servers
+    HAS_MCP = True
+except ImportError:
+    McpToolset = None
+    HAS_MCP = False
+
+logger = logging.getLogger(__name__)
 
 
 DEFAULT_ARTIFACT_TOOLS = [
@@ -31,6 +49,7 @@ class SwarmRegistry:
         self.default_model = default_model
         self.agents: dict[str, Agent] = {}
         self.tool_catalog: dict[str, Any] = {}
+        self.mcp_toolsets: dict[str, Any] = {}
         self.root_agent_name: str | None = None
         self.config_metadata: dict[str, Any] = {}
         self.config_path: str | None = None
@@ -65,6 +84,94 @@ class SwarmRegistry:
         except Exception as e:
             print(f"[SwarmRegistry] Warning: Failed to load skills from '{p}': {e}")
             return None
+
+    def load_mcp_toolsets(self, mcp_config_path: str | Path = "config/mcp.json") -> dict[str, Any]:
+        """Discovers and loads MCP server configurations into McpToolsets.
+
+        Supports standard `mcpServers` format (JSON or YAML).
+        Registers toolsets in self.tool_catalog as 'mcp_<server_name>' and '<server_name>'.
+        """
+        p = Path(mcp_config_path).resolve()
+        if not p.exists() or not p.is_file():
+            return {}
+
+        if not HAS_MCP:
+            logger.warning("[SwarmRegistry] MCP support requested but 'mcp' dependency is not available.")
+            return {}
+
+        try:
+            with open(p, "r", encoding="utf-8") as f:
+                if p.suffix.lower() == ".json":
+                    data = json.load(f) or {}
+                else:
+                    data = yaml.safe_load(f) or {}
+        except Exception as e:
+            logger.warning(f"[SwarmRegistry] Failed to parse MCP config '{p}': {e}")
+            return {}
+
+        servers = data.get("mcpServers") or data.get("mcp_servers") or data.get("servers") or {}
+        if not isinstance(servers, dict):
+            return {}
+
+        # Allow local stdio servers declared in config
+        _set_allow_config_stdio_servers(True)
+
+        loaded: dict[str, Any] = {}
+        for server_name, srv in servers.items():
+            if not isinstance(srv, dict):
+                continue
+            if srv.get("disabled", False):
+                continue
+            try:
+                connection_params = None
+                timeout = float(srv.get("timeout", 10.0))
+                if "url" in srv or "endpoint" in srv:
+                    url = srv.get("url") or srv.get("endpoint")
+                    transport = srv.get("transport", "sse").lower()
+                    headers = srv.get("headers")
+                    if transport in ("streamable_http", "http"):
+                        connection_params = StreamableHTTPConnectionParams(url=url, headers=headers, timeout=timeout)
+                    else:
+                        connection_params = SseConnectionParams(url=url, headers=headers, timeout=timeout)
+                elif "command" in srv:
+                    command = srv["command"]
+                    args = srv.get("args") or []
+                    env = srv.get("env")
+                    connection_params = StdioConnectionParams(
+                        server_params=StdioServerParameters(command=command, args=args, env=env),
+                        timeout=timeout,
+                    )
+                else:
+                    logger.warning(f"[SwarmRegistry] Server '{server_name}' has neither 'command' nor 'url'. Skipping.")
+                    continue
+
+                toolset = McpToolset(
+                    connection_params=connection_params,
+                    tool_filter=srv.get("tool_filter") or srv.get("tools"),
+                    tool_name_prefix=srv.get("tool_name_prefix"),
+                    use_mcp_resources=srv.get("use_mcp_resources", False),
+                )
+
+                # Register in catalog
+                catalog_key = f"mcp_{server_name}"
+                self.register_tool(catalog_key, toolset)
+                if server_name not in self.tool_catalog:
+                    self.register_tool(server_name, toolset)
+
+                self.mcp_toolsets[server_name] = toolset
+                loaded[server_name] = toolset
+            except Exception as e:
+                logger.warning(f"[SwarmRegistry] Failed to initialize MCP server '{server_name}': {e}")
+
+        return loaded
+
+    async def close_mcp_toolsets(self) -> None:
+        """Closes all active MCP toolset sessions."""
+        for name, toolset in self.mcp_toolsets.items():
+            try:
+                await toolset.close()
+            except Exception as e:
+                logger.warning(f"[SwarmRegistry] Error closing MCP toolset '{name}': {e}")
 
     def load_from_config(self, config_path: str) -> Agent:
         """Loads swarm and agents specification from a YAML or JSON configuration file."""
@@ -226,6 +333,13 @@ class SwarmRegistry:
                     tool_names.append(t.__name__)
                 elif "SkillToolset" in type(t).__name__:
                     tool_names.append("skills")
+                elif "McpToolset" in type(t).__name__ or "MCPToolset" in type(t).__name__:
+                    found_name = None
+                    for cat_name, cat_val in self.tool_catalog.items():
+                        if cat_val is t:
+                            found_name = cat_name
+                            break
+                    tool_names.append(found_name or "mcp_toolset")
                 else:
                     tool_names.append(str(t))
             roster.append({
