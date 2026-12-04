@@ -122,27 +122,29 @@ These four principles keep the codebase small, declarative, testable, and self-e
   <div class="flex flex-col gap-5">
     <div v-click>
       <h3 class="!text-[1rem] !mb-1 text-accent-blue">1. Configuration Layer</h3>
-      <p class="!m-0 !text-[0.85rem]"><code>swarm_config.yaml</code> defines models, state, and agent personas.</p>
+      <p class="!m-0 !text-[0.85rem]"><code>swarm_config.yaml</code> and <code>mcp.json</code> define models, agents, and external tools.</p>
     </div>
     <div v-click>
       <h3 class="!text-[1rem] !mb-1 text-accent-teal">2. SwarmRegistry Engine</h3>
-      <p class="!m-0 !text-[0.85rem]"><code>swarm/registry.py</code> constructs ADK agents and wires <code>sub_agents</code>.</p>
+      <p class="!m-0 !text-[0.85rem]">Wraps agents in <code>FallbackModel</code>, loads skills/MCP, and wires <code>sub_agents</code>.</p>
     </div>
     <div v-click>
       <h3 class="!text-[1rem] !mb-1 text-accent-blue">3. Shared Tool Catalog</h3>
-      <p class="!m-0 !text-[0.85rem]"><code>swarm/tools/</code> exposes spawning, search, artifacts, and skills.</p>
+      <p class="!m-0 !text-[0.85rem]">Spawning, model switching, search, artifacts, Slidev, and multi-media.</p>
     </div>
   </div>
   <div class="visual-frame">
 
-```mermaid {scale: 0.56}
+```mermaid {scale: 0.54}
 %%{init: {'theme': 'base', 'themeVariables': { 'background': 'transparent', 'primaryColor': '#eff6ff', 'primaryTextColor': '#0f172a', 'primaryBorderColor': '#2563eb', 'lineColor': '#64748b', 'secondaryColor': '#f0fdfa', 'tertiaryColor': '#ffffff', 'edgeLabelBackground': '#f8fafc', 'fontFamily': 'Inter, sans-serif' }}}%%
 flowchart TB
     User(["User / DevUI / FastAPI"]) <--> Coord["Root Coordinator"]
-    Coord <-->|"spawn / delegate"| Reg["SwarmRegistry"]
+    Coord <-->|"spawn / delegate / set_model"| Reg["SwarmRegistry"]
     Reg <-->|"Read / Persist"| Cfg[("swarm_config.yaml")]
+    MCP[("mcp.json")] -->|"McpToolset"| Reg
     Skills[("SKILL.md")] -->|"SkillToolset"| Reg
-    Coord -->|"sub_agents"| Spec["22+ Specialists"]
+    Reg -.->|"FallbackModel"| Spec["22+ Specialists"]
+    Coord -->|"sub_agents"| Spec
     Spec -.->|"artifact_delta"| Store[("Sessions & Artifacts")]
 ```
 
@@ -165,6 +167,8 @@ Three clean layers separate declarative YAML configuration, the SwarmRegistry ru
 ```yaml
 swarm:
   default_model: gemini-3.8-flash
+  fallback_models: [gemini-2.5-flash]
+  auto_fallback: true
 
 agents:
   - name: coordinator
@@ -174,6 +178,7 @@ agents:
     tools:
       - spawn_agent
       - delegate_to_agent
+      - set_agent_model
 ```
 
   </div>
@@ -183,9 +188,11 @@ agents:
 | Field | Architectural Role |
 | --- | --- |
 | `role` | Maps to ADK `Agent.description` |
-| `is_root` | Entry point owning all `sub_agents` |
-| `tools` | Catalog keys resolved at load time |
 | `model` | Per-agent Gemini model override |
+| `fallback_models` | Failover chain for retriable HTTP errors |
+| `auto_fallback` | Auto-wraps model in `FallbackModel` |
+| `tools` | Catalog keys resolved at load time |
+| `is_root` | Entry point owning all `sub_agents` |
 
   </div>
 </div>
@@ -301,7 +308,7 @@ Every spawned agent automatically receives artifact tools and DEFAULT_ARTIFACT_I
 
 <div class="kicker">07 / Shared Capabilities</div>
 
-# Closure Factories &amp; Real-Time Tools
+# Closure Factories, Real-Time Tools &amp; MCP
 
 <div class="flex flex-col gap-3.5 mt-5">
   <div v-click class="pdf-card-white flex items-center gap-5 !py-3.5 !px-5">
@@ -318,17 +325,17 @@ Every spawned agent automatically receives artifact tools and DEFAULT_ARTIFACT_I
       <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
     </svg>
     <div>
-      <h3 class="!m-0 !mb-0.5">Live Environment &amp; Multi-Media Tools</h3>
-      <p class="!m-0 !text-[0.84rem]"><code>serper_search</code>, weather/datetime, Slidev (<code>start/stop</code> server &amp; PDF export), and <code>generate_image / video / voice / music</code>.</p>
+      <h3 class="!m-0 !mb-0.5">Live Environment, Slidev &amp; Media</h3>
+      <p class="!m-0 !text-[0.84rem]"><code>serper_search</code>, weather/datetime, Slidev live server &amp; PDF export, and Imagen/Veo/TTS/Lyria media generators.</p>
     </div>
   </div>
   <div v-click class="pdf-card-white flex items-center gap-5 !py-3.5 !px-5">
     <svg class="w-7 h-7 text-accent-blue shrink-0" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M11.99 18.54l-7.37-5.73L3 14.07l9 7 9-7-1.63-1.27-7.38 5.74zM12 16l7.36-5.73L21 9l-9-7-9 7 1.63 1.27L12 16z"/>
+      <path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/>
     </svg>
     <div>
-      <h3 class="!m-0 !mb-0.5">Progressive ADK Skills</h3>
-      <p class="!m-0 !text-[0.84rem]"><code>SkillToolset</code> loads <code>SKILL.md</code> workflows on demand via <code>load_skill</code>.</p>
+      <h3 class="!m-0 !mb-0.5">Native Skills &amp; Model Context Protocol (MCP)</h3>
+      <p class="!m-0 !text-[0.84rem]">Progressive <code>SkillToolset</code> (<code>SKILL.md</code>) and <code>McpToolset</code> (<code>swarm/config/mcp.json</code> for stdio, SSE &amp; HTTP servers).</p>
     </div>
   </div>
 </div>
@@ -339,7 +346,56 @@ Modular tools under swarm/tools/ avoid globals via closure factories and return 
 
 ---
 
-<div class="kicker kicker-teal">08 / Coordination &amp; State</div>
+<div class="kicker kicker-teal">08 / Model Resilience</div>
+
+# 3-Tier Failover &amp; Runtime Model Switching
+
+<div class="grid grid-cols-3 gap-5 mt-8">
+  <div v-click class="pdf-card flex flex-col justify-between">
+    <div>
+      <div class="step-num">Tier 1</div>
+      <h3 class="!text-[1rem] !mb-2 text-accent-blue">In-Flight Fallback</h3>
+      <p class="!m-0 !text-[0.84rem]">
+        ADK <code>FallbackModel</code> intercepts retriable HTTP errors (429, 500, 502, 503, 504) and transparently switches models mid-turn.
+      </p>
+    </div>
+    <div class="mt-4 pt-3 border-t border-slate-200">
+      <span class="text-[0.75rem] font-mono text-slate-500">Zero turn loss · Seamless</span>
+    </div>
+  </div>
+  <div v-click class="pdf-card flex flex-col justify-between">
+    <div>
+      <div class="step-num step-num-teal">Tier 2</div>
+      <h3 class="!text-[1rem] !mb-2 text-accent-teal">Delegation Recovery</h3>
+      <p class="!m-0 !text-[0.84rem]">
+        <code>delegate_to_agent</code> traps runtime model invocation failures, automatically retrying the delegated task on <code>swarm.default_model</code>.
+      </p>
+    </div>
+    <div class="mt-4 pt-3 border-t border-slate-200">
+      <span class="text-[0.75rem] font-mono text-slate-500">Autonomous self-healing</span>
+    </div>
+  </div>
+  <div v-click class="pdf-card-blue flex flex-col justify-between">
+    <div>
+      <div class="step-num">Tier 3</div>
+      <h3 class="!text-[1rem] !mb-2 text-accent-blue">Live Model Switching</h3>
+      <p class="!m-0 !text-[0.84rem]">
+        <code>set_agent_model</code> allows coordinator or operators to reassign an agent's LLM model on the fly, with auto-persistence to YAML.
+      </p>
+    </div>
+    <div class="mt-4 pt-3 border-t border-slate-200">
+      <span class="text-[0.75rem] font-mono text-slate-500">Instant mutation + YAML save</span>
+    </div>
+  </div>
+</div>
+
+<!--
+Three tiers of resilience guarantee reliability: transparent FallbackModel for API glitches, delegation recovery on worker errors, and dynamic runtime model switching.
+-->
+
+---
+
+<div class="kicker kicker-teal">09 / Coordination &amp; State</div>
 
 # Delegation Modes &amp; Session Artifacts
 
@@ -347,7 +403,7 @@ Modular tools under swarm/tools/ avoid globals via closure factories and return 
   <div v-click class="pdf-card">
     <h3 class="!text-[1rem] !mb-2 text-accent-blue">Programmatic Dispatch</h3>
     <p class="!m-0 !text-[0.84rem]">
-      <code>delegate_to_agent</code> runs isolated <code>InMemoryRunner</code> sessions while inheriting the parent <code>artifact_service</code>.
+      <code>delegate_to_agent</code> runs isolated <code>InMemoryRunner</code> sessions with self-healing fallback and inherits parent <code>artifact_service</code>.
     </p>
   </div>
   <div v-click class="pdf-card">
@@ -370,7 +426,7 @@ Delegated workers inherit app_name, user_id, session_id, and artifact_service fr
 
 ---
 
-<div class="kicker">09 / Production Deployment</div>
+<div class="kicker">10 / Production Deployment</div>
 
 # Universal Docker &amp; FastAPI Stack
 
@@ -411,7 +467,7 @@ The same container runs locally with zero configuration or scales up with Postgr
 
 ---
 
-<div class="kicker">10 / Runtime &amp; Verification</div>
+<div class="kicker">11 / Runtime &amp; Verification</div>
 
 # ADK Surfaces &amp; Automated Testing
 
@@ -423,12 +479,12 @@ The same container runs locally with zero configuration or scales up with Postgr
 | `uv run adk run swarm` | Terminal REPL | Interactive command-line execution |
 | `uv run adk api_server swarm` | HTTP REST API | Programmatic service integration |
 | `uv run python main.py` | FastAPI Server | SQLite sessions, file artifacts &amp; CORS |
-| `uv run pytest -v` | Test Suite | 24 tests: YAML, artifacts, Slidev, media &amp; mocked APIs |
+| `uv run pytest -v` | Test Suite | 39 tests: YAML, artifacts, Slidev, media, MCP, resilience &amp; mocked APIs |
 
 </div>
 
 <!--
-Every ADK runtime surface works out of the box alongside a fast, deterministic 24-test pytest suite.
+Every ADK runtime surface works out of the box alongside a fast, deterministic 39-test pytest suite.
 -->
 
 ---
@@ -441,7 +497,7 @@ class: dark-bookend bookend-center
 # Swarms That Evolve With Your Workload
 
 <p class="bookend-subtitle">
-Future roadmap: Direct peer messaging, database-backed sessions, and observability dashboards
+Declarative orchestration, MCP tooling, 3-tier model resilience, and self-expanding specialists.
 </p>
 
 <div class="bookend-bar"></div>
