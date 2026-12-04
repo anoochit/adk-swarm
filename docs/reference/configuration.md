@@ -37,7 +37,7 @@ agents:
 | `is_root` | `bool` | No | `false` | Marks the entry-point agent (`root_agent`). All other agents become its `sub_agents`. |
 | `model` | `string` | No | `swarm.default_model` | Gemini model ID for this agent. |
 | `instruction` | `string` | No | `""` | System prompt governing the agent's behavior. |
-| `tools` | `list[string]` | No | `[]` | Tool names resolved from `SwarmRegistry.tool_catalog`. Unknown names are skipped. |
+| `tools` | `list[string]` | No | `[]` | Tool names resolved from `SwarmRegistry.tool_catalog` (Python tools, `skills`, or MCP servers such as `mcp_fetch`). Unknown names are skipped. |
 | `disallow_transfer_to_parent` | `bool` | No | `false` | ADK constraint preventing transfer back to parent agent. |
 | `disallow_transfer_to_peers` | `bool` | No | `false` | ADK constraint preventing transfer to sibling agents. |
 
@@ -71,3 +71,53 @@ All 22 agents in the default `swarm_config.yaml` include the three session artif
 | `video_generator` | Multi-Media Generation | `gemini-3.8-flash` | AI Video Generation Specialist | `generate_video`, `generate_image` |
 | `voice_artist` | Multi-Media Generation | `gemini-3.8-flash` | Voiceover & Speech Synthesis Specialist | `generate_voice` |
 | `music_composer` | Multi-Media Generation | `gemini-3.8-flash` | AI Music & Soundscape Composer | `generate_music` |
+
+---
+
+## MCP Server Configuration (`swarm/config/mcp.json`)
+
+Default location: [swarm/config/mcp.json](../../swarm/config/mcp.json)  
+Override via environment variable: `SWARM_MCP_CONFIG_PATH`
+
+The configuration uses the standard `mcpServers` format:
+
+```json
+{
+  "$schema": "https://json.schemastore.org/mcp-config.json",
+  "mcpServers": {
+    "<server_name>": {
+      "command": "uvx",
+      "args": ["mcp-server-fetch"],
+      "timeout": 10.0
+    },
+    "<remote_server>": {
+      "url": "https://example.com/mcp",
+      "transport": "sse",
+      "headers": {
+        "Authorization": "Bearer token"
+      }
+    }
+  }
+}
+```
+
+### Server Configuration Schema
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `command` | `string` | Stdio only | — | Executable command or binary to run (e.g. `uvx`, `npx`, `python`). |
+| `args` | `list[string]` | No | `[]` | Command-line arguments passed to `command`. |
+| `env` | `dict[string, string]` | No | `null` | Environment variables for the subprocess. |
+| `url` / `endpoint` | `string` | Remote only | — | HTTP endpoint for remote MCP server. |
+| `transport` | `string` | No | `"sse"` | Transport protocol: `"sse"` (Server-Sent Events) or `"streamable_http"`. |
+| `headers` | `dict[string, string]` | No | `null` | Custom HTTP headers (e.g. Authorization tokens). |
+| `timeout` | `float` | No | `10.0` | Connection and handshake timeout in seconds. |
+| `disabled` | `bool` | No | `false` | When `true`, skips loading this server without removing its config. |
+| `tool_filter` / `tools` | `list[string]` | No | `null` | Optional whitelist of tool names to import from the server. |
+| `tool_name_prefix` | `string` | No | `null` | Optional prefix added to all tool names imported from this server. |
+| `use_mcp_resources` | `bool` | No | `false` | When `true`, enables MCP resource inspection tools. |
+
+### Tool Catalog Registration Rules
+When loaded, each server is registered into `SwarmRegistry.tool_catalog` as:
+1. `mcp_<server_name>` (primary explicit identifier, e.g. `mcp_fetch`)
+2. `<server_name>` (convenience alias, e.g. `fetch`, unless conflicting with an existing tool)

@@ -20,6 +20,7 @@
 - **App name**: `"swarm"`
 - **Events compaction**: `EventsCompactionConfig(compaction_interval=5, overlap_size=1)`
 - **Default config path**: `swarm/config/swarm_config.yaml` (overridable via `SWARM_CONFIG_PATH`)
+- **Default MCP config path**: `swarm/config/mcp.json` (overridable via `SWARM_MCP_CONFIG_PATH`)
 - **Default skills directory**: `swarm/skills/`
 
 ---
@@ -35,6 +36,8 @@
 | `MEDIA_VOICE_MODEL` | `gemini-2.5-flash-preview-tts` | `swarm/tools/media.py` | Default Gemini TTS model override for `generate_voice`. |
 | `MEDIA_MUSIC_MODEL` | `models/lyria-realtime-exp` | `swarm/tools/media.py` | Default Lyria RealTime model override for `generate_music`. |
 | `SWARM_CONFIG_PATH` | `swarm/config/swarm_config.yaml` | `swarm/agent.py` | Path to the YAML swarm configuration file. |
+| `SWARM_MCP_CONFIG_PATH` | `swarm/config/mcp.json` | `swarm/agent.py` / `swarm/registry.py` | Path to the MCP servers JSON configuration file. |
+| `ADK_ALLOW_CONFIG_STDIO_MCP_SERVERS` | `1` | `google.adk` / `swarm/registry.py` | Allows config files to declare local `stdio` subprocess MCP servers (`1` or `true`). |
 | `SLIDEV_RUNTIME_DIR` | `<root>/.adk/slidev_runtime` | `swarm/tools/slidev.py` | Cached Node.js runtime directory for Slidev PDF export and live preview server staging. |
 | `SLIDEV_DEFAULT_PORT` | `3030` | `swarm/tools/slidev.py` | Starting TCP port searched by `start_slidev_server` when `port` is omitted. |
 | `SLIDEV_SERVER_HOST` | `127.0.0.1` | `swarm/tools/slidev.py` | Bind interface for `start_slidev_server` (passes `--remote` to Slidev for non-loopback hosts such as `0.0.0.0`). |

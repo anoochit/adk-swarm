@@ -16,8 +16,10 @@ flowchart TD
         Registry[(SwarmRegistry)]
         Config[(swarm/config/swarm_config.yaml)]
         Skills[(swarm/skills/*/SKILL.md)]
+        MCP[(swarm/config/mcp.json)]
         Registry <-->|Read / Append| Config
         Skills -->|SkillToolset| Registry
+        MCP -->|McpToolset| Registry
     end
 
     Coordinator <-->|Orchestration Tools| Registry
@@ -45,20 +47,28 @@ All agents live in `swarm/config/swarm_config.yaml` rather than hard-coded Pytho
 
 ### 2. Late-Bound Shared Tool Catalog
 
-`swarm/agent.py` registers every tool callable and `SkillToolset` into `SwarmRegistry.tool_catalog` *before* loading YAML. Agents reference tools purely by string name (e.g., `serper_search`, `skills`). Decoupling tool code from agent declarations lets many specialists share the same tools and makes unit testing trivial by injecting mock registries or monkeypatched functions.
+`swarm/agent.py` registers every tool callable, `SkillToolset`, and `McpToolset` into `SwarmRegistry.tool_catalog` *before* loading YAML. Agents reference tools purely by string name (e.g., `serper_search`, `skills`, `mcp_fetch`). Decoupling tool code and transport connections from agent declarations lets many specialists share the same tools and makes unit testing trivial by injecting mock registries or monkeypatched functions.
 
-### 3. Coordinator as an LLM Agent (Not a Hard-Coded Router)
+### 3. Model Context Protocol (MCP) Standard Ecosystem Tooling
+
+To avoid rewriting connectors for every database, SaaS platform, or filesystem interface, ADK Agent Swarm implements native MCP integration:
+- **Universal Schema (`mcpServers`)**: Server configurations in `swarm/config/mcp.json` match the standard format used by Claude Desktop, Cursor, and VS Code, enabling immediate portability of server definitions.
+- **Decoupled Architecture**: Transport parameters (binary commands, stdio arguments, HTTP URLs, auth headers) live strictly in `mcp.json`, while agent personas and their tool allowances remain cleanly expressed in `swarm_config.yaml`.
+- **Fault-Tolerant Boot**: If a configured MCP server is unreachable or disabled at boot time, `SwarmRegistry` logs a warning and proceeds with initialization, ensuring offline external services do not take down the entire swarm.
+- **Secure Process Execution**: Local `stdio` subprocess execution requires deliberate opt-in (`ADK_ALLOW_CONFIG_STDIO_MCP_SERVERS=1` or registry authorization) to protect environments loading unverified configurations.
+
+### 4. Coordinator as an LLM Agent (Not a Hard-Coded Router)
 
 The root `coordinator` is a full ADK `Agent` with orchestration tools (`list_swarm_agents`, `delegate_to_agent`, `spawn_agent`). Instead of static keyword routing, it reasons about the user's goal, inspects the roster, chains multiple specialists, or spawns a brand-new specialist when none fits.
 
-### 4. Dual Delegation Patterns & Artifact Scope Inheritance
+### 5. Dual Delegation Patterns & Artifact Scope Inheritance
 
 ADK Agent Swarm supports two ways to route work:
 
 1. **Programmatic Dispatch (`delegate_to_agent`)**: Used when the coordinator needs to inspect, aggregate, or chain outputs across multiple specialists. Under the hood, `delegate_to_agent` creates an `InMemoryRunner` for the target specialist and **inherits the parent invocation's `app_name`, `user_id`, `session_id`, and `artifact_service`**. As events stream, any `event.actions.artifact_delta` emitted by the worker is merged into the parent `tool_context.actions.artifact_delta`. This guarantees that worker-created files land directly in the user's active session instead of orphaned `swarm_task_*` directories.
 2. **ADK Native Sub-Agent Transfer**: Every non-root agent is attached to `root_agent.sub_agents`, enabling direct hand-off when the user should converse straight with a specialist.
 
-### 5. Artifact-First Deliverables (Text & Binary Multi-Media)
+### 6. Artifact-First Deliverables (Text & Binary Multi-Media)
 
 Dynamically spawned agents can easily forget to persist outputs if the coordinator writes a terse prompt. `SwarmRegistry.spawn_runtime_agent()` prevents this structurally by:
 - Automatically appending `DEFAULT_ARTIFACT_TOOLS` (`save_file_as_artifact`, `load_file_artifact`, `list_session_artifacts`).
@@ -66,7 +76,7 @@ Dynamically spawned agents can easily forget to persist outputs if the coordinat
 
 The same versioned `ArtifactService` also stores binary outputs produced by `swarm/tools/media.py` (`image/png`, `video/mp4`, `audio/wav` from Imagen, Veo, Gemini TTS, and Lyria RealTime) and `swarm/tools/slidev.py` (`application/pdf` via `export_slidev_deck`). In addition, `swarm/tools/slidev.py` stages session Slidev artifacts into per-session live preview servers (`start_slidev_server` / `stop_slidev_server`) with Vite HMR hot-reload so agents can return clickable preview URLs directly in chat. Because artifacts are session-scoped, specialists can chain binary outputs — for example, `media_producer` or `video_generator` can render a keyframe with `generate_image` and pass its filename directly to `generate_video(..., reference_image_artifact=...)`.
 
-### 6. Context Compaction & Local-First Persistence
+### 7. Context Compaction & Local-First Persistence
 
 Long multi-agent conversations quickly inflate token usage. `swarm/agent.py` enables ADK's `EventsCompactionConfig(compaction_interval=5, overlap_size=1)` on the `App` so older turns are summarized periodically while keeping a 1-turn overlap for continuity.
 

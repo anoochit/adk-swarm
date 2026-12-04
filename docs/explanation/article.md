@@ -4,7 +4,7 @@
 
 ---
 
-> **TL;DR** — We built an open-source Agent Swarm framework on top of Google's Agent Development Kit (ADK) that lets you define an army of AI specialists in a single YAML file, then watch the coordinator spawn brand-new agents on the fly when it encounters a task no existing specialist can handle. Spawned agents are automatically persisted to disk, survive restarts, and immediately join the swarm's hierarchy. The system ships with live web search, weather intelligence, timezone-aware timestamps, versioned session artifacts, Slidev live preview server & PDF export, multi-media generation (image, video, voice, and music), and native ADK Skills support — all wirable from configuration.
+> **TL;DR** — We built an open-source Agent Swarm framework on top of Google's Agent Development Kit (ADK) that lets you define an army of AI specialists in a single YAML file, then watch the coordinator spawn brand-new agents on the fly when it encounters a task no existing specialist can handle. Spawned agents are automatically persisted to disk, survive restarts, and immediately join the swarm's hierarchy. The system ships with live web search, weather intelligence, timezone-aware timestamps, versioned session artifacts, Slidev live preview server & PDF export, multi-media generation (image, video, voice, and music), Model Context Protocol (MCP) server support, and native ADK Skills support — all wirable from configuration.
 
 ---
 
@@ -123,7 +123,7 @@ Agents are defined declaratively in YAML — name, role, instruction, model, and
 
 ### 2. Shared Tool Catalog with Late Binding
 
-Tools are registered by name in a central catalog *before* agents are loaded. When an agent definition references `tools: [serper_search, save_file_as_artifact]`, the registry resolves those strings to actual Python callables at load time. This decouples tool implementation from agent definition and allows the same tool to be shared across many agents.
+Tools are registered by name in a central catalog *before* agents are loaded. When an agent definition references `tools: [serper_search, save_file_as_artifact, mcp_fetch]`, the registry resolves those strings to actual Python callables, Agent Skills (`SkillToolset`), or MCP tools (`McpToolset`) at load time. This decouples tool implementation and external server transport details from agent definition and allows the same tool to be shared across many agents. Standard MCP servers configured in `swarm/config/mcp.json` are automatically mapped into the catalog under `mcp_<server_name>`.
 
 ### 3. The Coordinator is an Agent, Not a Router
 

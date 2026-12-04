@@ -257,6 +257,20 @@ async def generate_music(
 
 ---
 
+### Model Context Protocol (MCP) Tools
+
+Loaded dynamically from [swarm/config/mcp.json](../../swarm/config/mcp.json) via `google.adk.tools.McpToolset`:
+
+- **Transports**:
+  - `stdio`: Local subprocess via `StdioConnectionParams` and `StdioServerParameters`.
+  - `sse`: Remote Server-Sent Events HTTP endpoints via `SseConnectionParams`.
+  - `streamable_http`: Remote streaming HTTP endpoints via `StreamableHTTPConnectionParams`.
+- **Tool Catalog Keys**: Each configured server `<server_name>` is registered in `tool_catalog` under `mcp_<server_name>` and `<server_name>`.
+- **Agent Discovery**: In `registry.list_agents()`, MCP tools assigned to an agent appear under their catalog identifier (e.g. `"mcp_fetch"`).
+- **Session Lifecycle**: When agent sessions end or during shutdown, `await registry.close_mcp_toolsets()` cleanly terminates all active MCP sessions.
+
+---
+
 ## `SwarmRegistry` API ([swarm/registry.py](../../swarm/registry.py))
 
 | Method / Constant | Signature | Description |
@@ -266,6 +280,8 @@ async def generate_music(
 | `register_tool` | `(name: str, tool_fn_or_obj: Any) -> None` | Register a single callable or toolset in `tool_catalog`. |
 | `register_tools` | `(tools_dict: dict[str, Any]) -> None` | Bulk-register tools into `tool_catalog`. |
 | `load_skills_toolset` | `(skills_dir: str \| Path = "skills") -> SkillToolset \| None` | Discover `*/SKILL.md` skills and register them under `"skills"`. |
+| `load_mcp_toolsets` | `(mcp_config_path: str \| Path = "config/mcp.json") -> dict[str, Any]` | Parse `mcpServers` JSON/YAML config, instantiate `McpToolset` objects, and register them into `tool_catalog`. |
+| `close_mcp_toolsets` | `() -> None` | Asynchronously close all active MCP toolset sessions. |
 | `load_from_config` | `(config_path: str) -> Agent` | Parse YAML, construct `Agent` instances, wire `root_agent.sub_agents`, and return root agent. |
 | `spawn_runtime_agent` | `(name, role, instruction, tool_names=None, model=None, persist=True) -> Agent` | Construct, register, link to `root_agent.sub_agents`, and optionally persist to YAML. |
 | `get_agent` | `(name: str) -> Agent \| None` | Retrieve a registered agent by name. |

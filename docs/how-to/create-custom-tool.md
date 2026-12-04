@@ -95,3 +95,19 @@ def test_calculate_mrr_growth():
 ```bash
 uv run pytest -v
 ```
+
+---
+
+## Custom Tool vs. Model Context Protocol (MCP)
+
+Before writing a Python function, consider whether your tool should be a native Python callable or an external MCP server:
+
+| Consideration | Native Python Tool (`swarm/tools/`) | External MCP Toolset (`swarm/config/mcp.json`) |
+| :--- | :--- | :--- |
+| **Runtime & Language** | Python only, runs in-process | Any language (Node.js, Go, Rust, Python) via stdio/HTTP/SSE |
+| **Tool Ecosystem** | Tailored application logic, custom SDKs | Standard ecosystem tools (PostgreSQL, GitHub, Brave Search, Puppeteer) |
+| **Lifecycle & Process** | In-process, synchronous or async Python | Subprocess or remote HTTP server lifecycle |
+| **Session Artifacts** | Direct access via `ToolContext` parameter | Standard JSON inputs and text outputs |
+| **Configuration** | Python registration + agent YAML | Declarative JSON config in `swarm/config/mcp.json` |
+
+For connecting existing standard tools and servers, consult [How-To: Connect External MCP Tools](use-mcp-tools.md).
