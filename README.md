@@ -284,6 +284,7 @@ All tools are modular (organized under `swarm/tools/`) and can be assigned to an
 | | `load_file_artifact` | `filename`, `version=None` | Loads a saved artifact from the current session (latest or specific version). |
 | | `list_session_artifacts` | _(none)_ | Lists all artifact files created during the active session. |
 | **Agent Skills** | `skills` | _(managed)_ | Native `SkillToolset` exposing `list_skills`, `load_skill`, and `load_skill_resource` loaded from `swarm/skills/`. |
+| **Model Context Protocol (MCP)** | `mcp_<server_name>` or `<server_name>` | _(managed)_ | Native `McpToolset` loaded from `swarm/config/mcp.json`. Connects to local stdio (`uvx`, `npx`) or remote SSE/HTTP MCP servers. |
 | **Slidev Presentations** | `export_slidev_deck` | `slides_artifact="slides.md"`, `output_filename=None`, `with_clicks=False` | Exports a Slidev Markdown artifact to **PDF** (`application/pdf`) and saves it as a session artifact. |
 | | `start_slidev_server` | `slides_artifact="slides.md"`, `port=None` | Starts (or hot-reloads) a live Slidev dev server for a session artifact and returns clickable `url`, `presenter_url`, and `overview_url`. |
 | | `stop_slidev_server` | `port=None` | Stops the active Slidev dev server for the current session (or a specific port). |
@@ -313,6 +314,43 @@ swarm/skills/
 ```
 
 The registry auto-discovers skills at startup and registers them as the `skills` toolset. Assign `skills` to any agent in the YAML config (`generalist`, `researcher`, and `slide_designer` already have it) to enable progressive disclosure — the agent lists available skills, loads the relevant `SKILL.md` and supporting resources on demand, and follows its workflow.
+
+---
+
+## Model Context Protocol (MCP)
+
+Swarm natively supports MCP servers configured via `swarm/config/mcp.json` (overridable via `SWARM_MCP_CONFIG_PATH`). The configuration follows the standard `mcpServers` format:
+
+```json
+{
+  "mcpServers": {
+    "fetch": {
+      "command": "uvx",
+      "args": ["mcp-server-fetch"],
+      "description": "Web fetch and content extraction MCP tool"
+    },
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "./data"]
+    },
+    "remote_service": {
+      "url": "https://example.com/mcp",
+      "transport": "sse",
+      "headers": { "Authorization": "Bearer YOUR_TOKEN" }
+    }
+  }
+}
+```
+
+Registered MCP servers are exposed in the swarm tool catalog under `mcp_<server_name>` (e.g. `mcp_fetch`) as well as `<server_name>` (e.g. `fetch`). You can assign them to agents in `swarm/config/swarm_config.yaml` or pass them when spawning agents dynamically:
+
+```yaml
+  - name: researcher
+    tools:
+      - skills
+      - serper_search
+      - mcp_fetch
+```
 
 ---
 
