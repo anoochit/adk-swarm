@@ -3,7 +3,11 @@ import json
 import pytest
 from pathlib import Path
 from google.adk.tools import McpToolset
-from swarm.registry import SwarmRegistry
+from swarm.registry import (
+    DEFAULT_MCP_HTTP_TIMEOUT,
+    DEFAULT_MCP_STDIO_TIMEOUT,
+    SwarmRegistry,
+)
 
 
 def test_load_mcp_toolsets_missing_file(tmp_path: Path):
@@ -162,3 +166,41 @@ async def test_close_mcp_toolsets(tmp_path: Path):
     assert len(registry.mcp_toolsets) == 1
 
     await registry.close_mcp_toolsets()
+
+
+def test_load_mcp_toolsets_default_and_custom_timeouts(tmp_path: Path):
+    """Stdio and remote MCP servers should use generous default timeouts and honor overrides."""
+    config_file = tmp_path / "mcp.json"
+    config_file.write_text(
+        json.dumps({
+            "mcpServers": {
+                "stdio_default": {
+                    "command": "uvx",
+                    "args": ["mcp-server-fetch"],
+                },
+                "stdio_custom": {
+                    "command": "uvx",
+                    "args": ["mcp-server-fetch"],
+                    "timeout": 120.0,
+                },
+                "http_default": {
+                    "url": "https://example.com/mcp",
+                    "transport": "streamable_http",
+                },
+                "sse_custom": {
+                    "url": "https://example.com/sse",
+                    "transport": "sse",
+                    "timeout": 45.0,
+                },
+            }
+        }),
+        encoding="utf-8",
+    )
+
+    registry = SwarmRegistry()
+    loaded = registry.load_mcp_toolsets(config_file)
+
+    assert loaded["stdio_default"]._connection_params.timeout == DEFAULT_MCP_STDIO_TIMEOUT
+    assert loaded["stdio_custom"]._connection_params.timeout == 120.0
+    assert loaded["http_default"]._connection_params.timeout == DEFAULT_MCP_HTTP_TIMEOUT
+    assert loaded["sse_custom"]._connection_params.timeout == 45.0

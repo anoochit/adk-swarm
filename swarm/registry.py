@@ -30,6 +30,9 @@ except ImportError:
 logger = logging.getLogger(__name__)
 
 
+DEFAULT_MCP_STDIO_TIMEOUT = 60.0
+DEFAULT_MCP_HTTP_TIMEOUT = 30.0
+
 DEFAULT_ARTIFACT_TOOLS = [
     "save_file_as_artifact",
     "load_file_artifact",
@@ -167,8 +170,8 @@ class SwarmRegistry:
                 continue
             try:
                 connection_params = None
-                timeout = float(srv.get("timeout", 10.0))
                 if "url" in srv or "endpoint" in srv:
+                    timeout = float(srv.get("timeout", DEFAULT_MCP_HTTP_TIMEOUT))
                     url = srv.get("url") or srv.get("endpoint")
                     transport = srv.get("transport", "sse").lower()
                     headers = srv.get("headers")
@@ -177,6 +180,7 @@ class SwarmRegistry:
                     else:
                         connection_params = SseConnectionParams(url=url, headers=headers, timeout=timeout)
                 elif "command" in srv:
+                    timeout = float(srv.get("timeout", DEFAULT_MCP_STDIO_TIMEOUT))
                     command = srv["command"]
                     args = srv.get("args") or []
                     env = srv.get("env")

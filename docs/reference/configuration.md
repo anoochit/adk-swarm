@@ -118,7 +118,7 @@ The configuration uses the standard `mcpServers` format:
 | `url` / `endpoint` | `string` | Remote only | — | HTTP endpoint for remote MCP server. |
 | `transport` | `string` | No | `"sse"` | Transport protocol: `"sse"` (Server-Sent Events) or `"streamable_http"`. |
 | `headers` | `dict[string, string]` | No | `null` | Custom HTTP headers (e.g. Authorization tokens). |
-| `timeout` | `float` | No | `10.0` | Connection and handshake timeout in seconds. |
+| `timeout` | `float` | No | `60.0` (`stdio`) / `30.0` (remote) | Connection and handshake timeout in seconds. |
 | `disabled` | `bool` | No | `false` | When `true`, skips loading this server without removing its config. |
 | `tool_filter` / `tools` | `list[string]` | No | `null` | Optional whitelist of tool names to import from the server. |
 | `tool_name_prefix` | `string` | No | `null` | Optional prefix added to all tool names imported from this server. |

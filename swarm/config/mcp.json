@@ -6,6 +6,7 @@
       "args": [
         "mcp-server-fetch"
       ],
+      "timeout": 120.0,
       "description": "Web fetch and HTML-to-markdown content extraction MCP server"
     }
   }
