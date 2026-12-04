@@ -5,7 +5,7 @@ This documentation follows the [Diátaxis](https://diataxis.fr/) framework, sepa
 | Quadrant | Purpose | Start Here |
 | --- | --- | --- |
 | **Tutorials** *(Learning-oriented)* | Step-by-step hands-on lessons for getting started. | [Getting Started with ADK Agent Swarm](tutorials/getting-started.md) |
-| **How-To Guides** *(Task-oriented)* | Practical recipes for specific engineering & ops tasks. | [Add a Specialist Agent](how-to/add-specialist-agent.md) · [Create a Custom Tool](how-to/create-custom-tool.md) · [Use MCP Tools](how-to/use-mcp-tools.md) · [Add an Agent Skill](how-to/add-agent-skill.md) · [Deploy with Docker](how-to/deploy-with-docker.md) |
+| **How-To Guides** *(Task-oriented)* | Practical recipes for specific engineering & ops tasks. | [Add a Specialist Agent](how-to/add-specialist-agent.md) · [Switch Models & Fallbacks](how-to/switch-models-and-fallbacks.md) · [Create a Custom Tool](how-to/create-custom-tool.md) · [Use MCP Tools](how-to/use-mcp-tools.md) · [Add an Agent Skill](how-to/add-agent-skill.md) · [Deploy with Docker](how-to/deploy-with-docker.md) |
 | **Reference** *(Information-oriented)* | Complete technical specs for config, tools, registry, server & env vars. | [YAML Configuration & Roster](reference/configuration.md) · [Tools & Registry API](reference/tools-api.md) · [Server, CLI & Environment Variables](reference/server-and-env.md) |
 | **Explanation** *(Understanding-oriented)* | Architecture, design trade-offs, and deep dives. | [Swarm Architecture & Design Decisions](explanation/architecture.md) · [Design Article](explanation/article.md) |
 
@@ -20,6 +20,7 @@ docs/
 │   └── getting-started.md                 # End-to-end first session tutorial
 ├── how-to/
 │   ├── add-specialist-agent.md            # Declarative YAML vs runtime spawning
+│   ├── switch-models-and-fallbacks.md     # Runtime model switching & multi-tiered fallback failover
 │   ├── create-custom-tool.md              # Building, registering & testing tools
 │   ├── use-mcp-tools.md                   # Connecting & assigning Model Context Protocol tools
 │   ├── add-agent-skill.md                 # Authoring SKILL.md packages

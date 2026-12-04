@@ -22,7 +22,9 @@ flowchart TD
     subgraph Swarm Core
         Registry[(SwarmRegistry)]
         ConfigFile[(swarm/config/swarm_config.yaml)]
+        Fallback[FallbackModel Chains]
         Registry <-->|Read / Write Persistence| ConfigFile
+        Registry -.->|Wraps Agents| Fallback
     end
 
     Coordinator <-->|Look up & delegate| Registry
@@ -40,6 +42,7 @@ flowchart TD
     Coordinator -->|delegate_to_agent| CodeReviewer
     Coordinator -->|delegate_to_agent| SecurityAuditor
     Coordinator -->|spawn_agent| DynamicAgents
+    Coordinator -->|set_agent_model| Registry
     DynamicAgents -.->|persist=True| ConfigFile
 
     subgraph Tool Catalog
@@ -50,6 +53,7 @@ flowchart TD
         T5[skills: SkillToolset]
         T6[generate_image / video / voice / music]
         T7[export_slidev_deck / start & stop Slidev server]
+        T8[set_agent_model]
     end
 
     Researcher --> T1
@@ -57,6 +61,7 @@ flowchart TD
     Coordinator --> T2
     Coordinator --> T3
     Coordinator --> T4
+    Coordinator --> T8
 ```
 
 ---
@@ -74,7 +79,10 @@ flowchart TD
 - **Native Agent Skills Support**: Agents can discover and execute standard Agent Skills (`swarm/skills/<skill-name>/SKILL.md`, plus optional `references/` and `assets/`) using Google ADK's native `SkillToolset` (progressive disclosure via `list_skills`, `load_skill`, and `load_skill_resource`). Includes `market-research` and `slidev-presentation` skills.
 - **Slidev Live Preview & PDF Export**: `slide_designer` pairs the `slidev-presentation` skill with `start_slidev_server`, `stop_slidev_server`, and `export_slidev_deck` to author Slidev decks, launch a live hot-reloading preview server returning clickable URLs in chat, and export decks directly to **PDF** (`slidev export`) as versioned session artifacts.
 - **Multi-Media Generation (Image, Video, Voice, Music)**: Built-in `google-genai` tools (`generate_image`, `generate_video`, `generate_voice`, `generate_music`) powered by Imagen, Veo, Gemini TTS, and Lyria RealTime — saving generated PNG/JPEG, MP4, and WAV files directly as versioned session artifacts.
-- **Tiered Gemini Model Routing**: Each specialist in `swarm/config/swarm_config.yaml` is assigned an appropriate Gemini model (`gemini-4-carbon`, `gemini-4-neon`, `gemini-3.8-flash`, or `gemini-3.5-flash-lite`) matched to its reasoning depth and latency profile.
+- **Tiered Gemini Model Routing & 3-Tier Resilience**: Each specialist in `swarm/config/swarm_config.yaml` is assigned an appropriate Gemini model (`gemini-4-carbon`, `gemini-4-neon`, `gemini-3.8-flash`, or `gemini-3.5-flash-lite`) matched to its reasoning depth and latency profile. Built-in 3-tier resilience ensures zero downtime:
+  1. **Transparent in-flight failover** via ADK's `FallbackModel` on retriable HTTP errors (429 rate limit, 500, 502, 503, 504).
+  2. **Delegation recovery** in `delegate_to_agent` retrying with `swarm.default_model` if a specialist model fails.
+  3. **Runtime model switching** via `set_agent_model` allowing live updates with automatic YAML persistence.
 - **Live Real-World Tools**: Equips agents with Serper Google Search (`serper_search`), live weather (`get_weather_forecast`), and accurate datetime/timezone data (`get_current_datetime`).
 - **Pre-built Specialist Workforce**: 22 ready-to-use agents for engineering, security, research, content creation, solopreneur operations, and creative/multi-media production.
 - **ADK Native Tooling & FastAPI Server**: Out-of-the-box support for `adk run` (terminal REPL), `adk web` (browser visual playground), `adk api_server`, and a configured FastAPI server (`main.py`) with SQLite session/memory persistence, local filesystem artifacts, and CORS.
@@ -101,7 +109,7 @@ adk-swarm/
 │   │       └── assets/             # Swiss-Technical style.css, global-bottom.vue, package.json
 │   └── tools/
 │       ├── __init__.py             # Tool catalog re-exports & create_swarm_tools factory
-│       ├── orchestration.py        # spawn_agent, list_swarm_agents, delegate_to_agent
+│       ├── orchestration.py        # spawn_agent, list_swarm_agents, delegate_to_agent, set_agent_model
 │       ├── artifacts.py            # save_file_as_artifact, load_file_artifact, list_session_artifacts
 │       ├── media.py                # generate_image, generate_video, generate_voice, generate_music
 │       ├── slidev.py               # export_slidev_deck, start_slidev_server, stop_slidev_server
@@ -110,6 +118,7 @@ adk-swarm/
 ├── tests/
 │   ├── conftest.py                 # Shared pytest fixtures
 │   ├── test_registry.py            # Registry, dynamic spawning, persistence & skills tests
+│   ├── test_model_fallback.py      # FallbackModel failover, delegation recovery & runtime model switching
 │   ├── test_tools.py               # Artifact, Slidev, Serper search, weather & datetime tool tests
 │   ├── test_media.py               # Multi-media generation (image, video, voice, music) & agent tests
 │   └── test_server.py              # FastAPI server, storage URIs, compaction & CORS tests
@@ -278,8 +287,9 @@ All tools are modular (organized under `swarm/tools/`) and can be assigned to an
 | Category | Tool | Parameters | Description |
 | --- | --- | --- | --- |
 | **Swarm Orchestration** | `spawn_agent` | `name`, `role`, `instruction`, `tool_names`, `persist=True` | Creates a new specialist agent dynamically, equips it with artifact tools & instructions, and persists it to YAML. |
-| | `list_swarm_agents` | _(none)_ | Returns the roster of all registered agents and their assigned tools. |
-| | `delegate_to_agent` | `agent_name`, `task_prompt` | Dispatches a specific task to a named agent, inheriting the parent session's artifact scope, and returns the output. |
+| | `list_swarm_agents` | _(none)_ | Returns the roster of all registered agents, their active models, fallback chains, and assigned tools. |
+| | `delegate_to_agent` | `agent_name`, `task_prompt` | Dispatches a specific task to a named agent with automatic fallback recovery to `default_model` on model failure, inheriting parent session scope. |
+| | `set_agent_model` | `agent_name`, `model`, `persist=True` | Dynamically changes the active LLM model of an agent at runtime, rebuilding its fallback chain and updating `swarm_config.yaml`. |
 | **Artifact Management** | `save_file_as_artifact` | `filename`, `content`, `mime_type` | Saves text, markdown, or code as a versioned session artifact. |
 | | `load_file_artifact` | `filename`, `version=None` | Loads a saved artifact from the current session (latest or specific version). |
 | | `list_session_artifacts` | _(none)_ | Lists all artifact files created during the active session. |
@@ -363,6 +373,9 @@ version: '1.0'
 swarm:
   name: adk_agent_swarm
   default_model: gemini-3.8-flash
+  fallback_models:
+    - gemini-2.5-flash                  # Global fallback model chain
+  auto_fallback: true                   # Wrap models with FallbackModel automatically
   shared_state:
     task_board: []
     active_workers: []
@@ -372,12 +385,16 @@ agents:
     role: Swarm Orchestrator and Dispatcher
     is_root: true                       # Marks the entry-point agent for the App
     model: gemini-4-neon
+    fallback_models:                    # Optional agent-specific fallback chain
+      - gemini-3.8-flash
+      - gemini-2.5-flash
     instruction: |
       You are the Coordinator of an ADK Agent Swarm...
     tools:
       - spawn_agent
       - list_swarm_agents
       - delegate_to_agent
+      - set_agent_model
       - save_file_as_artifact
       - load_file_artifact
       - list_session_artifacts
@@ -407,6 +424,7 @@ agents:
 - `instruction` _(string, required)_: System instructions governing behavior and expectations.
 - `is_root` _(bool, optional)_: Set to `true` for the primary dispatcher agent.
 - `model` _(string, optional)_: Gemini model name (defaults to `swarm.default_model`).
+- `fallback_models` _(list of strings, optional)_: Ordered list of fallback models for in-flight failover (defaults to `swarm.fallback_models`).
 - `tools` _(list of strings, optional)_: Names of tools assigned from the registry tool catalog.
 - `disallow_transfer_to_parent` / `disallow_transfer_to_peers` _(bool, optional)_: ADK transfer constraint flags.
 
@@ -468,7 +486,7 @@ The coordinator delegates to `media_producer` (or individual specialists `image_
 Full technical documentation lives in [`docs/`](docs/README.md) and is organized using the [Diátaxis](https://diataxis.fr/) framework:
 
 - **Tutorials**: [`docs/tutorials/getting-started.md`](docs/tutorials/getting-started.md) — step-by-step first session, delegation, and dynamic agent spawning.
-- **How-To Guides**: [Add a Specialist Agent](docs/how-to/add-specialist-agent.md) · [Create a Custom Tool](docs/how-to/create-custom-tool.md) · [Add an Agent Skill](docs/how-to/add-agent-skill.md) · [Deploy with Docker](docs/how-to/deploy-with-docker.md).
+- **How-To Guides**: [Add a Specialist Agent](docs/how-to/add-specialist-agent.md) · [Switch Models & Fallbacks](docs/how-to/switch-models-and-fallbacks.md) · [Create a Custom Tool](docs/how-to/create-custom-tool.md) · [Add an Agent Skill](docs/how-to/add-agent-skill.md) · [Deploy with Docker](docs/how-to/deploy-with-docker.md).
 - **Reference**: [YAML Configuration & Roster](docs/reference/configuration.md) · [Tools & Registry API](docs/reference/tools-api.md) · [Server, CLI & Environment Variables](docs/reference/server-and-env.md).
 - **Explanation**: [Swarm Architecture & Design Decisions](docs/explanation/architecture.md) · [Long-Form Design Article](docs/explanation/article.md).
 - **Presentations**: [`docs/presentations/slides.md`](docs/presentations/slides.md) — interactive [Slidev](https://sli.dev/) deck styled with the design system from [`docs/presentations/presentation.pdf`](docs/presentations/presentation.pdf) (`cd docs/presentations && npm install && npm run dev`, or `npm run build` for static SPA).
@@ -486,6 +504,7 @@ uv run pytest -v
 The modular test suite under [`tests/`](tests/) validates:
 
 - **`tests/test_registry.py`** — YAML parsing and sub-agent hierarchy wiring, dynamic spawning with permanent disk persistence, ephemeral spawning (`persist=False`), automatic `DEFAULT_ARTIFACT_INSTRUCTION` injection, and Agent Skills discovery via `SkillToolset`.
+- **`tests/test_model_fallback.py`** — Multi-tiered model resilience: automatic `FallbackModel` resolution and in-flight 429/500 retriable failover, delegation runtime error recovery to `default_model`, dynamic `set_agent_model` tool execution, and YAML configuration updates.
 - **`tests/test_tools.py`** — Versioned artifact creation/listing/retrieval, delegated agent inheritance of parent session/artifact scope and `artifact_delta` propagation, `export_slidev_deck` validation and mocked PDF export, `start_slidev_server` / `stop_slidev_server` lifecycle and hot-reload reuse, `serper_search` error handling and mocked API responses, and weather/datetime tools (including invalid-timezone fallback).
 - **`tests/test_media.py`** — Validation and mocked end-to-end tests for `generate_image` (Imagen & Gemini), `generate_video` (Veo text-to-video & image-to-video polling), `generate_voice` (single- and multi-speaker WAV wrapping), `generate_music` (Lyria RealTime stereo WAV streaming), and YAML wiring of the 5 media specialist agents.
 - **`tests/test_server.py`** — FastAPI server app discovery and session lifecycle, SQLite & filesystem storage URIs, `EventsCompactionConfig`, and CORS headers.

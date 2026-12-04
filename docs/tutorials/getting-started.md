@@ -25,7 +25,7 @@ Verify your environment by running the test suite:
 uv run pytest -v
 ```
 
-You should see all tests in `tests/test_registry.py`, `tests/test_tools.py`, `tests/test_media.py`, `tests/test_mcp.py`, and `tests/test_server.py` pass.
+You should see all tests in `tests/test_registry.py`, `tests/test_model_fallback.py`, `tests/test_tools.py`, `tests/test_media.py`, `tests/test_mcp.py`, and `tests/test_server.py` pass.
 
 ---
 
@@ -182,6 +182,6 @@ What happens:
 
 ## Next Steps
 
-- **Task guides**: Learn how to [connect external MCP tools](../how-to/use-mcp-tools.md), [create a custom tool](../how-to/create-custom-tool.md), [author an Agent Skill](../how-to/add-agent-skill.md), or [deploy with Docker](../how-to/deploy-with-docker.md).
+- **Task guides**: Learn how to [switch models and configure fallbacks](../how-to/switch-models-and-fallbacks.md), [connect external MCP tools](../how-to/use-mcp-tools.md), [create a custom tool](../how-to/create-custom-tool.md), [author an Agent Skill](../how-to/add-agent-skill.md), or [deploy with Docker](../how-to/deploy-with-docker.md).
 - **Reference**: Browse the full [configuration schema](../reference/configuration.md) and [tools API](../reference/tools-api.md).
 - **Explanation**: Read [Swarm Architecture & Design Decisions](../explanation/architecture.md) to understand how everything fits together.
