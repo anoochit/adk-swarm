@@ -144,6 +144,10 @@ version: '1.0'
 swarm:
   name: adk_agent_swarm
   default_model: gemini-3.8-flash
+  fallback_models:
+    - gemini-3.8-flash
+    - gemini-2.5-flash
+  auto_fallback: true
   shared_state:
     task_board: []
     active_workers: []
@@ -208,7 +212,7 @@ The `SwarmRegistry` class ([swarm/registry.py](../../swarm/registry.py)) is the 
 
 ```python
 class SwarmRegistry:
-    def __init__(self, default_model: str = "gemini-2.5-flash"):
+    def __init__(self, default_model: str = "gemini-3.8-flash"):
         self.agents: dict[str, Agent] = {}
         self.tool_catalog: dict[str, Any] = {}
         self.root_agent_name: str | None = None
@@ -218,7 +222,7 @@ class SwarmRegistry:
         self.tool_catalog[name] = tool_fn_or_obj
 ```
 
-Tools are registered as named entries before config loading. This includes plain functions (`serper_search`, `get_weather_forecast`, `get_current_datetime`), orchestration & artifact callables, and composite toolsets (`SkillToolset`).
+Tools are registered as named entries before config loading. This includes plain functions (`serper_search`, `get_weather_forecast`, `get_current_datetime`), orchestration & artifact callables, and composite toolsets (`SkillToolset`, `McpToolset`).
 
 ### Config Loading & Agent Construction
 
@@ -527,6 +531,7 @@ Once loaded, agents with the `skills` tool can:
 
 - **`list_skills`** — Browse available skills by name and description.
 - **`load_skill`** — Read the full skill instructions and apply them to the current task.
+- **`load_skill_resource`** — Load a specific supporting file (`references/`, `assets/`, `scripts/`) on demand.
 
 This creates a "just-in-time knowledge" pattern where agents don't need to have every capability pre-loaded — they discover and apply specialized workflows on demand.
 
@@ -544,6 +549,7 @@ from .agent import app, root_agent
 PACKAGE_DIR = Path(__file__).resolve().parent
 DEFAULT_CONFIG_PATH = PACKAGE_DIR / "config" / "swarm_config.yaml"
 DEFAULT_SKILLS_DIR = PACKAGE_DIR / "skills"
+DEFAULT_MCP_CONFIG_PATH = PACKAGE_DIR / "config" / "mcp.json"
 
 def _build() -> App:
     registry = SwarmRegistry()
@@ -551,6 +557,9 @@ def _build() -> App:
     registry.register_tool("get_weather_forecast", get_weather_forecast)
     registry.register_tool("get_current_datetime", get_current_datetime)
     registry.load_skills_toolset(DEFAULT_SKILLS_DIR)
+
+    mcp_config_path = Path(os.environ.get("SWARM_MCP_CONFIG_PATH", str(DEFAULT_MCP_CONFIG_PATH)))
+    registry.load_mcp_toolsets(mcp_config_path)
 
     for fn in create_swarm_tools(registry):
         registry.register_tool(fn.__name__, fn)
@@ -584,7 +593,7 @@ By exporting `app` and `root_agent` at the package level, the ADK CLI discovers 
 
 ## Testing Strategy
 
-The modular test suite under [tests/](../../tests/) (`conftest.py`, `test_registry.py`, `test_tools.py`, `test_media.py`, `test_server.py`) validates the system at multiple levels:
+The modular test suite under [tests/](../../tests/) (`conftest.py`, `test_registry.py`, `test_model_fallback.py`, `test_tools.py`, `test_media.py`, `test_mcp.py`, `test_server.py`) validates the system at multiple levels:
 
 ### Configuration & Hierarchy Tests
 
@@ -643,6 +652,8 @@ async def test_artifact_tools():
 
 - `tests/test_tools.py` tests `serper_search` with both error cases (missing API key, empty query) and mocked success responses, `export_slidev_deck` validation and mocked PDF export, `start_slidev_server` / `stop_slidev_server` lifecycle and hot-reload reuse, plus weather and datetime tools (including invalid-timezone UTC fallback).
 - `tests/test_media.py` tests `generate_image` (Imagen & Gemini), `generate_video` (Veo text-to-video & image-to-video polling), `generate_voice` (single- and multi-speaker WAV wrapping), `generate_music` (Lyria RealTime stereo WAV streaming), and the 5 media specialist agents in `swarm_config.yaml`.
+- `tests/test_model_fallback.py` covers automatic `FallbackModel` resolution, transparent 429/500 in-flight failover, delegation recovery to `default_model`, and runtime `set_agent_model` execution with/without YAML persistence.
+- `tests/test_mcp.py` validates MCP config loading (missing file, invalid JSON, stdio, SSE/HTTP, `disabled` servers), default/custom timeouts, agent tool resolution, and graceful session shutdown.
 - `tests/test_server.py` validates FastAPI app discovery (`/list-apps`), session creation/deletion lifecycle, SQLite & filesystem storage URIs, `EventsCompactionConfig`, and CORS headers.
 
 ```python

@@ -10,9 +10,9 @@ Create a subdirectory under `swarm/skills/` named after your skill (lowercase wi
 
 ```
 swarm/skills/
-├── market-research/
+├── market-research/            # shipped
 │   └── SKILL.md
-├── slidev-presentation/
+├── slidev-presentation/        # shipped
 │   ├── SKILL.md
 │   ├── references/
 │   │   └── slide-patterns.md
@@ -20,7 +20,7 @@ swarm/skills/
 │       ├── style.css
 │       ├── global-bottom.vue
 │       └── package.json
-└── threat-modeling/
+└── threat-modeling/            # ← new skill you create
     └── SKILL.md
 ```
 

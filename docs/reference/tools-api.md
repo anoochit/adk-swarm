@@ -232,7 +232,8 @@ async def generate_video(
 ```
 
 - Uses Google Veo (`veo-3.0-generate-001` default, overridable via `MEDIA_VIDEO_MODEL`) for text-to-video or image-to-video (when `reference_image_artifact` is provided).
-- Polls the long-running operation until completion, downloads the MP4 bytes, and saves as a session artifact (`video/mp4`).
+- `duration_seconds` is clamped to `4..8`; `aspect_ratio` must be `16:9` or `9:16`.
+- Polls the long-running operation every 10s until completion (600s timeout), downloads the MP4 bytes, and saves as a session artifact (`video/mp4`).
 - **Returns (success)**: `{"status": "success", "message", "filename", "version", "mime_type", "size_bytes", "aspect_ratio", "duration_seconds", "model"}`
 
 #### `generate_voice`
@@ -298,7 +299,7 @@ Loaded dynamically from [swarm/config/mcp.json](../../swarm/config/mcp.json) via
 | `register_tools` | `(tools_dict: dict[str, Any]) -> None` | Bulk-register tools into `tool_catalog`. |
 | `load_skills_toolset` | `(skills_dir: str \| Path = "skills") -> SkillToolset \| None` | Discover `*/SKILL.md` skills and register them under `"skills"`. |
 | `load_mcp_toolsets` | `(mcp_config_path: str \| Path = "config/mcp.json") -> dict[str, Any]` | Parse `mcpServers` JSON/YAML config, instantiate `McpToolset` objects, and register them into `tool_catalog`. |
-| `close_mcp_toolsets` | `() -> None` | Asynchronously close all active MCP toolset sessions. |
+| `close_mcp_toolsets` | `async () -> None` | Asynchronously close all active MCP toolset sessions. |
 | `load_from_config` | `(config_path: str) -> Agent` | Parse YAML, construct `Agent` instances, wire `root_agent.sub_agents`, and return root agent. |
 | `spawn_runtime_agent` | `(name, role, instruction, tool_names=None, model=None, fallback_models=None, persist=True) -> Agent` | Construct, register, link to `root_agent.sub_agents`, and optionally persist to YAML. |
 | `set_agent_model` | `(name: str, model: str, fallback_models=None, persist=False) -> dict[str, Any]` | Dynamically update an agent's model at runtime and optionally persist to YAML. |

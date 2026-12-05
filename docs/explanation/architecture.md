@@ -55,7 +55,7 @@ To avoid rewriting connectors for every database, SaaS platform, or filesystem i
 - **Universal Schema (`mcpServers`)**: Server configurations in `swarm/config/mcp.json` match the standard format used by Claude Desktop, Cursor, and VS Code, enabling immediate portability of server definitions.
 - **Decoupled Architecture**: Transport parameters (binary commands, stdio arguments, HTTP URLs, auth headers) live strictly in `mcp.json`, while agent personas and their tool allowances remain cleanly expressed in `swarm_config.yaml`.
 - **Fault-Tolerant Boot**: If a configured MCP server is unreachable or disabled at boot time, `SwarmRegistry` logs a warning and proceeds with initialization, ensuring offline external services do not take down the entire swarm.
-- **Secure Process Execution**: Local `stdio` subprocess execution requires deliberate opt-in (`ADK_ALLOW_CONFIG_STDIO_MCP_SERVERS=1` or registry authorization) to protect environments loading unverified configurations.
+- **Secure Process Execution**: Local `stdio` subprocess execution is gated by ADK's configuration guard; `SwarmRegistry.load_mcp_toolsets()` authorizes it explicitly (`_set_allow_config_stdio_servers(True)`) for the trusted `mcp.json` file, while other ADK entry points can still control it via `ADK_ALLOW_CONFIG_STDIO_MCP_SERVERS`.
 
 ### 4. Coordinator as an LLM Agent (Not a Hard-Coded Router)
 

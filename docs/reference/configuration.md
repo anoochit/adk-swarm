@@ -58,7 +58,7 @@ All 22 agents in the default `swarm_config.yaml` include the three session artif
 | --- | --- | --- | --- | --- |
 | `coordinator` *(root)* | Orchestration | `gemini-4-neon` | Swarm Orchestrator and Dispatcher | `spawn_agent`, `list_swarm_agents`, `set_agent_model`, `delegate_to_agent`, `get_weather_forecast`, `get_current_datetime` |
 | `generalist` | Orchestration | `gemini-3.8-flash` | Multi-disciplinary Problem Solver & Task Generalist | `skills`, `serper_search`, `get_current_datetime`, `get_weather_forecast` |
-| `researcher` | Research | `gemini-3.8-flash` | General Technical Researcher | `skills`, `serper_search`, `get_current_datetime`, `get_weather_forecast` |
+| `researcher` | Research | `gemini-3.8-flash` | General Technical Researcher | `skills`, `serper_search`, `mcp_fetch`, `get_current_datetime`, `get_weather_forecast` |
 | `code_reviewer` | Engineering & Ops | `gemini-4-carbon` | Code Review & Quality Specialist | — |
 | `security_auditor` | Engineering & Ops | `gemini-4-carbon` | Application Security Auditor | — |
 | `docker_engineer` | Engineering & Ops | `gemini-3.8-flash` | Docker containerization, image building, and deployment | — |
@@ -95,7 +95,7 @@ The configuration uses the standard `mcpServers` format:
     "<server_name>": {
       "command": "uvx",
       "args": ["mcp-server-fetch"],
-      "timeout": 10.0
+      "timeout": 120.0
     },
     "<remote_server>": {
       "url": "https://example.com/mcp",

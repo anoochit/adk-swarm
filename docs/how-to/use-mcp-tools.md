@@ -45,6 +45,8 @@ Open or create [swarm/config/mcp.json](../../swarm/config/mcp.json). The file fo
 }
 ```
 
+> **Shipped default**: the repository's `swarm/config/mcp.json` contains only the `fetch` server (`uvx mcp-server-fetch`) with `"timeout": 120.0` to tolerate cold stdio starts. Entries above (`filesystem`, `github_remote`) illustrate the format. Per-server `timeout` defaults to `60.0`s for stdio and `30.0`s for remote servers when omitted.
+
 ### Transport Options
 
 | Transport | Required Keys | Optional Keys | Example Use Case |
@@ -106,13 +108,16 @@ The root `coordinator` can also equip dynamically spawned agents with MCP tools.
 > *"Spawn a file management specialist named `file_organizer` with the `mcp_filesystem` tool to organize the reports under `./data`."*
 
 ### In Python Code
-```python
-from swarm.agent import app
+`swarm.agent` exposes the built `app`/`root_agent` (the registry stays internal), so programmatic spawning builds its own registry and loads the MCP config into its tool catalog first:
 
-registry = app.root_agent  # or access via registry instance
-coordinator = app.root_agent
+```python
+from swarm.registry import SwarmRegistry
+
+registry = SwarmRegistry()
+registry.load_mcp_toolsets("swarm/config/mcp.json")  # registers each server as mcp_<name> + <name>
 
 # Dynamically spawn and assign MCP tool
+# (requires a `filesystem` entry in mcp.json as shown in Step 1)
 new_agent = registry.spawn_runtime_agent(
     name="file_organizer",
     role="Local File Organizer",
@@ -121,6 +126,8 @@ new_agent = registry.spawn_runtime_agent(
     persist=True,  # Persists to swarm/config/swarm_config.yaml
 )
 ```
+
+> Inside a running session, prefer the chat route: the live `coordinator` calls `spawn_agent(...)` on the app's own registry, so the new agent is immediately linked into the session and shares the already-connected MCP toolsets.
 
 ---
 
@@ -145,8 +152,10 @@ If an MCP server fails to initialize (e.g., missing network connection or missin
 Run a quick check in your terminal to see all registered MCP tools in the catalog:
 
 ```bash
-uv run python -c "from swarm.agent import app; print([t for t in app.root_agent.sub_agents if 'mcp_' in str(getattr(t, 'tools', []))])"
+uv run python -c "from swarm.registry import SwarmRegistry; r = SwarmRegistry(); r.load_mcp_toolsets('swarm/config/mcp.json'); print(sorted(k for k in r.tool_catalog if k.startswith('mcp_')))"
 ```
+
+> The first run may take a moment while local stdio servers (e.g. `uvx mcp-server-fetch`) are downloaded and started.
 
 Or run the MCP test suite:
 

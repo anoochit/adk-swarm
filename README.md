@@ -7,7 +7,7 @@
 
 A flexible, production-ready **Agent Swarm Architecture** built upon the **Google Agent Development Kit (ADK)**.
 
-It provides declarative agent definitions via YAML, dynamic runtime agent generation with automatic on-disk persistence, session-scoped versioned artifacts, native Agent Skills support, multi-media generation (image, video, voice, and music), Slidev live preview server & PDF export, and real-time environment intelligence (live web search, weather, and timezone timestamps).
+It provides declarative agent definitions via YAML, dynamic runtime agent generation with automatic on-disk persistence, session-scoped versioned artifacts, native Agent Skills support, Model Context Protocol (MCP) server integrations, multi-media generation (image, video, voice, and music), Slidev live preview server & PDF export, and real-time environment intelligence (live web search, weather, and timezone timestamps).
 
 The default configuration ships with **22 specialist agents** spanning orchestration, engineering, research, children's content, solopreneur business ops, and creative/multi-media production — all editable in a single `swarm/config/swarm_config.yaml`.
 
@@ -54,10 +54,12 @@ flowchart TD
         T6[generate_image / video / voice / music]
         T7[export_slidev_deck / start & stop Slidev server]
         T8[set_agent_model]
+        T9[mcp_fetch / MCP servers]
     end
 
     Researcher --> T1
     Researcher --> T5
+    Researcher --> T9
     Coordinator --> T2
     Coordinator --> T3
     Coordinator --> T4
@@ -77,6 +79,7 @@ flowchart TD
 - **Session-Scoped Versioned Artifacts**: Full set of tools for saving, loading, and listing session deliverables (`save_file_as_artifact`, `load_file_artifact`, `list_session_artifacts`) across conversation rounds.
 - **Automatic Context Compaction**: Configures ADK's `EventsCompactionConfig(compaction_interval=5, overlap_size=1)` on the `App` to keep long multi-turn sessions compact.
 - **Native Agent Skills Support**: Agents can discover and execute standard Agent Skills (`swarm/skills/<skill-name>/SKILL.md`, plus optional `references/` and `assets/`) using Google ADK's native `SkillToolset` (progressive disclosure via `list_skills`, `load_skill`, and `load_skill_resource`). Includes `market-research` and `slidev-presentation` skills.
+- **Model Context Protocol (MCP) Integration**: Loads external tool servers from `swarm/config/mcp.json` (overridable via `SWARM_MCP_CONFIG_PATH`) — local stdio servers (`uvx`, `npx`) and remote SSE/HTTP servers — and exposes each under `mcp_<server_name>` (and `<server_name>`) in the tool catalog. Shipped with a `fetch` web-extraction server assigned to `researcher`.
 - **Slidev Live Preview & PDF Export**: `slide_designer` pairs the `slidev-presentation` skill with `start_slidev_server`, `stop_slidev_server`, and `export_slidev_deck` to author Slidev decks, launch a live hot-reloading preview server returning clickable URLs in chat, and export decks directly to **PDF** (`slidev export`) as versioned session artifacts.
 - **Multi-Media Generation (Image, Video, Voice, Music)**: Built-in `google-genai` tools (`generate_image`, `generate_video`, `generate_voice`, `generate_music`) powered by Imagen, Veo, Gemini TTS, and Lyria RealTime — saving generated PNG/JPEG, MP4, and WAV files directly as versioned session artifacts.
 - **Tiered Gemini Model Routing & 3-Tier Resilience**: Each specialist in `swarm/config/swarm_config.yaml` is assigned an appropriate Gemini model (`gemini-4-carbon`, `gemini-4-neon`, `gemini-3.8-flash`, or `gemini-3.5-flash-lite`) matched to its reasoning depth and latency profile. Built-in 3-tier resilience ensures zero downtime:
@@ -99,7 +102,8 @@ adk-swarm/
 │   ├── agent.py                    # App factory wiring registry, tools, skills & compaction
 │   ├── registry.py                 # SwarmRegistry: manages tools, parses YAML, spawns agents
 │   ├── config/
-│   │   └── swarm_config.yaml       # Declarative swarm configuration and persisted agents (22 specialists)
+│   │   ├── swarm_config.yaml       # Declarative swarm configuration and persisted agents (22 specialists)
+│   │   └── mcp.json                # MCP server definitions (stdio / SSE / HTTP), shipped with 'fetch'
 │   ├── skills/
 │   │   ├── market-research/
 │   │   │   └── SKILL.md            # Competitive & SWOT market research skill
@@ -121,11 +125,12 @@ adk-swarm/
 │   ├── test_model_fallback.py      # FallbackModel failover, delegation recovery & runtime model switching
 │   ├── test_tools.py               # Artifact, Slidev, Serper search, weather & datetime tool tests
 │   ├── test_media.py               # Multi-media generation (image, video, voice, music) & agent tests
+│   ├── test_mcp.py                 # MCP toolset loading (stdio/SSE/HTTP), timeouts & catalog resolution
 │   └── test_server.py              # FastAPI server, storage URIs, compaction & CORS tests
 ├── docs/                           # Diátaxis technical documentation & presentations
 │   ├── README.md                   # Documentation hub (Tutorials, How-To, Reference, Explanation)
 │   ├── tutorials/                  # Hands-on learning guides (getting-started.md)
-│   ├── how-to/                     # Task recipes (agents, tools, skills, Docker deployment)
+│   ├── how-to/                     # Task recipes (agents, tools, skills, MCP, Docker deployment)
 │   ├── reference/                  # Schemas, tools/registry API, server & env vars
 │   ├── explanation/                # Architecture deep dive & long-form design article
 │   └── presentations/              # Slidev interactive deck (slides.md, style.css) & PDF (presentation.pdf)
@@ -249,6 +254,7 @@ docker compose --profile full up -d            # All services together
 | `MEDIA_VOICE_MODEL` | `gemini-2.5-flash-preview-tts` | Default Gemini TTS model override for `generate_voice`. |
 | `MEDIA_MUSIC_MODEL` | `models/lyria-realtime-exp` | Default Lyria RealTime model override for `generate_music`. |
 | `SWARM_CONFIG_PATH` | `swarm/config/swarm_config.yaml` | Override path to the YAML swarm configuration file. |
+| `SWARM_MCP_CONFIG_PATH` | `swarm/config/mcp.json` | Override path to the MCP server configuration file loaded by `SwarmRegistry.load_mcp_toolsets()`. |
 | `SLIDEV_RUNTIME_DIR` | `.adk/slidev_runtime` | Cache directory for Slidev CLI, theme, Playwright, and staged server decks used by `swarm/tools/slidev.py`. |
 | `SLIDEV_DEFAULT_PORT` | `3030` | Starting TCP port searched by `start_slidev_server` when `port` is omitted. |
 | `SLIDEV_SERVER_HOST` | `127.0.0.1` | Bind interface for `start_slidev_server` (passing `--remote` to Slidev when set to a non-loopback host such as `0.0.0.0`). |
@@ -409,6 +415,7 @@ agents:
     tools:
       - skills
       - serper_search
+      - mcp_fetch
       - get_current_datetime
       - get_weather_forecast
       - save_file_as_artifact
@@ -486,7 +493,7 @@ The coordinator delegates to `media_producer` (or individual specialists `image_
 Full technical documentation lives in [`docs/`](docs/README.md) and is organized using the [Diátaxis](https://diataxis.fr/) framework:
 
 - **Tutorials**: [`docs/tutorials/getting-started.md`](docs/tutorials/getting-started.md) — step-by-step first session, delegation, and dynamic agent spawning.
-- **How-To Guides**: [Add a Specialist Agent](docs/how-to/add-specialist-agent.md) · [Switch Models & Fallbacks](docs/how-to/switch-models-and-fallbacks.md) · [Create a Custom Tool](docs/how-to/create-custom-tool.md) · [Add an Agent Skill](docs/how-to/add-agent-skill.md) · [Deploy with Docker](docs/how-to/deploy-with-docker.md).
+- **How-To Guides**: [Add a Specialist Agent](docs/how-to/add-specialist-agent.md) · [Switch Models & Fallbacks](docs/how-to/switch-models-and-fallbacks.md) · [Create a Custom Tool](docs/how-to/create-custom-tool.md) · [Use MCP Tools](docs/how-to/use-mcp-tools.md) · [Add an Agent Skill](docs/how-to/add-agent-skill.md) · [Deploy with Docker](docs/how-to/deploy-with-docker.md).
 - **Reference**: [YAML Configuration & Roster](docs/reference/configuration.md) · [Tools & Registry API](docs/reference/tools-api.md) · [Server, CLI & Environment Variables](docs/reference/server-and-env.md).
 - **Explanation**: [Swarm Architecture & Design Decisions](docs/explanation/architecture.md) · [Long-Form Design Article](docs/explanation/article.md).
 - **Presentations**: [`docs/presentations/slides.md`](docs/presentations/slides.md) — interactive [Slidev](https://sli.dev/) deck styled with the design system from [`docs/presentations/presentation.pdf`](docs/presentations/presentation.pdf) (`cd docs/presentations && npm install && npm run dev`, or `npm run build` for static SPA).
@@ -507,6 +514,7 @@ The modular test suite under [`tests/`](tests/) validates:
 - **`tests/test_model_fallback.py`** — Multi-tiered model resilience: automatic `FallbackModel` resolution and in-flight 429/500 retriable failover, delegation runtime error recovery to `default_model`, dynamic `set_agent_model` tool execution, and YAML configuration updates.
 - **`tests/test_tools.py`** — Versioned artifact creation/listing/retrieval, delegated agent inheritance of parent session/artifact scope and `artifact_delta` propagation, `export_slidev_deck` validation and mocked PDF export, `start_slidev_server` / `stop_slidev_server` lifecycle and hot-reload reuse, `serper_search` error handling and mocked API responses, and weather/datetime tools (including invalid-timezone fallback).
 - **`tests/test_media.py`** — Validation and mocked end-to-end tests for `generate_image` (Imagen & Gemini), `generate_video` (Veo text-to-video & image-to-video polling), `generate_voice` (single- and multi-speaker WAV wrapping), `generate_music` (Lyria RealTime stereo WAV streaming), and YAML wiring of the 5 media specialist agents.
+- **`tests/test_mcp.py`** — MCP configuration loading (missing file, invalid JSON, stdio, SSE/HTTP transports, `disabled` servers), default/custom timeouts, agent-level MCP tool resolution, and graceful `close_mcp_toolsets()` shutdown.
 - **`tests/test_server.py`** — FastAPI server app discovery and session lifecycle, SQLite & filesystem storage URIs, `EventsCompactionConfig`, and CORS headers.
 
 ---

@@ -1,6 +1,6 @@
 # Tutorial: Getting Started with ADK Agent Swarm
 
-In this tutorial, you will set up **ADK Agent Swarm** locally, run your first multi-agent session, dynamically spawn a new specialist agent, and explore key real-world use cases (business planning, live Slidev presentations, multi-media asset generation, deep code reviews, and live market research) while inspecting persisted YAML configurations and versioned session artifacts.
+In this tutorial, you will set up **ADK Agent Swarm** locally, run your first multi-agent session, dynamically spawn a new specialist agent, and explore key real-world use cases (business planning, live Slidev presentations, multi-media asset generation, deep code reviews, live market research, and MCP-powered web fetching) while inspecting persisted YAML configurations and versioned session artifacts.
 
 ## Prerequisites
 
@@ -177,6 +177,22 @@ What happens:
 2. `researcher` discovers and loads the `market-research` skill (`swarm/skills/market-research/SKILL.md`) using its `skills` toolset (`list_skills`, `load_skill`).
 3. Following the skill's methodology, `researcher` issues targeted search queries via `serper_search` to gather real-time data on framework releases, GitHub adoption, and ecosystem trends.
 4. `researcher` synthesizes a structured SWOT matrix covering Strengths, Weaknesses, Opportunities, and Threats, and saves `frameworks_swot.md` as a session artifact.
+
+---
+
+## Step 12: Fetch Web Content with MCP Tools
+
+The swarm ships with a Model Context Protocol server in `swarm/config/mcp.json`, and the `researcher` is pre-assigned the `mcp_fetch` tool:
+
+> *"Coordinator, have the researcher fetch https://example.com/latest-release and summarize the key points as `release_notes_summary.md`."*
+
+What happens:
+
+1. `coordinator` delegates the task to `researcher`.
+2. `researcher` calls `mcp_fetch` (a local `uvx mcp-server-fetch` stdio server) to retrieve and convert the page to Markdown.
+3. The researcher summarizes the content and saves `release_notes_summary.md` as a session artifact.
+
+Need more servers (filesystem, GitHub, databases, browsers)? See [Connect & Use MCP Tools](../how-to/use-mcp-tools.md).
 
 ---
 

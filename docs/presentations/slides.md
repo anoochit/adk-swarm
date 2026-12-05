@@ -479,12 +479,12 @@ The same container runs locally with zero configuration or scales up with Postgr
 | `uv run adk run swarm` | Terminal REPL | Interactive command-line execution |
 | `uv run adk api_server swarm` | HTTP REST API | Programmatic service integration |
 | `uv run python main.py` | FastAPI Server | SQLite sessions, file artifacts &amp; CORS |
-| `uv run pytest -v` | Test Suite | 39 tests: YAML, artifacts, Slidev, media, MCP, resilience &amp; mocked APIs |
+| `uv run pytest -v` | Test Suite | 40 tests: YAML, artifacts, Slidev, media, MCP, resilience &amp; mocked APIs |
 
 </div>
 
 <!--
-Every ADK runtime surface works out of the box alongside a fast, deterministic 39-test pytest suite.
+Every ADK runtime surface works out of the box alongside a fast, deterministic 40-test pytest suite.
 -->
 
 ---
