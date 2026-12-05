@@ -1,12 +1,16 @@
 """FastAPI server wrapping the ADK Agent Swarm via Google ADK's get_fast_api_app."""
 
+import json
 import os
 from pathlib import Path
+import re
 
 from dotenv import load_dotenv
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
 from google.adk.cli.fast_api import get_fast_api_app
 import uvicorn
+import yaml
 
 # Load environment variables from the project root .env file
 load_dotenv()
@@ -71,6 +75,135 @@ app: FastAPI = get_fast_api_app(
     allow_origins=ALLOWED_ORIGINS,
     web=SERVE_WEB_INTERFACE,
 )
+
+
+# ---------------------------------------------------------------------------
+# Dashboard routes (self-contained HTML at /dashboard + telemetry APIs)
+# ---------------------------------------------------------------------------
+
+DASHBOARD_DIR = PROJECT_ROOT / "dashboard"
+DASHBOARD_HTML = DASHBOARD_DIR / "index.html"
+SKILLS_DIR = PROJECT_ROOT / "swarm" / "skills"
+MCP_CONFIG_PATH = PROJECT_ROOT / "swarm" / "config" / "mcp.json"
+
+# Header keys whose values must never be exposed by /api/swarm/mcp.
+_SECRET_HEADER_RE = re.compile(
+    r"authorization|token|secret|password|passwd|api[_-]?key|bearer|cookie|credential",
+    re.IGNORECASE,
+)
+
+
+def _redact_mcp_headers(node: object) -> object:
+    """Recursively redact secret-looking header values in an MCP config tree."""
+    if isinstance(node, dict):
+        redacted = {}
+        for key, value in node.items():
+            if isinstance(value, str) and _SECRET_HEADER_RE.search(str(key)):
+                redacted[key] = "***REDACTED***"
+            else:
+                redacted[key] = _redact_mcp_headers(value)
+        return redacted
+    if isinstance(node, list):
+        return [_redact_mcp_headers(item) for item in node]
+    return node
+
+
+@app.get("/dashboard")
+def dashboard_page() -> FileResponse:
+    """Serve the self-contained ops dashboard (also openable via file://)."""
+    return FileResponse(DASHBOARD_HTML, media_type="text/html; charset=utf-8")
+
+
+@app.get("/api/swarm/summary")
+def swarm_summary() -> dict:
+    """High-level swarm telemetry for dashboard KPI cards."""
+    from swarm.agent import registry
+
+    roster = registry.list_agents()
+    config_metadata = registry.config_metadata or {}
+    tool_count = len(registry.tool_catalog)
+    return {
+        "swarm_name": config_metadata.get("name", "swarm"),
+        "version": config_metadata.get("version"),
+        "default_model": registry.default_model,
+        "fallback_models": registry.fallback_models,
+        "auto_fallback": registry.auto_fallback,
+        "root_agent": registry.root_agent_name,
+        "agent_count": len(roster),
+        "root_count": sum(1 for a in roster if a.get("is_root")),
+        "tool_count": tool_count,
+        "mcp_server_count": len(registry.mcp_toolsets),
+        "config_path": registry.config_path,
+    }
+
+
+@app.get("/api/swarm/roster")
+def swarm_roster() -> dict:
+    """Full agent roster (runtime registry truth, incl. dynamic spawns)."""
+    from swarm.agent import registry
+
+    agents = registry.list_agents()
+    for entry in agents:
+        agent = registry.agents.get(entry["name"])
+        if agent is not None:
+            entry["instruction"] = getattr(agent, "instruction", "") or ""
+    return {
+        "root_agent": registry.root_agent_name,
+        "agents": agents,
+        "tool_catalog": sorted(registry.tool_catalog.keys()),
+    }
+
+
+@app.get("/api/swarm/skills")
+def swarm_skills() -> dict:
+    """Scan swarm/skills/*/SKILL.md front-matter for the dashboard."""
+    skills = []
+    if SKILLS_DIR.is_dir():
+        for skill_dir in sorted(SKILLS_DIR.iterdir()):
+            skill_md = skill_dir / "SKILL.md"
+            if not skill_md.is_file():
+                continue
+            text = skill_md.read_text(encoding="utf-8", errors="replace")
+            name, description = skill_dir.name, ""
+            body = text
+            if text.startswith("---"):
+                parts = text.split("---", 2)
+                if len(parts) >= 3:
+                    try:
+                        meta = yaml.safe_load(parts[1]) or {}
+                        name = str(meta.get("name", name))
+                        description = str(meta.get("description", ""))
+                    except yaml.YAMLError:
+                        pass
+                    body = parts[2].strip()
+            # First markdown heading as a fallback title
+            heading = ""
+            for line in body.splitlines():
+                if line.startswith("#"):
+                    heading = line.lstrip("#").strip()
+                    break
+            skills.append({
+                "name": name,
+                "description": description,
+                "heading": heading,
+                "path": str(skill_md.relative_to(PROJECT_ROOT)),
+            })
+    return {"skills": skills}
+
+
+@app.get("/api/swarm/mcp")
+def swarm_mcp() -> dict:
+    """MCP server config with Authorization/secret header values redacted."""
+    if not MCP_CONFIG_PATH.is_file():
+        return {"mcpServers": {}}
+    try:
+        with open(MCP_CONFIG_PATH, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except (json.JSONDecodeError, OSError) as e:
+        return {"mcpServers": {}, "error": str(e)}
+    redacted = _redact_mcp_headers(data)
+    servers = redacted.get("mcpServers", {}) if isinstance(redacted, dict) else {}
+    return {"mcpServers": servers}
 
 
 if __name__ == "__main__":

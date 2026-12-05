@@ -228,6 +228,26 @@ uv run python main.py
 uv run uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
+##### Ops Dashboard
+
+`main.py` serves a self-contained operations dashboard at **http://localhost:8000/dashboard** — no build step, no CDN, vanilla HTML/CSS/JS (`dashboard/index.html`). It also works standalone: open the file directly via `file://` and it defaults to `http://localhost:8000` as the API base (override with `?api=http://host:port` or the ⚙ settings dialog; the choice persists in `localStorage`).
+
+| Tab | Contents |
+| --- | --- |
+| **Overview** | KPIs (agents/tools/MCP/skills), model-tier distribution, fallback chain, top tools, swarm config, role list |
+| **Roster** | Searchable table of all registered agents (runtime `SwarmRegistry` truth, including runtime spawns) with model badges, fallback chains, tool chips, and a detail drawer showing the full instruction |
+| **Sessions** | Per-user session list with an event timeline (text, function calls, transfers, artifact deltas) |
+| **Artifacts** | Per-session artifact browser with version history and inline preview (text/images/downloads) |
+| **Skills & MCP** | `SKILL.md` front-matter cards and MCP server configs (Authorization/secret header values are redacted server-side) |
+| **Live Chat** | Streams the swarm over `POST /run_sse` — partial-token deltas, tool-call chips, artifact-save toasts, and a `POST /run` fallback |
+
+Supporting telemetry APIs (also usable standalone):
+
+- `GET /api/swarm/summary` — swarm name, model tiers, fallback config, counts
+- `GET /api/swarm/roster` — full agent roster with instructions
+- `GET /api/swarm/skills` — discovered `SKILL.md` packages
+- `GET /api/swarm/mcp` — MCP config with secret header values redacted
+
 #### Option E: Docker & Docker Compose (Universal Deployment)
 
 Build and launch the containerized FastAPI server anywhere (local, VPS, Cloud Run, Fly.io, Kubernetes):

@@ -18,6 +18,7 @@ RUN groupadd --system adk && useradd --system --gid adk --create-home adk
 COPY --from=builder --chown=adk:adk /app/.venv /app/.venv
 COPY --chown=adk:adk main.py ./
 COPY --chown=adk:adk swarm ./swarm
+COPY --chown=adk:adk dashboard ./dashboard
 
 RUN mkdir -p /app/.adk/artifacts && chown -R adk:adk /app/.adk /app/swarm/config
 

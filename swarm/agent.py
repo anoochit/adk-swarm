@@ -22,7 +22,7 @@ DEFAULT_SKILLS_DIR = PACKAGE_DIR / "skills"
 DEFAULT_MCP_CONFIG_PATH = PACKAGE_DIR / "config" / "mcp.json"
 
 
-def _build() -> App:
+def _build() -> tuple[SwarmRegistry, App]:
     registry = SwarmRegistry()
     registry.register_tool("serper_search", serper_search)
     registry.register_tool("get_weather_forecast", get_weather_forecast)
@@ -42,7 +42,7 @@ def _build() -> App:
     config_path = Path(os.environ.get("SWARM_CONFIG_PATH", str(DEFAULT_CONFIG_PATH)))
     registry.load_from_config(str(config_path))
 
-    return App(
+    app = App(
         name="swarm",
         root_agent=registry.agents[registry.root_agent_name],
         events_compaction_config=EventsCompactionConfig(
@@ -50,8 +50,11 @@ def _build() -> App:
             overlap_size=1,
         ),
     )
+    return registry, app
 
 
-# Global instances discovered by ADK CLI (adk run / adk web / adk api_server)
-app = _build()
+# Global instances discovered by ADK CLI (adk run / adk web / adk api_server).
+# `registry` is also consumed by main.py to expose swarm telemetry to the
+# dashboard (/api/swarm/* routes).
+registry, app = _build()
 root_agent = app.root_agent
