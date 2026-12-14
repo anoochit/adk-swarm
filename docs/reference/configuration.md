@@ -50,7 +50,7 @@ agents:
 
 ---
 
-## Built-In Specialist Roster (22 Agents)
+## Built-In Specialist Roster (23 Agents)
 
 All 22 agents in the default `swarm_config.yaml` include the three session artifact tools (`save_file_as_artifact`, `load_file_artifact`, `list_session_artifacts`) and are assigned a Gemini model matched to their task complexity:
 
@@ -59,6 +59,7 @@ All 22 agents in the default `swarm_config.yaml` include the three session artif
 | `coordinator` *(root)* | Orchestration | `gemini-4-neon` | Swarm Orchestrator and Dispatcher | `spawn_agent`, `list_swarm_agents`, `set_agent_model`, `delegate_to_agent`, `get_weather_forecast`, `get_current_datetime` |
 | `generalist` | Orchestration | `gemini-3.8-flash` | Multi-disciplinary Problem Solver & Task Generalist | `skills`, `serper_search`, `get_current_datetime`, `get_weather_forecast` |
 | `researcher` | Research | `gemini-3.8-flash` | General Technical Researcher | `skills`, `serper_search`, `mcp_fetch`, `get_current_datetime`, `get_weather_forecast` |
+| `technical_writer` | Research & Docs | `gemini-3.8-flash` | Technical Writer & Documentation Specialist | `skills`, artifact tools |
 | `code_reviewer` | Engineering & Ops | `gemini-4-carbon` | Code Review & Quality Specialist | — |
 | `security_auditor` | Engineering & Ops | `gemini-4-carbon` | Application Security Auditor | — |
 | `docker_engineer` | Engineering & Ops | `gemini-3.8-flash` | Docker containerization, image building, and deployment | — |
@@ -78,6 +79,19 @@ All 22 agents in the default `swarm_config.yaml` include the three session artif
 | `video_generator` | Multi-Media Generation | `gemini-3.8-flash` | AI Video Generation Specialist | `generate_video`, `generate_image` |
 | `voice_artist` | Multi-Media Generation | `gemini-3.8-flash` | Voiceover & Speech Synthesis Specialist | `generate_voice` |
 | `music_composer` | Multi-Media Generation | `gemini-3.8-flash` | AI Music & Soundscape Composer | `generate_music` |
+
+---
+
+## Configured Agent Teams
+
+`swarm_config.yaml` supports a top-level `teams:` list for grouping specialists into `supervisor`, `sequential`, `parallel`, or `loop` teams:
+
+| Team | Pattern | Members | Description |
+| --- | --- | --- | --- |
+| `engineering_review_team` | `supervisor` | `code_reviewer`, `security_auditor`, `docker_engineer`, `linux_admin` | Full-stack engineering review covering code quality, security, Docker, and Linux ops. |
+| `research_and_strategy_team` | `supervisor` | `researcher`, `cmo_growth_hacker`, `cfo_operations`, `legal_advisor`, `technical_writer` | Market research, growth strategy, financial operations, legal review, and technical writing. |
+| `media_production_team` | `supervisor` | `media_producer`, `video_scriptwriter`, `image_generator`, `video_generator`, `voice_artist`, `music_composer` | End-to-end multimedia production including scripts, images, video, voiceovers, and music. |
+| `content_publishing_team` | `supervisor` | `story_writer`, `childrens_editor`, `book_cover_designer`, `slide_designer` | Writing, editing, cover art, and Slidev presentation creation. |
 
 ---
 
