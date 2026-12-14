@@ -286,6 +286,7 @@
     font-size: 13px;
   }
   .section-gap { margin-top: 22px; }
+.msg .body:empty { display: none; }
 </style>
 </head>
 <body>
@@ -1223,9 +1224,11 @@ class EventRenderer {
     }
 
     // Standalone (final / non-streaming) event
-    if (hasText) {
+    const hasExtras = parts.some(p => p.functionCall || p.functionResponse || p.inlineData) ||
+        (ev.actions && (ev.actions.artifactDelta || ev.actions.transferToAgent));
+    if (hasText || hasExtras) {
       const bubble = this._newBubble(ev);
-      bubble.setText(texts.join(""), thoughts.join(""));
+      if (hasText) bubble.setText(texts.join(""), thoughts.join(""));
       this.last = { el: bubble.el, inv };
       this._addExtras(ev, bubble, false);
     }
