@@ -295,7 +295,7 @@ The default `swarm/config/swarm_config.yaml` uses `gemini-3.8-flash` as `swarm.d
 | Category | Agents | Assigned Models |
 | --- | --- | --- |
 | **Orchestration** | `coordinator` _(root)_, `generalist` | `gemini-4-neon`, `gemini-3.8-flash` |
-| **Research** | `researcher` | `gemini-3.8-flash` |
+| **Research & Docs** | `researcher`, `technical_writer` | `gemini-3.8-flash` |
 | **Engineering & Ops** | `code_reviewer`, `security_auditor`, `docker_engineer`, `linux_admin` | `gemini-4-carbon` (review/security), `gemini-3.8-flash` (infra) |
 | **Children's Content** | `story_writer`, `childrens_editor` | `gemini-3.8-flash`, `gemini-3.5-flash-lite` |
 | **Solopreneur Business** | `cmo_growth_hacker`, `cfo_operations`, `customer_success`, `legal_advisor` | `gemini-4-carbon` (CFO/legal), `gemini-3.8-flash` (CMO), `gemini-3.5-flash-lite` (support) |
@@ -303,6 +303,17 @@ The default `swarm/config/swarm_config.yaml` uses `gemini-3.8-flash` as `swarm.d
 | **Multi-Media Generation** | `media_producer`, `image_generator`, `video_generator`, `voice_artist`, `music_composer` | `gemini-4-neon` (producer), `gemini-3.8-flash` (image/video/voice/music) |
 
 Need a specialist that isn't listed? Just ask the coordinator to spawn one — it persists to YAML automatically (see [Example Usage Scenarios](#example-usage-scenarios)).
+
+### Configured Agent Teams
+
+`swarm/config/swarm_config.yaml` also defines 4 practical `supervisor` teams that coordinate multiple specialists:
+
+| Team | Pattern | Members | Purpose |
+| --- | --- | --- | --- |
+| `engineering_review_team` | `supervisor` | `code_reviewer`, `security_auditor`, `docker_engineer`, `linux_admin` | Full-stack engineering review covering code quality, security, Docker, and Linux ops. |
+| `research_and_strategy_team` | `supervisor` | `researcher`, `cmo_growth_hacker`, `cfo_operations`, `legal_advisor`, `technical_writer` | Market research, growth strategy, financial operations, legal review, and technical writing. |
+| `media_production_team` | `supervisor` | `media_producer`, `video_scriptwriter`, `image_generator`, `video_generator`, `voice_artist`, `music_composer` | End-to-end multimedia production including scripts, images, video, voiceovers, and music. |
+| `content_publishing_team` | `supervisor` | `story_writer`, `childrens_editor`, `book_cover_designer`, `slide_designer` | Writing, editing, cover art, and Slidev presentation creation. |
 
 ---
 
@@ -314,7 +325,9 @@ All tools are modular (organized under `swarm/tools/`) and can be assigned to an
 | --- | --- | --- | --- |
 | **Swarm Orchestration** | `spawn_agent` | `name`, `role`, `instruction`, `tool_names`, `persist=True` | Creates a new specialist agent dynamically, equips it with artifact tools & instructions, and persists it to YAML. |
 | | `list_swarm_agents` | _(none)_ | Returns the roster of all registered agents, their active models, fallback chains, and assigned tools. |
-| | `delegate_to_agent` | `agent_name`, `task_prompt` | Dispatches a specific task to a named agent with automatic fallback recovery to `default_model` on model failure, inheriting parent session scope. |
+| | `delegate_to_agent` | `agent_name`, `task_prompt` | Dispatches a specific task to a named agent **or team** with automatic fallback recovery to `default_model` on model failure, inheriting parent session scope. |
+| | `create_team` | `name`, `members`, `pattern="supervisor"`, `description=""`, `instruction=""`, `max_iterations=3`, `persist=True` | Creates a new agent team (`supervisor`, `sequential`, `parallel`, or `loop`) at runtime and optionally persists it to `swarm_config.yaml`. |
+| | `list_teams` | _(none)_ | Returns all configured and runtime-created agent teams with their patterns and members. |
 | | `set_agent_model` | `agent_name`, `model`, `persist=True` | Dynamically changes the active LLM model of an agent at runtime, rebuilding its fallback chain and updating `swarm_config.yaml`. |
 | **Artifact Management** | `save_file_as_artifact` | `filename`, `content`, `mime_type` | Saves text, markdown, or code as a versioned session artifact. |
 | | `load_file_artifact` | `filename`, `version=None` | Loads a saved artifact from the current session (latest or specific version). |
