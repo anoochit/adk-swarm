@@ -61,6 +61,32 @@ async def delegate_to_agent(
 ) -> dict[str, Any]
 ```
 
+Dispatches a subtask to an existing agent **or team** (`registry.agents` or `registry.teams`) via `InMemoryRunner`, inheriting `app_name`, `user_id`, `session_id`, and `artifact_service` from the parent invocation.
+
+#### `create_team`
+
+```python
+def create_team(
+    name: str,
+    members: list[str],
+    pattern: str = "supervisor",
+    description: str = "",
+    instruction: str = "",
+    max_iterations: int = 3,
+    persist: bool = True,
+) -> dict[str, Any]
+```
+
+Creates a new agent team (`supervisor`, `sequential`, `parallel`, or `loop`) at runtime and optionally persists it to `swarm_config.yaml`.
+
+#### `list_teams`
+
+```python
+def list_teams() -> dict[str, Any]
+```
+
+Returns all configured and runtime-created agent teams with their patterns and members.
+
 - Executes `task_prompt` on a registered agent using `InMemoryRunner`.
 - Inherits `app_name`, `user_id`, `session_id`, and `artifact_service` from `tool_context._invocation_context` when available, and merges `event.actions.artifact_delta` into `tool_context.actions.artifact_delta`.
 - **Runtime Error Recovery**: If execution on the primary model fails (and the model is not already `default_model`), it automatically switches `agent.model = registry.default_model` and retries the task once.
