@@ -364,6 +364,15 @@
         <tbody id="rosterBody"><tr><td colspan="5" class="muted">Loading…</td></tr></tbody>
       </table>
     </div>
+    <h2 style="margin:24px 0 12px; font-size:15px; color:var(--text);">Agent Teams</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Team</th><th>Pattern</th><th>Description</th><th>Members</th></tr>
+        </thead>
+        <tbody id="teamsBody"><tr><td colspan="4" class="muted">Loading…</td></tr></tbody>
+      </table>
+    </div>
   </section>
 
   <!-- ================= SESSIONS ================= -->
@@ -633,6 +642,7 @@ async function loadOverview() {
 function renderHeaderKpis(s) {
   const kpis = [
     [s.agent_count, "Agents"],
+    [s.team_count ?? 0, "Teams"],
     [s.tool_count, "Tools"],
     [s.mcp_server_count, "MCP"],
     [state.skills ? state.skills.length : "–", "Skills"],
@@ -647,6 +657,7 @@ function renderOverview(summary, roster) {
 
   document.getElementById("overviewKpis").innerHTML = [
     { v: summary.agent_count, l: "Registered agents", s: summary.root_agent + " is root" },
+    { v: summary.team_count ?? 0, l: "Agent teams", s: "supervisor & workflow teams" },
     { v: summary.tool_count, l: "Tools in catalog", s: "bound across the swarm" },
     { v: summary.mcp_server_count, l: "MCP servers", s: "external tool providers" },
     { v: skillCount, l: "Skills", s: "SKILL.md packages" },
@@ -742,6 +753,24 @@ function renderRoster(filter) {
   document.querySelectorAll("#rosterBody tr[data-agent]").forEach(tr => {
     tr.addEventListener("click", () => openDrawer(tr.dataset.agent));
   });
+
+  const teams = (roster.teams || []).filter(t => {
+    if (!q) return true;
+    return [t.name, t.pattern, t.description, ...(t.members || [])]
+      .join(" ").toLowerCase().includes(q);
+  });
+  const teamsBody = document.getElementById("teamsBody");
+  if (teamsBody) {
+    teamsBody.innerHTML = teams.length
+      ? teams.map(t => `
+        <tr>
+          <td><span class="chip root">${esc(t.name)}</span></td>
+          <td><span class="chip model">${esc(t.pattern || "supervisor")}</span></td>
+          <td>${esc(t.description || "")}</td>
+          <td>${(t.members || []).map(m => `<span class="chip">${esc(m)}</span>`).join("")}</td>
+        </tr>`).join("")
+      : '<tr><td colspan="4" class="muted">No matching teams.</td></tr>';
+  }
 }
 
 function openDrawer(name) {
@@ -1173,7 +1202,7 @@ class EventRenderer {
     }
     // Ignore empty strings (e.g. thoughtSignature-only parts) when deciding
     // whether this event carries readable text.
-    const hasText = texts.some(t => t) || thoughts.some(t => t);
+    const hasText = texts.some(t => t.trim()) || thoughts.some(t => t.trim());
 
     if (isPartial && hasText) {
       const bubble = this._ensureStream(inv, ev);
@@ -1194,10 +1223,9 @@ class EventRenderer {
     }
 
     // Standalone (final / non-streaming) event
-    if (hasText || parts.some(p => p.functionCall || p.functionResponse || p.inlineData) ||
-        (ev.actions && (ev.actions.artifactDelta || ev.actions.transferToAgent))) {
+    if (hasText) {
       const bubble = this._newBubble(ev);
-      if (hasText) bubble.setText(texts.join(""), thoughts.join(""));
+      bubble.setText(texts.join(""), thoughts.join(""));
       this.last = { el: bubble.el, inv };
       this._addExtras(ev, bubble, false);
     }

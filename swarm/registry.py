@@ -8,7 +8,7 @@ import logging
 from pathlib import Path
 from typing import Any
 import yaml
-from google.adk.agents import Agent
+from google.adk.agents import Agent, BaseAgent, LoopAgent, ParallelAgent, SequentialAgent
 from google.adk.models import FallbackModel
 from google.adk.skills import load_skills_from_dir
 from google.adk.tools.skill_toolset import SkillToolset
@@ -59,6 +59,8 @@ class SwarmRegistry:
         self.fallback_models = fallback_models or [default_model]
         self.auto_fallback = auto_fallback
         self.agents: dict[str, Agent] = {}
+        self.teams: dict[str, BaseAgent] = {}
+        self.team_metadata: dict[str, dict[str, Any]] = {}
         self.tool_catalog: dict[str, Any] = {}
         self.mcp_toolsets: dict[str, Any] = {}
         self.root_agent_name: str | None = None
@@ -266,6 +268,18 @@ class SwarmRegistry:
         if root_agent:
             other_agents = [a for name, a in self.agents.items() if name != self.root_agent_name]
             root_agent.sub_agents = other_agents
+
+        for team_item in data.get("teams", []):
+            self.create_runtime_team(
+                name=team_item["name"],
+                pattern=team_item.get("pattern", "supervisor"),
+                members=team_item.get("members", []),
+                description=team_item.get("description", ""),
+                instruction=team_item.get("instruction", ""),
+                model=team_item.get("model"),
+                max_iterations=team_item.get("max_iterations", 3),
+                persist=False,
+            )
 
         return root_agent or next(iter(self.agents.values()))
 
@@ -496,3 +510,136 @@ class SwarmRegistry:
                 "is_root": (name == self.root_agent_name),
             })
         return roster
+
+    def create_runtime_team(
+        self,
+        name: str,
+        pattern: str = "supervisor",
+        members: list[str] | None = None,
+        description: str = "",
+        instruction: str = "",
+        model: str | None = None,
+        max_iterations: int = 3,
+        persist: bool = True,
+    ) -> BaseAgent:
+        """Create an agent team at runtime using ADK supervisor or workflow agents."""
+        if name in self.agents or name in self.teams:
+            raise ValueError(f"Agent or team '{name}' already exists.")
+
+        member_names = members or []
+        if not member_names:
+            raise ValueError("A team must have at least one member agent.")
+
+        missing = [m for m in member_names if m not in self.agents]
+        if missing:
+            raise ValueError(f"Unknown member agent(s): {', '.join(missing)}")
+
+        member_agents = [
+            self.agents[m].model_copy(update={"parent_agent": None})
+            for m in member_names
+        ]
+        desc = description or f"{pattern.capitalize()} team: {', '.join(member_names)}"
+
+        if pattern == "supervisor":
+            resolved_model = self._resolve_agent_model(model or self.default_model)
+            team_instruction = (
+                instruction.strip()
+                or f"You are the supervisor of team '{name}'. Coordinate and delegate tasks to your sub-agents: {', '.join(member_names)}."
+            )
+            team: BaseAgent = Agent(
+                name=name,
+                model=resolved_model,
+                description=desc,
+                instruction=team_instruction,
+                sub_agents=member_agents,
+            )
+        elif pattern == "sequential":
+            team = SequentialAgent(
+                name=name,
+                description=desc,
+                sub_agents=member_agents,
+            )
+        elif pattern == "parallel":
+            team = ParallelAgent(
+                name=name,
+                description=desc,
+                sub_agents=member_agents,
+            )
+        elif pattern == "loop":
+            team = LoopAgent(
+                name=name,
+                description=desc,
+                sub_agents=member_agents,
+                max_iterations=max_iterations,
+            )
+        else:
+            raise ValueError(
+                f"Unsupported team pattern '{pattern}'. Choose from: supervisor, sequential, parallel, loop."
+            )
+
+        self.teams[name] = team
+        self.team_metadata[name] = {
+            "name": name,
+            "pattern": pattern,
+            "members": list(member_names),
+            "description": desc,
+        }
+
+        if persist:
+            self._persist_team_to_yaml(
+                name=name,
+                pattern=pattern,
+                members=member_names,
+                description=desc,
+                instruction=instruction,
+                model=model,
+                max_iterations=max_iterations,
+            )
+
+        return team
+
+    def _persist_team_to_yaml(
+        self,
+        name: str,
+        pattern: str,
+        members: list[str],
+        description: str,
+        instruction: str = "",
+        model: str | None = None,
+        max_iterations: int = 3,
+    ) -> None:
+        """Persists a new team definition into the YAML configuration file."""
+        if not self.config_path or not Path(self.config_path).exists():
+            return
+
+        with open(self.config_path, "r", encoding="utf-8") as f:
+            data = yaml.safe_load(f) or {}
+
+        if "teams" not in data or not isinstance(data["teams"], list):
+            data["teams"] = []
+
+        for existing in data["teams"]:
+            if existing.get("name") == name:
+                return
+
+        entry: dict[str, Any] = {
+            "name": name,
+            "pattern": pattern,
+            "description": description,
+            "members": list(members),
+        }
+        if instruction:
+            entry["instruction"] = instruction
+        if model:
+            entry["model"] = model
+        if pattern == "loop":
+            entry["max_iterations"] = max_iterations
+
+        data["teams"].append(entry)
+
+        with open(self.config_path, "w", encoding="utf-8") as f:
+            yaml.safe_dump(data, f, sort_keys=False, default_flow_style=False)
+
+    def list_teams(self) -> list[dict[str, Any]]:
+        """List summary of all registered agent teams in the swarm."""
+        return list(self.team_metadata.values())

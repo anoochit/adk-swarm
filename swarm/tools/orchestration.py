@@ -106,11 +106,15 @@ def create_orchestration_tools(registry: SwarmRegistry) -> list[Callable]:
             agent_name: The name of the registered agent to execute the task.
             task_prompt: The detailed prompt/instructions for the task.
         """
-        agent = registry.get_agent(agent_name)
+        agent = registry.get_agent(agent_name) or registry.teams.get(agent_name)
         if not agent:
             return {
                 "status": "error",
-                "message": f"Agent '{agent_name}' not found. Available agents: {list(registry.agents.keys())}",
+                "message": (
+                    f"Agent or team '{agent_name}' not found. "
+                    f"Available agents: {list(registry.agents.keys())}. "
+                    f"Available teams: {list(registry.teams.keys())}."
+                ),
             }
 
         inv = getattr(tool_context, "_invocation_context", None) if tool_context else None
@@ -203,4 +207,50 @@ def create_orchestration_tools(registry: SwarmRegistry) -> list[Callable]:
                 "message": f"Failed executing task on agent '{agent_name}': {primary_exc!s}",
             }
 
-    return [spawn_agent, list_swarm_agents, set_agent_model, delegate_to_agent]
+    def create_team(
+        name: str,
+        members: list[str],
+        pattern: str = "supervisor",
+        description: str = "",
+        instruction: str = "",
+        max_iterations: int = 3,
+        persist: bool = True,
+        tool_context: ToolContext | None = None,
+    ) -> dict[str, Any]:
+        """Creates a new agent team in the swarm dynamically at runtime.
+
+        Args:
+            name: Unique identifier for the team (lowercase, e.g. 'research_team').
+            members: List of existing agent names to include in the team.
+            pattern: Team topology ('supervisor', 'sequential', 'parallel', or 'loop').
+            description: Brief description of the team's purpose.
+            instruction: Optional supervisor instruction (used when pattern='supervisor').
+            max_iterations: Maximum iterations (used when pattern='loop').
+            persist: If True, writes this team config permanently to swarm_config.yaml.
+        """
+        try:
+            registry.create_runtime_team(
+                name=name,
+                pattern=pattern,
+                members=members,
+                description=description,
+                instruction=instruction,
+                max_iterations=max_iterations,
+                persist=persist,
+            )
+            return {
+                "status": "success",
+                "message": f"Successfully created team '{name}' ({pattern}, persisted={persist}).",
+                "team": registry.team_metadata[name],
+            }
+        except Exception as e:
+            return {"status": "error", "message": str(e)}
+
+    def list_teams(tool_context: ToolContext | None = None) -> dict[str, Any]:
+        """Lists all agent teams currently registered in the swarm."""
+        return {
+            "status": "success",
+            "teams": registry.list_teams(),
+        }
+
+    return [spawn_agent, list_swarm_agents, set_agent_model, delegate_to_agent, create_team, list_teams]

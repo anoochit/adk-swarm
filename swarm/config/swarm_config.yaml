@@ -1,6 +1,6 @@
 version: '1.0'
 swarm:
-  name: adk_agent_swarm
+  name: adk_swarm
   default_model: gemini-3.8-flash
   fallback_models:
     - gemini-3.8-flash
@@ -22,8 +22,10 @@ agents:
     to create one permanently. Spawned agents are automatically equipped with the
     session artifact tools and instructed to save their results as artifacts.
 
-    Use `list_swarm_agents` to see available specialists. Use `delegate_to_agent`
-    to dispatch subtasks to specialists and gather their findings.
+    Use `list_swarm_agents` to see available specialists, and `list_teams` to see
+    configured agent teams. Use `create_team` to group existing specialists into a
+    team (e.g. supervisor, sequential, parallel, or loop). Use `delegate_to_agent`
+    to dispatch subtasks to either a specialist agent or a team and gather their findings.
 
     Use `set_agent_model` to dynamically switch any specialist''s LLM model at runtime
     if needed (or persist model changes to configuration).
@@ -44,6 +46,8 @@ agents:
   tools:
   - spawn_agent
   - list_swarm_agents
+  - create_team
+  - list_teams
   - set_agent_model
   - delegate_to_agent
   - save_file_as_artifact
@@ -416,3 +420,54 @@ agents:
   - load_file_artifact
   - list_session_artifacts
   disallow_transfer_to_parent: false
+- name: technical_writer
+  role: Technical Writer & Documentation Specialist
+  model: gemini-3.8-flash
+  instruction: 'You are an expert Technical Writer. You transform research findings,
+    codebase analyses, and product specs into clear, well-structured documentation,
+    PRDs, architecture guides, and executive reports.
+
+    Use `skills` when relevant and always persist your final documents as versioned
+    artifacts using `save_file_as_artifact`.'
+  tools:
+  - skills
+  - save_file_as_artifact
+  - load_file_artifact
+  - list_session_artifacts
+  disallow_transfer_to_parent: false
+teams:
+- name: engineering_review_team
+  pattern: supervisor
+  description: Full-stack engineering review covering code quality, security, Docker, and Linux ops.
+  members:
+  - code_reviewer
+  - security_auditor
+  - docker_engineer
+  - linux_admin
+- name: research_and_strategy_team
+  pattern: supervisor
+  description: Market research, growth strategy, financial operations, legal review, and technical writing.
+  members:
+  - researcher
+  - cmo_growth_hacker
+  - cfo_operations
+  - legal_advisor
+  - technical_writer
+- name: media_production_team
+  pattern: supervisor
+  description: End-to-end multimedia production including scripts, images, video, voiceovers, and music.
+  members:
+  - media_producer
+  - video_scriptwriter
+  - image_generator
+  - video_generator
+  - voice_artist
+  - music_composer
+- name: content_publishing_team
+  pattern: supervisor
+  description: Writing, editing, cover art, and Slidev presentation creation.
+  members:
+  - story_writer
+  - childrens_editor
+  - book_cover_designer
+  - slide_designer

@@ -130,6 +130,7 @@ def swarm_summary() -> dict:
         "auto_fallback": registry.auto_fallback,
         "root_agent": registry.root_agent_name,
         "agent_count": len(roster),
+        "team_count": len(registry.list_teams()),
         "root_count": sum(1 for a in roster if a.get("is_root")),
         "tool_count": tool_count,
         "mcp_server_count": len(registry.mcp_toolsets),
@@ -150,6 +151,7 @@ def swarm_roster() -> dict:
     return {
         "root_agent": registry.root_agent_name,
         "agents": agents,
+        "teams": registry.list_teams(),
         "tool_catalog": sorted(registry.tool_catalog.keys()),
     }
 
