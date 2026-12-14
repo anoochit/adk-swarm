@@ -662,8 +662,8 @@ function renderOverview(summary, roster) {
     { v: summary.tool_count, l: "Tools in catalog", s: "bound across the swarm" },
     { v: summary.mcp_server_count, l: "MCP servers", s: "external tool providers" },
     { v: skillCount, l: "Skills", s: "SKILL.md packages" },
-    { v: summary.default_model, l: "Default model", s: summary.auto_fallback ? "auto-fallback on" : "auto-fallback off" },
-    { v: summary.swarm_name, l: "Swarm", s: summary.version ? "config v" + summary.version : "" },
+    // { v: summary.default_model, l: "Default model", s: summary.auto_fallback ? "auto-fallback on" : "auto-fallback off" },
+    // { v: summary.swarm_name, l: "Swarm", s: summary.version ? "config v" + summary.version : "" },
   ].map(k => `<div class="card"><div class="big">${esc(k.v)}</div>
       <div class="label">${esc(k.l)}</div><div class="sub">${esc(k.s)}</div></div>`).join("");
 
