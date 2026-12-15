@@ -331,3 +331,14 @@ Loaded dynamically from [swarm/config/mcp.json](../../swarm/config/mcp.json) via
 | `set_agent_model` | `(name: str, model: str, fallback_models=None, persist=False) -> dict[str, Any]` | Dynamically update an agent's model at runtime and optionally persist to YAML. |
 | `get_agent` | `(name: str) -> Agent \| None` | Retrieve a registered agent by name. |
 | `list_agents` | `() -> list[dict[str, Any]]` | Return roster metadata for all registered agents. |
+
+---
+
+## Second-Brain LLM Wiki Tools ([swarm/tools/wiki.py](../../swarm/tools/wiki.py))
+
+| Tool Name | Signature | Description |
+| --- | --- | --- |
+| `wiki_read` | `(path: str) -> str` | Read a Markdown page from `wiki/` by relative path (e.g. `index.md`, `concepts/adk.md`). |
+| `wiki_write` | `(path: str, content: str, summary: str = "Updated page") -> str` | Create or update a Markdown page in `wiki/` and append a timestamped entry to `wiki/log.md`. |
+| `wiki_list` | `(folder: str = "") -> list[str]` | List Markdown pages in `wiki/` or a specific subfolder. |
+| `wiki_search` | `(query: str) -> list[dict[str, str]]` | Case-insensitive keyword/title search across `wiki/**/*.md`, returning matching paths and snippets. |

@@ -9,7 +9,7 @@ A flexible, production-ready **Agent Swarm Architecture** built upon the **Googl
 
 It provides declarative agent definitions via YAML, dynamic runtime agent generation with automatic on-disk persistence, session-scoped versioned artifacts, native Agent Skills support, Model Context Protocol (MCP) server integrations, multi-media generation (image, video, voice, and music), Slidev live preview server & PDF export, and real-time environment intelligence (live web search, weather, and timezone timestamps).
 
-The default configuration ships with **22 specialist agents** spanning orchestration, engineering, research, children's content, solopreneur business ops, and creative/multi-media production — all editable in a single `swarm/config/swarm_config.yaml`.
+The default configuration ships with **23 specialist agents** spanning orchestration, engineering, research, knowledge curation, children's content, solopreneur business ops, and creative/multi-media production — all editable in a single `swarm/config/swarm_config.yaml`.
 
 ---
 
@@ -87,7 +87,8 @@ flowchart TD
   2. **Delegation recovery** in `delegate_to_agent` retrying with `swarm.default_model` if a specialist model fails.
   3. **Runtime model switching** via `set_agent_model` allowing live updates with automatic YAML persistence.
 - **Live Real-World Tools**: Equips agents with Serper Google Search (`serper_search`), live weather (`get_weather_forecast`), and accurate datetime/timezone data (`get_current_datetime`).
-- **Pre-built Specialist Workforce**: 22 ready-to-use agents for engineering, security, research, content creation, solopreneur operations, and creative/multi-media production.
+- **Second-Brain LLM Wiki (`wiki/`)**: Persistent, gitignored Markdown knowledge base (`wiki/index.md`, `wiki/log.md`, `wiki/SCHEMA.md`) curated by the `librarian` specialist using `wiki_read`, `wiki_write`, `wiki_list`, and `wiki_search` (overridable via `SWARM_WIKI_DIR`).
+- **Pre-built Specialist Workforce**: 23 ready-to-use agents for engineering, security, research, knowledge curation, content creation, solopreneur operations, and creative/multi-media production.
 - **ADK Native Tooling & FastAPI Server**: Out-of-the-box support for `adk run` (terminal REPL), `adk web` (browser visual playground), `adk api_server`, and a configured FastAPI server (`main.py`) with SQLite session/memory persistence, local filesystem artifacts, and CORS.
 
 ---
@@ -102,7 +103,7 @@ adk-swarm/
 │   ├── agent.py                    # App factory wiring registry, tools, skills & compaction
 │   ├── registry.py                 # SwarmRegistry: manages tools, parses YAML, spawns agents
 │   ├── config/
-│   │   ├── swarm_config.yaml       # Declarative swarm configuration and persisted agents (22 specialists)
+│   │   ├── swarm_config.yaml       # Declarative swarm configuration and persisted agents (23 specialists)
 │   │   └── mcp.json                # MCP server definitions (stdio / SSE / HTTP), shipped with 'fetch'
 │   ├── skills/
 │   │   ├── market-research/
@@ -118,7 +119,9 @@ adk-swarm/
 │       ├── media.py                # generate_image, generate_video, generate_voice, generate_music
 │       ├── slidev.py               # export_slidev_deck, start_slidev_server, stop_slidev_server
 │       ├── search.py               # serper_search
+│       ├── wiki.py                 # wiki_read, wiki_write, wiki_list, wiki_search
 │       └── environment.py          # get_weather_forecast, get_current_datetime
+├── wiki/                           # Second-brain LLM Wiki (gitignored: index.md, log.md, SCHEMA.md)
 ├── tests/
 │   ├── conftest.py                 # Shared pytest fixtures
 │   ├── test_registry.py            # Registry, dynamic spawning, persistence & skills tests
@@ -332,6 +335,10 @@ All tools are modular (organized under `swarm/tools/`) and can be assigned to an
 | **Artifact Management** | `save_file_as_artifact` | `filename`, `content`, `mime_type` | Saves text, markdown, or code as a versioned session artifact. |
 | | `load_file_artifact` | `filename`, `version=None` | Loads a saved artifact from the current session (latest or specific version). |
 | | `list_session_artifacts` | _(none)_ | Lists all artifact files created during the active session. |
+| **Second-Brain Wiki** | `wiki_read` | `path` | Reads a Markdown page from `wiki/` by relative path. |
+| | `wiki_write` | `path`, `content`, `summary="Updated page"` | Creates or updates a Markdown page in `wiki/` and appends to `wiki/log.md`. |
+| | `wiki_list` | `folder=""` | Lists Markdown pages in `wiki/` or a subfolder. |
+| | `wiki_search` | `query` | Case-insensitive keyword/title search across `wiki/**/*.md`. |
 | **Agent Skills** | `skills` | _(managed)_ | Native `SkillToolset` exposing `list_skills`, `load_skill`, and `load_skill_resource` loaded from `swarm/skills/`. |
 | **Model Context Protocol (MCP)** | `mcp_<server_name>` or `<server_name>` | _(managed)_ | Native `McpToolset` loaded from `swarm/config/mcp.json`. Connects to local stdio (`uvx`, `npx`) or remote SSE/HTTP MCP servers. |
 | **Slidev Presentations** | `export_slidev_deck` | `slides_artifact="slides.md"`, `output_filename=None`, `with_clicks=False` | Exports a Slidev Markdown artifact to **PDF** (`application/pdf`) and saves it as a session artifact. |

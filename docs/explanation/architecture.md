@@ -23,18 +23,20 @@ flowchart TD
     end
 
     Coordinator <-->|Orchestration Tools| Registry
-    Coordinator -->|delegate_to_agent / sub_agents| Specialists[22+ Specialist Agents]
+    Coordinator -->|delegate_to_agent / sub_agents| Specialists[23+ Specialist Agents]
 
     subgraph Persistence
         Sessions[(SQLite / PostgreSQL Sessions)]
         Memory[(SQLite Memory)]
         Artifacts[(File / GCS Artifacts)]
+        Wiki[(Second-Brain LLM Wiki: wiki/)]
     end
 
     FastAPI --> Sessions
     FastAPI --> Memory
     FastAPI --> Artifacts
     Specialists -.->|Inherited artifact_service & artifact_delta| Artifacts
+    Specialists -.->|librarian: wiki_read / wiki_write| Wiki
 ```
 
 ---

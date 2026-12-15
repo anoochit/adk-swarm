@@ -27,3 +27,6 @@ htmlcov/
 # Slidev / Node.js
 node_modules/
 docs/presentations/dist/
+
+# Second-Brain Wiki (personal knowledge base)
+wiki/

@@ -77,3 +77,11 @@ Exposed automatically by `google.adk.cli.fast_api.get_fast_api_app`:
 | `DELETE /apps/swarm/users/{user_id}/sessions/{session_id}` | Delete a session. |
 | `POST /run` / `POST /run_sse` | Execute an agent turn (standard JSON or Server-Sent Events stream). |
 | `GET /` | ADK DevUI web interface (when `SERVE_WEB_INTERFACE=true`). |
+
+---
+
+## Second-Brain Wiki Environment Variable
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `SWARM_WIKI_DIR` | `./wiki` | Overrides the root directory used by `wiki_read`, `wiki_write`, `wiki_list`, and `wiki_search`. |

@@ -18,6 +18,7 @@ from .media import (
 from .orchestration import create_orchestration_tools
 from .search import serper_search
 from .slidev import export_slidev_deck, start_slidev_server, stop_slidev_server
+from .wiki import wiki_list, wiki_read, wiki_search, wiki_write
 
 
 def create_swarm_tools(registry: SwarmRegistry) -> list[Callable]:
@@ -36,6 +37,10 @@ def create_swarm_tools(registry: SwarmRegistry) -> list[Callable]:
         generate_video,
         generate_voice,
         generate_music,
+        wiki_read,
+        wiki_write,
+        wiki_list,
+        wiki_search,
     ]
 
 
@@ -48,6 +53,10 @@ __all__ = [
     "generate_video",
     "generate_voice",
     "get_current_datetime",
+    "wiki_list",
+    "wiki_read",
+    "wiki_search",
+    "wiki_write",
     "get_weather_forecast",
     "list_session_artifacts",
     "load_file_artifact",

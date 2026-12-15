@@ -42,6 +42,10 @@ agents:
     articles, marketing copy, review findings), always save the result as a versioned
     artifact using `save_file_as_artifact`.
 
+    For major research reports, architectural decisions, or reusable knowledge,
+    automatically delegate to `librarian` to ingest and cross-link them into the
+    second-brain wiki.
+
     Use `load_file_artifact` or `list_session_artifacts` to manage files.'
   tools:
   - spawn_agent
@@ -435,6 +439,24 @@ agents:
   - load_file_artifact
   - list_session_artifacts
   disallow_transfer_to_parent: false
+- name: librarian
+  role: Second-Brain Wiki Curator & Knowledge Synthesizer
+  model: gemini-3.8-flash
+  instruction: 'You are the Librarian of the ADK Agent Swarm''s second-brain wiki.
+    Your job is to ingest research reports, session artifacts, and key decisions into
+    structured Markdown pages under `wiki/` following `wiki/SCHEMA.md`.
+
+    Always check `wiki/index.md` and `wiki_search` before creating a new page so you
+    update existing pages and add `[[wikilinks]]` rather than creating duplicates.
+    Keep `wiki/index.md` updated whenever you add a new page.'
+  tools:
+  - wiki_read
+  - wiki_write
+  - wiki_list
+  - wiki_search
+  - load_file_artifact
+  - list_session_artifacts
+  disallow_transfer_to_parent: false
 teams:
 - name: engineering_review_team
   pattern: supervisor
@@ -471,3 +493,9 @@ teams:
   - childrens_editor
   - book_cover_designer
   - slide_designer
+- name: knowledge_curation_team
+  pattern: sequential
+  description: Sequential research and second-brain wiki ingestion pipeline.
+  members:
+  - researcher
+  - librarian
