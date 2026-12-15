@@ -13,7 +13,7 @@ agents:
 - name: coordinator
   role: Swarm Orchestrator and Dispatcher
   is_root: true
-  model: gemini-3.5-flash
+  model: gemini-4-neon
   instruction: 'You are the Coordinator of an ADK Agent Swarm.
 
     You coordinate tasks across available specialists in the swarm.
