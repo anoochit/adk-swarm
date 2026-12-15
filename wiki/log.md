@@ -7,3 +7,8 @@ Append-only chronological log of wiki ingestions, updates, and maintenance.
 - **2026-12-15 00:22 UTC** | `entities/litellm.md` — Create entity page for LiteLLM
 - **2026-12-15 00:22 UTC** | `concepts/model_routing_proxies.md` — Create concept page on Model Routing & LLM Proxies in Agent Frameworks
 - **2026-12-15 00:22 UTC** | `index.md` — Update index.md with newly ingested 9Router, Google ADK, LiteLLM, and model routing pages
+- **2026-12-15 17:43 UTC** | `entities/lancedb.md` — Create entity page for LanceDB
+- **2026-12-15 17:43 UTC** | `concepts/lancedb_adk_rag.md` — Create concept page on LanceDB Markdown RAG in Google ADK
+- **2026-12-15 17:43 UTC** | `sources/lancedb_markdown_google_adk_guide.md` — Create source summary page for LanceDB Markdown Google ADK guide
+- **2026-12-15 17:44 UTC** | `entities/google_adk.md` — Update Google ADK entity page with LanceDB RAG integration section and cross-links
+- **2026-12-15 17:44 UTC** | `index.md` — Update index.md with LanceDB, LanceDB ADK RAG, and Alldocube pages

@@ -21,5 +21,5 @@ sources:
 ---
 ```
 
-Use `[[wikilinks]]` (e.g. `[[concepts/adk_patterns]]` or `[[Page Title]]`) to cross-link related pages.
+Use wikilinks (e.g. `[[concepts/model_routing_proxies]]` or `[[entities/google_adk|Google ADK]]`) to cross-link related pages.
 Keep `index.md` updated when adding new pages.

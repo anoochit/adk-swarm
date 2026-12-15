@@ -84,4 +84,4 @@ Exposed automatically by `google.adk.cli.fast_api.get_fast_api_app`:
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `SWARM_WIKI_DIR` | `./wiki` | Overrides the root directory used by `wiki_read`, `wiki_write`, `wiki_list`, and `wiki_search`. |
+| `SWARM_WIKI_DIR` | `./wiki` | Overrides the root directory used by `wiki_read`, `wiki_write`, `wiki_list`, `wiki_search`, `wiki_backlinks`, and `wiki_lint`. |

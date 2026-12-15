@@ -36,7 +36,8 @@ flowchart TD
     FastAPI --> Memory
     FastAPI --> Artifacts
     Specialists -.->|Inherited artifact_service & artifact_delta| Artifacts
-    Specialists -.->|librarian: wiki_read / wiki_write| Wiki
+    Root -.->|recall: wiki_read / wiki_search / wiki_backlinks| Wiki
+    Specialists -.->|librarian: wiki_write / wiki_lint| Wiki
 ```
 
 ---

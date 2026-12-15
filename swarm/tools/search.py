@@ -6,8 +6,31 @@ from typing import Any
 import urllib.request
 
 from dotenv import load_dotenv
+from google.adk.agents import Agent
+from google.adk.tools import google_search
+from google.adk.tools.agent_tool import AgentTool
 
 load_dotenv()
+
+
+def create_google_search_tool(model: str = "gemini-3.8-flash") -> AgentTool:
+    """Create an AgentTool wrapping a dedicated Google Search agent.
+
+    Gemini API does not allow mixing the built-in `google_search` tool with
+    custom function-calling tools on the same agent, so we wrap it in an
+    AgentTool for use by multi-tool agents like `researcher`.
+    """
+    search_agent = Agent(
+        name="google_search_agent",
+        model=model,
+        description="Search the web using Google Search for up-to-date information and sources.",
+        instruction=(
+            "Use `google_search` to find accurate, up-to-date information for the query. "
+            "Return concise, well-sourced results."
+        ),
+        tools=[google_search],
+    )
+    return AgentTool(agent=search_agent)
 
 
 def serper_search(query: str, num_results: int = 5) -> dict[str, Any]:

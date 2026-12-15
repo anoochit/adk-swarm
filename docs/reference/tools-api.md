@@ -341,4 +341,6 @@ Loaded dynamically from [swarm/config/mcp.json](../../swarm/config/mcp.json) via
 | `wiki_read` | `(path: str) -> str` | Read a Markdown page from `wiki/` by relative path (e.g. `index.md`, `concepts/adk.md`). |
 | `wiki_write` | `(path: str, content: str, summary: str = "Updated page") -> str` | Create or update a Markdown page in `wiki/` and append a timestamped entry to `wiki/log.md`. |
 | `wiki_list` | `(folder: str = "") -> list[str]` | List Markdown pages in `wiki/` or a specific subfolder. |
-| `wiki_search` | `(query: str) -> list[dict[str, str]]` | Case-insensitive keyword/title search across `wiki/**/*.md`, returning matching paths and snippets. |
+| `wiki_search` | `(query: str = "", tag: str = "", folder: str = "") -> list[dict[str, str]]` | Ranked search across `wiki/**/*.md` by keyword, frontmatter `tag`, and/or `folder`, returning matching paths, titles, tags, and snippets. |
+| `wiki_backlinks` | `(path: str) -> list[str]` | Find all wiki pages that link to `path` via `[[wikilinks]]`. |
+| `wiki_lint` | `() -> dict[str, list[str]]` | Audit `wiki/` for `missing_frontmatter`, `unindexed_pages` (missing from `index.md`), and `broken_wikilinks`. |

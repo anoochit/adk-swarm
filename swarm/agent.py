@@ -10,6 +10,7 @@ from google.adk.apps.app import EventsCompactionConfig
 
 from .registry import SwarmRegistry
 from .tools import (
+    create_google_search_tool,
     create_swarm_tools,
     get_current_datetime,
     get_weather_forecast,
@@ -24,6 +25,7 @@ DEFAULT_MCP_CONFIG_PATH = PACKAGE_DIR / "config" / "mcp.json"
 
 def _build() -> tuple[SwarmRegistry, App]:
     registry = SwarmRegistry()
+    registry.register_tool("google_search", create_google_search_tool())
     registry.register_tool("serper_search", serper_search)
     registry.register_tool("get_weather_forecast", get_weather_forecast)
     registry.register_tool("get_current_datetime", get_current_datetime)

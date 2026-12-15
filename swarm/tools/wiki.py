@@ -1,8 +1,11 @@
 """LLM Wiki tools for the ADK Agent Swarm's second-brain knowledge base."""
 
 import os
+import re
 from datetime import datetime, timezone
 from pathlib import Path
+
+import yaml
 
 DEFAULT_WIKI_DIR = Path(__file__).resolve().parent.parent.parent / "wiki"
 
@@ -79,28 +82,179 @@ def wiki_list(folder: str = "") -> list[str]:
     )
 
 
-def wiki_search(query: str) -> list[dict[str, str]]:
-    """Search for a keyword or phrase across all Markdown pages in the wiki.
+_WIKILINK_RE = re.compile(r"\[\[([^\]|]+)(?:\|[^\]]+)?\]\]")
+_META_FILES = {"index.md", "log.md", "SCHEMA.md"}
+
+
+def _parse_frontmatter(text: str) -> dict:
+    """Parse lightweight YAML frontmatter from a Markdown page."""
+    if not text.startswith("---"):
+        return {}
+    parts = text.split("---", 2)
+    if len(parts) < 3:
+        return {}
+    try:
+        data = yaml.safe_load(parts[1])
+        return data if isinstance(data, dict) else {}
+    except yaml.YAMLError:
+        return {}
+
+
+def _normalize_link_target(raw_target: str) -> str:
+    """Normalize a [[wikilink]] target to a lowercase stem/path without .md."""
+    cleaned = raw_target.strip().lstrip("/\\")
+    if cleaned.lower().endswith(".md"):
+        cleaned = cleaned[:-3]
+    return cleaned.lower()
+
+
+def wiki_search(
+    query: str = "",
+    tag: str = "",
+    folder: str = "",
+) -> list[dict[str, str]]:
+    """Search the second-brain wiki by keyword, tag, and/or folder with ranked results.
 
     Args:
-        query: Case-insensitive search string.
+        query: Optional case-insensitive search string.
+        tag: Optional frontmatter tag to filter by (case-insensitive).
+        folder: Optional subfolder (e.g. 'concepts', 'entities') to restrict search.
     """
     root = _get_wiki_root()
-    needle = query.strip().lower()
-    if not needle:
+    base = _resolve_safe_path(folder) if folder else root
+    if not base.is_dir():
         return []
 
-    results: list[dict[str, str]] = []
-    for md_file in sorted(root.rglob("*.md")):
+    needle = query.strip().lower()
+    tag_needle = tag.strip().lower()
+    if not needle and not tag_needle:
+        return []
+
+    scored: list[tuple[int, dict[str, str]]] = []
+    for md_file in sorted(base.rglob("*.md")):
         if not md_file.is_file():
             continue
         text = md_file.read_text(encoding="utf-8", errors="replace")
         rel_path = md_file.relative_to(root).as_posix()
-        if needle in rel_path.lower() or needle in text.lower():
-            snippet = ""
+        meta = _parse_frontmatter(text)
+        title = str(meta.get("title", "")).strip()
+        raw_tags = meta.get("tags") or []
+        tags = [str(t).strip() for t in raw_tags] if isinstance(raw_tags, list) else []
+
+        if tag_needle and not any(t.lower() == tag_needle for t in tags):
+            continue
+
+        score = 0
+        if needle:
+            if needle in title.lower():
+                score += 10
+            if any(needle in t.lower() for t in tags):
+                score += 8
+            if needle in rel_path.lower():
+                score += 6
+            if needle in text.lower():
+                score += 2
+            if score == 0:
+                continue
+        else:
+            score = 1
+
+        snippet = ""
+        if needle:
             for line in text.splitlines():
                 if needle in line.lower():
                     snippet = line.strip()[:160]
                     break
-            results.append({"path": rel_path, "snippet": snippet or rel_path})
-    return results
+        if not snippet:
+            snippet = title or rel_path
+
+        scored.append((
+            score,
+            {
+                "path": rel_path,
+                "title": title or md_file.stem,
+                "tags": ", ".join(tags),
+                "snippet": snippet,
+            },
+        ))
+
+    scored.sort(key=lambda item: (-item[0], item[1]["path"]))
+    return [item[1] for item in scored]
+
+
+def wiki_backlinks(path: str) -> list[str]:
+    """Find all wiki pages that link to the given page via [[wikilinks]].
+
+    Args:
+        path: Relative path inside wiki/ (e.g. 'entities/9router.md').
+    """
+    root = _get_wiki_root()
+    target = _resolve_safe_path(path)
+    rel_target = target.relative_to(root).as_posix() if target.exists() else path.strip().lstrip("/\\")
+    target_no_ext = _normalize_link_target(rel_target)
+    target_stem = Path(target_no_ext).name
+
+    target_title = ""
+    if target.is_file():
+        meta = _parse_frontmatter(target.read_text(encoding="utf-8", errors="replace"))
+        target_title = str(meta.get("title", "")).strip().lower()
+
+    backlinks: list[str] = []
+    for md_file in sorted(root.rglob("*.md")):
+        if not md_file.is_file():
+            continue
+        rel_path = md_file.relative_to(root).as_posix()
+        if rel_path == rel_target:
+            continue
+        text = md_file.read_text(encoding="utf-8", errors="replace")
+        for match in _WIKILINK_RE.findall(text):
+            norm = _normalize_link_target(match)
+            if norm in {target_no_ext, target_stem} or (target_title and norm == target_title):
+                backlinks.append(rel_path)
+                break
+    return backlinks
+
+
+def wiki_lint() -> dict[str, list[str]]:
+    """Audit the second-brain wiki for missing frontmatter, unindexed pages, and broken [[wikilinks]]."""
+    root = _get_wiki_root()
+    all_pages = [p for p in sorted(root.rglob("*.md")) if p.is_file()]
+    known_targets: set[str] = set()
+    for p in all_pages:
+        rel = p.relative_to(root).as_posix()
+        no_ext = _normalize_link_target(rel)
+        known_targets.add(no_ext)
+        known_targets.add(Path(no_ext).name)
+        meta = _parse_frontmatter(p.read_text(encoding="utf-8", errors="replace"))
+        title = str(meta.get("title", "")).strip().lower()
+        if title:
+            known_targets.add(title)
+
+    index_file = root / "index.md"
+    index_text = index_file.read_text(encoding="utf-8", errors="replace") if index_file.is_file() else ""
+    index_links = {_normalize_link_target(m) for m in _WIKILINK_RE.findall(index_text)}
+
+    missing_frontmatter: list[str] = []
+    unindexed_pages: list[str] = []
+    broken_wikilinks: list[str] = []
+
+    for p in all_pages:
+        rel = p.relative_to(root).as_posix()
+        text = p.read_text(encoding="utf-8", errors="replace")
+        if rel not in _META_FILES:
+            if not _parse_frontmatter(text):
+                missing_frontmatter.append(rel)
+            no_ext = _normalize_link_target(rel)
+            if no_ext not in index_links and Path(no_ext).name not in index_links and rel not in index_text:
+                unindexed_pages.append(rel)
+
+        for match in _WIKILINK_RE.findall(text):
+            norm = _normalize_link_target(match)
+            if norm not in known_targets:
+                broken_wikilinks.append(f"{rel} -> [[{match}]]")
+
+    return {
+        "missing_frontmatter": missing_frontmatter,
+        "unindexed_pages": unindexed_pages,
+        "broken_wikilinks": broken_wikilinks,
+    }
