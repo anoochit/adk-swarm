@@ -12,3 +12,8 @@ Append-only chronological log of wiki ingestions, updates, and maintenance.
 - **2026-12-15 17:43 UTC** | `sources/lancedb_markdown_google_adk_guide.md` — Create source summary page for LanceDB Markdown Google ADK guide
 - **2026-12-15 17:44 UTC** | `entities/google_adk.md` — Update Google ADK entity page with LanceDB RAG integration section and cross-links
 - **2026-12-15 17:44 UTC** | `index.md` — Update index.md with LanceDB, LanceDB ADK RAG, and Alldocube pages
+- **2026-12-15 22:50 UTC** | `sources/google_adk_fileservice_report.md` — Create source summary page for Google ADK FileService & Artifact Storage report
+- **2026-12-15 22:50 UTC** | `concepts/google_adk_artifact_storage.md` — Create concept page on Google ADK FileService & Artifact Storage Architecture
+- **2026-12-15 22:50 UTC** | `entities/google_adk.md` — Update Google ADK entity page with FileService & Artifact Storage section and cross-links
+- **2026-12-15 22:50 UTC** | `index.md` — Update index.md with Google ADK FileService & Artifact Storage concept and source pages
+- **2026-12-15 22:56 UTC** | `index.md` — Clean up broken links to uncreated Alldocube pages

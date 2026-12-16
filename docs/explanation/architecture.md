@@ -23,7 +23,7 @@ flowchart TD
     end
 
     Coordinator <-->|Orchestration Tools| Registry
-    Coordinator -->|delegate_to_agent / sub_agents| Specialists[23+ Specialist Agents]
+    Coordinator -->|delegate_to_agent / sub_agents| Specialists[24 Specialist Agents]
 
     subgraph Persistence
         Sessions[(SQLite / PostgreSQL Sessions)]

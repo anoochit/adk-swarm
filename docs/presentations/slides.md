@@ -143,7 +143,7 @@ flowchart TB
     Reg <-->|"Read / Persist"| Cfg[("swarm_config.yaml")]
     MCP[("mcp.json")] -->|"McpToolset"| Reg
     Skills[("SKILL.md")] -->|"SkillToolset"| Reg
-    Reg -.->|"FallbackModel"| Spec["22+ Specialists"]
+    Reg -.->|"FallbackModel"| Spec["24 Specialists"]
     Coord -->|"sub_agents"| Spec
     Spec -.->|"artifact_delta"| Store[("Sessions & Artifacts")]
 ```
@@ -205,7 +205,7 @@ One YAML file serves as the single source of truth for both pre-configured and r
 
 <div class="kicker kicker-teal">05 / Built-In Workforce</div>
 
-# 22 Pre-Configured Specialist Agents
+# 24 Pre-Configured Specialist Agents
 
 <div class="grid grid-cols-3 gap-3 mt-2">
   <div class="pdf-card !p-3.5">
@@ -214,6 +214,8 @@ One YAML file serves as the single source of truth for both pre-configured and r
       <span class="roster-pill roster-pill-primary">coordinator ★</span>
       <span class="roster-pill">generalist</span>
       <span class="roster-pill">researcher</span>
+      <span class="roster-pill">technical_writer</span>
+      <span class="roster-pill">librarian</span>
     </div>
   </div>
   <div class="pdf-card !p-3.5">
@@ -263,7 +265,7 @@ One YAML file serves as the single source of truth for both pre-configured and r
 </div>
 
 <!--
-Out of the box, 22 specialists cover orchestration, research, engineering, business operations, creative content, and multi-media generation — and missing roles spawn on demand.
+Out of the box, 24 specialists cover orchestration, research, engineering, business operations, creative content, multi-media generation, and wiki knowledge curation — and missing roles spawn on demand.
 -->
 
 ---

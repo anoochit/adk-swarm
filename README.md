@@ -9,7 +9,7 @@ A flexible, production-ready **Agent Swarm Architecture** built upon the **Googl
 
 It provides declarative agent definitions via YAML, dynamic runtime agent generation with automatic on-disk persistence, session-scoped versioned artifacts, native Agent Skills support, Model Context Protocol (MCP) server integrations, multi-media generation (image, video, voice, and music), Slidev live preview server & PDF export, and real-time environment intelligence (live web search, weather, and timezone timestamps).
 
-The default configuration ships with **23 specialist agents** spanning orchestration, engineering, research, knowledge curation, children's content, solopreneur business ops, and creative/multi-media production — all editable in a single `swarm/config/swarm_config.yaml`.
+The default configuration ships with **24 registered agents** (root `coordinator` + 23 specialists) spanning orchestration, engineering, research, knowledge curation, children's content, solopreneur business ops, and creative/multi-media production — all editable in a single `swarm/config/swarm_config.yaml`.
 
 ---
 
@@ -46,7 +46,8 @@ flowchart TD
     DynamicAgents -.->|persist=True| ConfigFile
 
     subgraph Tool Catalog
-        T1[serper_search]
+        T1[google_search]
+        T1b[serper_search]
         T2[get_weather_forecast]
         T3[get_current_datetime]
         T4[save / load / list session artifacts]
@@ -58,6 +59,7 @@ flowchart TD
     end
 
     Researcher --> T1
+    SecurityAuditor --> T1b
     Researcher --> T5
     Researcher --> T9
     Coordinator --> T2
@@ -86,9 +88,9 @@ flowchart TD
   1. **Transparent in-flight failover** via ADK's `FallbackModel` on retriable HTTP errors (429 rate limit, 500, 502, 503, 504).
   2. **Delegation recovery** in `delegate_to_agent` retrying with `swarm.default_model` if a specialist model fails.
   3. **Runtime model switching** via `set_agent_model` allowing live updates with automatic YAML persistence.
-- **Live Real-World Tools**: Equips agents with Serper Google Search (`serper_search`), live weather (`get_weather_forecast`), and accurate datetime/timezone data (`get_current_datetime`).
-- **Second-Brain LLM Wiki (`wiki/`)**: Persistent, gitignored Markdown knowledge base (`wiki/index.md`, `wiki/log.md`, `wiki/SCHEMA.md`) curated by the `librarian` specialist using `wiki_read`, `wiki_write`, `wiki_list`, and `wiki_search` (overridable via `SWARM_WIKI_DIR`).
-- **Pre-built Specialist Workforce**: 23 ready-to-use agents for engineering, security, research, knowledge curation, content creation, solopreneur operations, and creative/multi-media production.
+- **Live Real-World Tools**: Equips agents with Google Search (`google_search`), Serper Google Search (`serper_search`), live weather (`get_weather_forecast`), and accurate datetime/timezone data (`get_current_datetime`).
+- **Second-Brain LLM Wiki (`wiki/`)**: Persistent, git-tracked Markdown knowledge base (`wiki/index.md`, `wiki/log.md`, `wiki/SCHEMA.md`, plus `wiki/entities/`, `wiki/concepts/`, and `wiki/sources/` pages) curated by the `librarian` specialist using `wiki_read`, `wiki_write`, `wiki_list`, `wiki_search`, `wiki_backlinks`, and `wiki_lint` (overridable via `SWARM_WIKI_DIR`).
+- **Pre-built Specialist Workforce**: 24 registered agents (the root `coordinator` plus 23 specialists) for engineering, security, research, knowledge curation, content creation, solopreneur operations, and creative/multi-media production.
 - **ADK Native Tooling & FastAPI Server**: Out-of-the-box support for `adk run` (terminal REPL), `adk web` (browser visual playground), `adk api_server`, and a configured FastAPI server (`main.py`) with SQLite session/memory persistence, local filesystem artifacts, and CORS.
 
 ---
@@ -103,7 +105,7 @@ adk-swarm/
 │   ├── agent.py                    # App factory wiring registry, tools, skills & compaction
 │   ├── registry.py                 # SwarmRegistry: manages tools, parses YAML, spawns agents
 │   ├── config/
-│   │   ├── swarm_config.yaml       # Declarative swarm configuration and persisted agents (23 specialists)
+│   │   ├── swarm_config.yaml       # Declarative swarm configuration and persisted agents (24 registered agents)
 │   │   └── mcp.json                # MCP server definitions (stdio / SSE / HTTP), shipped with 'fetch'
 │   ├── skills/
 │   │   ├── market-research/
@@ -114,14 +116,14 @@ adk-swarm/
 │   │       └── assets/             # Swiss-Technical style.css, global-bottom.vue, package.json
 │   └── tools/
 │       ├── __init__.py             # Tool catalog re-exports & create_swarm_tools factory
-│       ├── orchestration.py        # spawn_agent, list_swarm_agents, delegate_to_agent, set_agent_model
+│       ├── orchestration.py        # spawn_agent, list_swarm_agents, delegate_to_agent, set_agent_model, create_team, list_teams
 │       ├── artifacts.py            # save_file_as_artifact, load_file_artifact, list_session_artifacts
 │       ├── media.py                # generate_image, generate_video, generate_voice, generate_music
 │       ├── slidev.py               # export_slidev_deck, start_slidev_server, stop_slidev_server
-│       ├── search.py               # serper_search
-│       ├── wiki.py                 # wiki_read, wiki_write, wiki_list, wiki_search
+│       ├── search.py               # google_search, serper_search
+│       ├── wiki.py                 # wiki_read, wiki_write, wiki_list, wiki_search, wiki_backlinks, wiki_lint
 │       └── environment.py          # get_weather_forecast, get_current_datetime
-├── wiki/                           # Second-brain LLM Wiki (gitignored: index.md, log.md, SCHEMA.md)
+├── wiki/                           # Second-brain LLM Wiki (git-tracked: index.md, log.md, SCHEMA.md, entities/, concepts/, sources/)
 ├── tests/
 │   ├── conftest.py                 # Shared pytest fixtures
 │   ├── test_registry.py            # Registry, dynamic spawning, persistence & skills tests
@@ -309,7 +311,7 @@ Need a specialist that isn't listed? Just ask the coordinator to spawn one — i
 
 ### Configured Agent Teams
 
-`swarm/config/swarm_config.yaml` also defines 4 practical `supervisor` teams that coordinate multiple specialists:
+`swarm/config/swarm_config.yaml` also defines 5 agent teams (four `supervisor` teams and one `sequential` pipeline) that coordinate multiple specialists:
 
 | Team | Pattern | Members | Purpose |
 | --- | --- | --- | --- |
@@ -317,6 +319,7 @@ Need a specialist that isn't listed? Just ask the coordinator to spawn one — i
 | `research_and_strategy_team` | `supervisor` | `researcher`, `cmo_growth_hacker`, `cfo_operations`, `legal_advisor`, `technical_writer` | Market research, growth strategy, financial operations, legal review, and technical writing. |
 | `media_production_team` | `supervisor` | `media_producer`, `video_scriptwriter`, `image_generator`, `video_generator`, `voice_artist`, `music_composer` | End-to-end multimedia production including scripts, images, video, voiceovers, and music. |
 | `content_publishing_team` | `supervisor` | `story_writer`, `childrens_editor`, `book_cover_designer`, `slide_designer` | Writing, editing, cover art, and Slidev presentation creation. |
+| `knowledge_curation_team` | `sequential` | `researcher`, `librarian` | Sequential research and second-brain wiki ingestion pipeline. |
 
 ---
 
@@ -338,7 +341,9 @@ All tools are modular (organized under `swarm/tools/`) and can be assigned to an
 | **Second-Brain Wiki** | `wiki_read` | `path` | Reads a Markdown page from `wiki/` by relative path. |
 | | `wiki_write` | `path`, `content`, `summary="Updated page"` | Creates or updates a Markdown page in `wiki/` and appends to `wiki/log.md`. |
 | | `wiki_list` | `folder=""` | Lists Markdown pages in `wiki/` or a subfolder. |
-| | `wiki_search` | `query` | Case-insensitive keyword/title search across `wiki/**/*.md`. |
+| | `wiki_search` | `query` | Ranked search across `wiki/**/*.md` by keyword, frontmatter `tag`, and/or folder. |
+| | `wiki_backlinks` | `path` | Finds all wiki pages linking to `path` via `[[wikilinks]]`. |
+| | `wiki_lint` | _(none)_ | Audits `wiki/` for missing frontmatter, unindexed pages, and broken wikilinks. |
 | **Agent Skills** | `skills` | _(managed)_ | Native `SkillToolset` exposing `list_skills`, `load_skill`, and `load_skill_resource` loaded from `swarm/skills/`. |
 | **Model Context Protocol (MCP)** | `mcp_<server_name>` or `<server_name>` | _(managed)_ | Native `McpToolset` loaded from `swarm/config/mcp.json`. Connects to local stdio (`uvx`, `npx`) or remote SSE/HTTP MCP servers. |
 | **Slidev Presentations** | `export_slidev_deck` | `slides_artifact="slides.md"`, `output_filename=None`, `with_clicks=False` | Exports a Slidev Markdown artifact to **PDF** (`application/pdf`) and saves it as a session artifact. |
@@ -348,7 +353,8 @@ All tools are modular (organized under `swarm/tools/`) and can be assigned to an
 | | `generate_video` | `prompt`, `output_filename="generated_video.mp4"`, `aspect_ratio="16:9"`, `duration_seconds=8`, `reference_image_artifact=None`, `negative_prompt=None`, `model=None` | Generates a text-to-video or image-to-video clip via Google Veo and saves the MP4 as a session artifact. |
 | | `generate_voice` | `text`, `output_filename="generated_voice.wav"`, `voice_name="Kore"`, `speaker_voices=None`, `style_instructions=None`, `model=None` | Synthesizes single- or multi-speaker speech via Gemini TTS and saves a RIFF WAV artifact (`audio/wav`). |
 | | `generate_music` | `prompt`, `output_filename="generated_music.wav"`, `duration_seconds=15`, `bpm=None`, `density=None`, `brightness=None`, `model=None` | Composes an instrumental track via Lyria RealTime and saves a 48 kHz stereo WAV artifact (`audio/wav`). |
-| **Real-time Context & Search** | `serper_search` | `query`, `num_results=5` | Google Web Search via Serper API (`google.serper.dev`). Reads `SERPER_API_KEY` from `.env`. |
+| **Real-time Context & Search** | `google_search` | _(none — AgentTool wrapper)_ | Google Search via ADK's built-in `google_search` tool, wrapped in an `AgentTool` so multi-tool agents can use it alongside custom tools. |
+| | `serper_search` | `query`, `num_results=5` | Google Web Search via Serper API (`google.serper.dev`). Reads `SERPER_API_KEY` from `.env`. |
 | | `get_weather_forecast` | `location="London"` | Real-time weather conditions and 3-day forecast via wttr.in. |
 | | `get_current_datetime` | `timezone="UTC"` | Current time, date, weekday, and ISO timestamp for any IANA timezone. |
 

@@ -66,7 +66,7 @@ In the chat box, ask the root `coordinator`:
 
 > *"What specialists are currently available in the swarm?"*
 
-The coordinator invokes `list_swarm_agents` and returns the roster of **22 pre-built agents** loaded from `swarm/config/swarm_config.yaml` (including `researcher`, `code_reviewer`, `security_auditor`, `story_writer`, `cmo_growth_hacker`, `slide_designer`, `media_producer`, `image_generator`, `video_generator`, `voice_artist`, `music_composer`, and more).
+The coordinator invokes `list_swarm_agents` and returns the roster of **24 pre-built agents** loaded from `swarm/config/swarm_config.yaml` (including `researcher`, `code_reviewer`, `security_auditor`, `story_writer`, `cmo_growth_hacker`, `slide_designer`, `media_producer`, `image_generator`, `video_generator`, `voice_artist`, `music_composer`, `librarian`, and more).
 
 ---
 
@@ -160,7 +160,7 @@ Engineering workflows benefit from tiered Gemini model routing, where complex an
 What happens:
 
 1. `code_reviewer` (powered by `gemini-4-carbon`) evaluates code structure, error handling paths, concurrency safety, and type soundness, outputting `code_review_report.md`.
-2. `security_auditor` (powered by `gemini-4-carbon`) conducts threat modeling, scans for OWASP Top 10 vulnerabilities, evaluates secret exposure risks, and checks session fixation mitigations, saving `security_audit.md`.
+2. `security_auditor` (powered by `gemini-4-carbon`) conducts threat modeling, scans for OWASP Top 10 vulnerabilities, verifies current CVEs and advisories via `serper_search`, evaluates secret exposure risks, and checks session fixation mitigations — ranking findings by severity with concrete reproduction steps and fixes, saving `security_audit.md`.
 3. `docker_engineer` (powered by `gemini-3.8-flash`) drafts a minimal, multi-stage, non-root `Dockerfile` and hardened `docker-compose.yaml` with resource limits, saving `docker_hardening.md`.
 
 ---
@@ -175,7 +175,7 @@ What happens:
 
 1. `coordinator` delegates the task to `researcher`.
 2. `researcher` discovers and loads the `market-research` skill (`swarm/skills/market-research/SKILL.md`) using its `skills` toolset (`list_skills`, `load_skill`).
-3. Following the skill's methodology, `researcher` issues targeted search queries via `serper_search` to gather real-time data on framework releases, GitHub adoption, and ecosystem trends.
+3. Following the skill's methodology, `researcher` issues up to 3 focused `google_search` queries to gather real-time data on framework releases, GitHub adoption, and ecosystem trends.
 4. `researcher` synthesizes a structured SWOT matrix covering Strengths, Weaknesses, Opportunities, and Threats, and saves `frameworks_swot.md` as a session artifact.
 
 ---

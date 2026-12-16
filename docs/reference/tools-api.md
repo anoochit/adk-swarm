@@ -138,6 +138,16 @@ async def list_session_artifacts(
 
 ### Search & Environment Tools
 
+#### `google_search` ([swarm/tools/search.py](../../swarm/tools/search.py))
+
+```python
+def create_google_search_tool(model: str = "gemini-3.8-flash") -> AgentTool
+```
+
+- Registered in `swarm/agent.py` as `google_search` — an `AgentTool` wrapping a dedicated search sub-agent that uses ADK's built-in `google_search` tool.
+- The Gemini API does not allow mixing the built-in `google_search` tool with custom function-calling tools on the same agent, so multi-tool agents (e.g. `researcher`, `generalist`) call it through this wrapper instead.
+- Returns a concise, well-sourced natural-language summary (no API key required beyond `GEMINI_API_KEY`).
+
 #### `serper_search` ([swarm/tools/search.py](../../swarm/tools/search.py))
 
 ```python

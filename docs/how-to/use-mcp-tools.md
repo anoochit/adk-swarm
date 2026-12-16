@@ -88,10 +88,10 @@ agents:
     model: gemini-3.8-flash
     instruction: |
       You are an expert researcher. Use `mcp_fetch` to extract web content,
-      `serper_search` for search queries, and `skills` for structured market research.
+      `google_search` for search queries, and `skills` for structured market research.
     tools:
       - skills
-      - serper_search
+      - google_search
       - mcp_fetch
       - save_file_as_artifact
       - load_file_artifact

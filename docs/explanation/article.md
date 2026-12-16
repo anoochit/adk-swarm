@@ -78,17 +78,20 @@ flowchart TD
     subgraph "Specialist Agents"
         Researcher["researcher"]
         CodeReviewer["code_reviewer"]
+        SecurityAuditor["security_auditor"]
         Generalist["generalist"]
         DynamicAgents["Dynamically Spawned..."]
     end
 
     Coordinator -->|"delegate_to_agent"| Researcher
     Coordinator -->|"delegate_to_agent"| CodeReviewer
+    Coordinator -->|"delegate_to_agent"| SecurityAuditor
     Coordinator -->|"ADK sub-agent transfer"| Generalist
     Coordinator -->|"spawn_agent"| DynamicAgents
 
     subgraph "Tool Catalog"
-        T1["serper_search"]
+        T1["google_search"]
+        T1b["serper_search"]
         T2["get_weather_forecast"]
         T3["get_current_datetime"]
         T4["save / load / list artifacts"]
@@ -97,6 +100,7 @@ flowchart TD
     end
 
     Researcher --> T1 & T4
+    SecurityAuditor --> T1b
     Coordinator --> T2 & T3 & T5
     Generalist --> T6
 ```
@@ -137,7 +141,7 @@ When `spawn_agent` is called with `persist=True` (the default), the new agent is
 
 ## The Configuration Layer: `swarm/config/swarm_config.yaml`
 
-The configuration file ([swarm/config/swarm_config.yaml](../../swarm/config/swarm_config.yaml), overridable via `SWARM_CONFIG_PATH`) is the single source of truth for the swarm's composition. Out of the box, it defines **22 specialist agents** across orchestration, research, engineering & ops, children's content, solopreneur business, creative media, and multi-media generation — using `gemini-3.8-flash` as `swarm.default_model` with tiered Gemini models (`gemini-4-carbon`, `gemini-4-neon`, `gemini-3.8-flash`, `gemini-3.5-flash-lite`) matched to each specialist's role:
+The configuration file ([swarm/config/swarm_config.yaml](../../swarm/config/swarm_config.yaml), overridable via `SWARM_CONFIG_PATH`) is the single source of truth for the swarm's composition. Out of the box, it defines **24 specialist agents** across orchestration, research, engineering & ops, children's content, solopreneur business, creative media, multi-media generation, and knowledge curation — using `gemini-3.8-flash` as `swarm.default_model` with tiered Gemini models (`gemini-4-carbon`, `gemini-4-neon`, `gemini-3.8-flash`, `gemini-3.5-flash-lite`) matched to each specialist's role:
 
 ```yaml
 version: '1.0'
@@ -177,11 +181,13 @@ agents:
     role: General Technical Researcher
     model: gemini-3.8-flash
     instruction: |
-      You are an expert researcher. Use `skills` and `serper_search`
-      to find accurate, up-to-date web information...
+      You are an expert researcher. Use `skills`, `google_search`
+      (1-3 focused queries), and `mcp_fetch` to find accurate,
+      up-to-date web information...
     tools:
       - skills
-      - serper_search
+      - google_search
+      - mcp_fetch
       - get_current_datetime
       - get_weather_forecast
       - save_file_as_artifact
@@ -316,7 +322,9 @@ This closure-based factory avoids globals and makes testing straightforward — 
 
 ### Real-Time Intelligence Tools
 
-The swarm ships with three environment-awareness tools:
+The swarm ships with three environment-awareness tools plus a Google Search wrapper:
+
+**`google_search`** — An `AgentTool` wrapping a dedicated search sub-agent that uses ADK's built-in `google_search` tool. The Gemini API does not allow mixing the built-in `google_search` tool with custom function-calling tools on the same agent, so multi-tool agents (`researcher`, `generalist`) get search through this wrapper. Instructions limit it to 1–3 focused queries per request.
 
 **`serper_search`** — Production web search via the Serper API (google.serper.dev). Returns organic results, Knowledge Graph entries, and "People Also Ask" data:
 
@@ -553,6 +561,7 @@ DEFAULT_MCP_CONFIG_PATH = PACKAGE_DIR / "config" / "mcp.json"
 
 def _build() -> App:
     registry = SwarmRegistry()
+    registry.register_tool("google_search", create_google_search_tool())
     registry.register_tool("serper_search", serper_search)
     registry.register_tool("get_weather_forecast", get_weather_forecast)
     registry.register_tool("get_current_datetime", get_current_datetime)
@@ -687,8 +696,8 @@ Coordinator:
   4. story_writer saves story_1.md through story_5.md as session artifacts
   5. Delegates to childrens_editor: "Review and polish these stories..."
   6. childrens_editor loads each artifact, edits, saves story_1_edited.md through story_5_edited.md
-  7. Delegates to book_cover_designer: "Create a cover concept and visual prompt..."
-  8. book_cover_designer saves cover_concept.md as an artifact
+  7. Delegates to book_cover_designer: "Create a cover concept and render it..."
+  8. book_cover_designer renders a concept image with `generate_image` and saves cover_concept.md as an artifact
   9. Delegates to ebook_formatter: "Compile the final ebook content outline..."
   10. ebook_formatter saves ebook_content_outline.md as an artifact
   11. Coordinator summarizes the full pipeline to the user
