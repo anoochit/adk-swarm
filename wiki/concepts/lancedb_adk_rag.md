@@ -4,11 +4,14 @@ tags: [concept, rag, vector-search, lancedb, google-adk, markdown]
 updated_at: 2026-12-15
 sources:
   - sources/lancedb_markdown_google_adk_guide.md
+  - sources/lancedb_adk_markdown_rag_implementation.md
 ---
 
 # LanceDB Markdown RAG in Google ADK
 
 **LanceDB Markdown RAG in Google ADK** is an architectural pattern for implementing low-latency, contextual Retrieval-Augmented Generation (RAG) over structured technical Markdown repositories using [[entities/lancedb|LanceDB]] as an embedded vector engine and [[entities/google_adk|Google Agent Development Kit (ADK)]] as the agent runtime.
+
+A complete, self-contained reference script demonstrating this architecture is available in [[sources/lancedb_adk_markdown_rag_implementation|LanceDB Markdown RAG Complete Runnable Implementation (`lancedb_adk_markdown_rag.py`)]].
 
 ---
 
@@ -84,4 +87,4 @@ In dynamic document repositories, full re-indexing on every update is wasteful. 
 ## 3. Related Pages
 
 - **Entities:** [[entities/lancedb|LanceDB]], [[entities/google_adk|Google Agent Development Kit (ADK)]]
-- **Sources:** [[sources/lancedb_markdown_google_adk_guide|LanceDB Markdown Integration Guide for Google ADK]]
+- **Sources:** [[sources/lancedb_markdown_google_adk_guide|LanceDB Markdown Integration Guide for Google ADK]], [[sources/lancedb_adk_markdown_rag_implementation|LanceDB Markdown RAG Complete Runnable Implementation]]

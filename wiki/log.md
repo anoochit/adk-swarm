@@ -17,3 +17,9 @@ Append-only chronological log of wiki ingestions, updates, and maintenance.
 - **2026-12-15 22:50 UTC** | `entities/google_adk.md` — Update Google ADK entity page with FileService & Artifact Storage section and cross-links
 - **2026-12-15 22:50 UTC** | `index.md` — Update index.md with Google ADK FileService & Artifact Storage concept and source pages
 - **2026-12-15 22:56 UTC** | `index.md` — Clean up broken links to uncreated Alldocube pages
+- **2026-12-16 14:14 UTC** | `sources/lancedb_adk_markdown_rag_implementation.md` — Ingest complete runnable implementation of LanceDB Markdown RAG with Google ADK (lancedb_adk_markdown_rag.py)
+- **2026-12-16 14:14 UTC** | `concepts/lancedb_adk_rag.md` — Link LanceDB Markdown RAG concept page to complete runnable implementation
+- **2026-12-16 14:14 UTC** | `sources/lancedb_markdown_google_adk_guide.md` — Cross-link LanceDB guide to runnable implementation page
+- **2026-12-16 14:14 UTC** | `entities/lancedb.md` — Cross-link LanceDB entity page to runnable implementation
+- **2026-12-16 14:14 UTC** | `entities/google_adk.md` — Cross-link Google ADK entity page to runnable LanceDB Markdown RAG implementation
+- **2026-12-16 14:14 UTC** | `index.md` — Update index.md with LanceDB Markdown RAG Complete Runnable Implementation

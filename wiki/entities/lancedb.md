@@ -4,6 +4,7 @@ tags: [entity, database, vector-search, lancedb, embedded]
 updated_at: 2026-12-15
 sources:
   - sources/lancedb_markdown_google_adk_guide.md
+  - sources/lancedb_adk_markdown_rag_implementation.md
 ---
 
 # LanceDB
@@ -55,6 +56,7 @@ When records are written, LanceDB computes embeddings automatically; during `.se
 In multi-agent systems such as [[entities/google_adk|Google Agent Development Kit (ADK)]], latency is critical because agents repeatedly invoke tools in reasoning loops. LanceDB minimizes query latency by avoiding external network round-trips:
 - Serves as an embedded knowledge store for local documentation, runbooks, and codebase indexes.
 - Encapsulated within ADK tool functions to provide semantic and keyword retrieval with strict source citations.
+- A fully working, runnable reference implementation of this setup is documented in [[sources/lancedb_adk_markdown_rag_implementation|LanceDB Markdown RAG Complete Runnable Implementation]].
 
 ---
 
@@ -62,4 +64,4 @@ In multi-agent systems such as [[entities/google_adk|Google Agent Development Ki
 
 - **Entities:** [[entities/google_adk|Google Agent Development Kit (ADK)]]
 - **Concepts:** [[concepts/lancedb_adk_rag|LanceDB Markdown RAG in Google ADK]]
-- **Sources:** [[sources/lancedb_markdown_google_adk_guide|LanceDB Markdown Integration Guide for Google ADK]]
+- **Sources:** [[sources/lancedb_markdown_google_adk_guide|LanceDB Markdown Integration Guide for Google ADK]], [[sources/lancedb_adk_markdown_rag_implementation|LanceDB Markdown RAG Complete Runnable Implementation]]

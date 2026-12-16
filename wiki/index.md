@@ -16,6 +16,7 @@ Master catalog of all knowledge pages in the swarm's second brain.
 ## Sources
 - [[sources/9router_google_adk_integration|Calling Models Through 9Router with Google ADK (Source Summary)]] — Technical summary and integration guide on bridging Google ADK agents to 9Router via LiteLLM
 - [[sources/google_adk_fileservice_report|Google ADK FileService & Artifact Storage Technical Report]] — Technical summary and implementation guide for FileArtifactService, GcsArtifactService, and ToolContext artifact operations in Google ADK
+- [[sources/lancedb_adk_markdown_rag_implementation|LanceDB Markdown RAG Complete Runnable Implementation]] — Complete runnable Python implementation (lancedb_adk_markdown_rag.py) with header-aware chunking, hybrid search, and ADK agent grounding
 - [[sources/lancedb_markdown_google_adk_guide|LanceDB Markdown Integration Guide for Google ADK]] — Production guide on building header-aware Markdown RAG agents with LanceDB and Google ADK
 
 ## Syntheses

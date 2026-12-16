@@ -6,6 +6,7 @@ sources:
   - sources/9router_google_adk_integration.md
   - sources/lancedb_markdown_google_adk_guide.md
   - sources/google_adk_fileservice_report.md
+  - sources/lancedb_adk_markdown_rag_implementation.md
 ---
 
 # Google Agent Development Kit (ADK)
@@ -46,7 +47,7 @@ Google ADK promotes a clean Pythonic tool interface: any typed Python function w
 - **Hierarchical Markdown Ingestion:** Using breadcrumb-aware chunkers preserves section taxonomy (`doc.md > Heading > Subheading`) in retrieved payloads.
 - **Grounding & Citation Directives:** Combining tool definitions with strict system instructions enforces source verification, file citations, and prevents model hallucinations.
 
-See [[concepts/lancedb_adk_rag|LanceDB Markdown RAG in Google ADK]] for detailed implementation architecture and patterns.
+See [[concepts/lancedb_adk_rag|LanceDB Markdown RAG in Google ADK]] for detailed implementation architecture and patterns, and [[sources/lancedb_adk_markdown_rag_implementation|LanceDB Markdown RAG Complete Runnable Implementation]] for a runnable single-file script (`lancedb_adk_markdown_rag.py`).
 
 ## Third-Party & Custom Proxy Routing
 
@@ -85,4 +86,4 @@ agent = LlmAgent(
 ## Related Pages
 - **Entities:** [[entities/9router|9Router]], [[entities/lancedb|LanceDB]], [[entities/litellm|LiteLLM]]
 - **Concepts:** [[concepts/google_adk_artifact_storage|Google ADK FileService & Artifact Storage Architecture]], [[concepts/lancedb_adk_rag|LanceDB Markdown RAG in Google ADK]], [[concepts/model_routing_proxies|Model Routing & LLM Proxies in Agent Frameworks]]
-- **Sources:** [[sources/google_adk_fileservice_report|Google ADK FileService & Artifact Storage Technical Report]], [[sources/9router_google_adk_integration|Calling Models Through 9Router with Google ADK]], [[sources/lancedb_markdown_google_adk_guide|LanceDB Markdown Integration Guide for Google ADK]]
+- **Sources:** [[sources/google_adk_fileservice_report|Google ADK FileService & Artifact Storage Technical Report]], [[sources/9router_google_adk_integration|Calling Models Through 9Router with Google ADK]], [[sources/lancedb_markdown_google_adk_guide|LanceDB Markdown Integration Guide for Google ADK]], [[sources/lancedb_adk_markdown_rag_implementation|LanceDB Markdown RAG Complete Runnable Implementation]]

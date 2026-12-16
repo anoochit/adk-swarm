@@ -10,6 +10,8 @@ sources:
 
 Technical summary and breakdown of the guide `lancedb_markdown_google_adk_guide.md`, detailing the architectural blueprint, data ingestion pipeline, tool integration, and production deployment of a Markdown-based RAG agent using [[entities/google_adk|Google Agent Development Kit (ADK)]] and [[entities/lancedb|LanceDB]].
 
+*(For the complete, standalone runnable code, see [[sources/lancedb_adk_markdown_rag_implementation|LanceDB Markdown RAG Complete Runnable Implementation]].)*
+
 ---
 
 ## 1. Executive Summary & Overview
@@ -92,6 +94,8 @@ The guide provides a self-contained demonstration script that:
 4. Executes test queries using `google.adk.runners.InMemoryRunner` across architecture and operational runbook scenarios.
 5. Performs clean tear-down of temporary test directories.
 
+The complete, unabridged single-file implementation matching this pipeline is documented at [[sources/lancedb_adk_markdown_rag_implementation|LanceDB Markdown RAG Complete Runnable Implementation]].
+
 ---
 
 ## 7. Production Optimizations & Best Practices
@@ -107,3 +111,4 @@ The guide provides a self-contained demonstration script that:
 
 - **Entities:** [[entities/lancedb|LanceDB]], [[entities/google_adk|Google Agent Development Kit (ADK)]]
 - **Concepts:** [[concepts/lancedb_adk_rag|LanceDB Markdown RAG in Google ADK]]
+- **Sources:** [[sources/lancedb_adk_markdown_rag_implementation|LanceDB Markdown RAG Complete Runnable Implementation]]
