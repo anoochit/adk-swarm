@@ -116,3 +116,19 @@ def test_dashboard_not_shadowed_by_dev_ui_mount():
     res = client.get("/dashboard")
     assert res.status_code == 200
     assert "ADK Agent Swarm" in res.text
+
+
+def test_wiki_graph_endpoint():
+    client = TestClient(fastapi_app)
+    data = client.get("/api/wiki/graph").json()
+    ids = {n["id"] for n in data["nodes"]}
+    assert "entities/9router" in ids
+    assert "index" in ids
+    for n in data["nodes"]:
+        assert n["type"] in {"entity", "concept", "source", "synthesis", "meta"}
+        assert n["path"].endswith(".md")
+    for e in data["edges"]:
+        assert e["source"] in ids and e["target"] in ids
+        assert e["source"] != e["target"]
+    indexed = {e["target"] for e in data["edges"] if e["source"] == "index"}
+    assert "concepts/model_routing_proxies" in indexed

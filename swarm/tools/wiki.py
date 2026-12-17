@@ -215,6 +215,74 @@ def wiki_backlinks(path: str) -> list[str]:
     return backlinks
 
 
+_TYPE_BY_FOLDER = {
+    "entities": "entity",
+    "concepts": "concept",
+    "sources": "source",
+    "syntheses": "synthesis",
+}
+
+
+def wiki_graph() -> dict:
+    """Build a node/link graph of all wiki pages from [[wikilinks]] for the dashboard.
+
+    Returns:
+        {"nodes": [...], "edges": [{"source", "target"}...], "broken": ["src -> [[link]]"...]}
+    """
+    root = _get_wiki_root()
+    nodes: list[dict] = []
+    texts: dict[str, str] = {}
+    id_by_norm: dict[str, str] = {}
+    id_by_title: dict[str, str] = {}
+
+    for md_file in sorted(root.rglob("*.md")):
+        if not md_file.is_file():
+            continue
+        rel = md_file.relative_to(root).as_posix()
+        node_id = rel[:-3] if rel.endswith(".md") else rel
+        text = md_file.read_text(encoding="utf-8", errors="replace")
+        texts[node_id] = text
+        meta = _parse_frontmatter(text)
+        raw_tags = meta.get("tags") or []
+        tags = [str(t).strip() for t in raw_tags] if isinstance(raw_tags, list) else []
+        folder = rel.rsplit("/", 1)[0] if "/" in rel else ""
+        nodes.append({
+            "id": node_id,
+            "path": rel,
+            "title": str(meta.get("title") or md_file.stem),
+            "type": _TYPE_BY_FOLDER.get(folder, "meta"),
+            "tags": tags,
+            "updated_at": str(meta.get("updated_at") or ""),
+        })
+        id_by_norm[_normalize_link_target(rel)] = node_id
+        id_by_norm[Path(node_id).name] = node_id
+        title = str(meta.get("title") or "").strip().lower()
+        if title:
+            id_by_title.setdefault(title, node_id)
+
+    edges: list[dict] = []
+    seen: set[tuple[str, str]] = set()
+    broken: list[str] = []
+    for source, text in texts.items():
+        for match in _WIKILINK_RE.findall(text):
+            norm = _normalize_link_target(match)
+            target = (
+                id_by_norm.get(norm)
+                or id_by_norm.get(Path(norm).name)
+                or id_by_title.get(norm)
+            )
+            if target is None:
+                broken.append(f"{source} -> [[{match}]]")
+                continue
+            if target == source:
+                continue
+            key = (source, target)
+            if key not in seen:
+                seen.add(key)
+                edges.append({"source": source, "target": target})
+    return {"nodes": nodes, "edges": edges, "broken": broken}
+
+
 def wiki_lint() -> dict[str, list[str]]:
     """Audit the second-brain wiki for missing frontmatter, unindexed pages, and broken [[wikilinks]]."""
     root = _get_wiki_root()

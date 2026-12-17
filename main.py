@@ -193,6 +193,14 @@ def swarm_skills() -> dict:
     return {"skills": skills}
 
 
+@app.get("/api/wiki/graph")
+def wiki_graph_endpoint() -> dict:
+    """Wikilink node/edge graph of the second-brain wiki for the dashboard."""
+    from swarm.tools.wiki import wiki_graph
+
+    return wiki_graph()
+
+
 @app.get("/api/swarm/mcp")
 def swarm_mcp() -> dict:
     """MCP server config with Authorization/secret header values redacted."""

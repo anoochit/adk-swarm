@@ -168,7 +168,18 @@
     font-size: 12.5px; max-height: 50vh; overflow-y: auto; color: #c9d1d9;
   }
 
-  /* ---------- Sessions / artifacts layouts ---------- */
+  .wiki-split { display: grid; grid-template-columns: 1fr 360px; gap: 14px; }
+@media (max-width: 900px) { .wiki-split { grid-template-columns: 1fr; } }
+#wikiGraph { width: 100%; height: 620px; display: block; background: var(--bg); border-radius: 10px; }
+.wiki-node { cursor: pointer; }
+.wiki-node circle { stroke: var(--bg); stroke-width: 1.5; }
+.wiki-link { stroke: var(--border); stroke-width: 1.4; }
+.wiki-link.hot { stroke: var(--accent); stroke-width: 2; }
+.wiki-link.dim, .wiki-node.dim, .wiki-node.filtered { opacity: 0.18; }
+.wiki-label { fill: var(--muted); font-size: 10.5px; pointer-events: none; font-family: var(--mono); }
+.wiki-node .chip { display: inline-block; margin: 2px 4px 2px 0; }
+
+/* ---------- Sessions / artifacts layouts ---------- */
   .split { display: grid; grid-template-columns: 300px 1fr; gap: 14px; }
   @media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
   .list-item {
@@ -317,6 +328,7 @@
   <button data-tab="sessions">Sessions</button>
   <button data-tab="artifacts">Artifacts</button>
   <button data-tab="skills">Skills &amp; MCP</button>
+  <button data-tab="wiki">Wiki</button>
   <button data-tab="chat">Live Chat</button>
 </nav>
 
@@ -415,6 +427,23 @@
     <div class="grid cols-2" id="mcpGrid"><div class="muted">Loading…</div></div>
   </section>
 
+  <!-- ================= WIKI ================= -->
+  <section class="tab-panel" id="tab-wiki">
+    <div class="toolbar">
+      <input type="search" id="wikiSearch" placeholder="Filter nodes by title, path, tag…">
+      <span class="muted" id="wikiStats"></span>
+      <span class="chip warn" id="wikiBroken" hidden></span>
+    </div>
+    <div class="wiki-split">
+      <div class="card" id="wikiGraphCard" style="padding:0; overflow:hidden">
+        <svg id="wikiGraph" role="img" aria-label="Wiki knowledge graph"></svg>
+      </div>
+      <div class="card" id="wikiDetail">
+        <div class="empty">Click a node to inspect a wiki page and its links.</div>
+      </div>
+    </div>
+  </section>
+
   <!-- ================= CHAT ================= -->
   <section class="tab-panel" id="tab-chat">
     <div class="chat-wrap">
@@ -499,6 +528,7 @@ const state = {
   roster: null,
   skills: null,
   mcp: null,
+  wiki: null,
   sessions: [],
   activeSessionId: null,
   chat: { sessionId: null, busy: false, renderer: null, historyLoaded: false },
@@ -599,6 +629,7 @@ const tabLoaders = {
   sessions: loadSessions,
   artifacts: prepareArtifacts,
   skills: loadSkillsMcp,
+  wiki: loadWikiGraph,
   chat: onChatTab,
 };
 
@@ -609,7 +640,7 @@ function switchTab(name) {
   document.querySelectorAll(".tab-panel").forEach(p =>
     p.classList.toggle("active", p.id === "tab-" + name));
   const loader = tabLoaders[name];
-  if (loader) loader().catch(err => showTabError(name, err));
+  if (loader) Promise.resolve(loader()).catch(err => showTabError(name, err));
 }
 
 function showTabError(tab, err) {
@@ -1059,6 +1090,232 @@ async function loadSkillsMcp() {
 }
 
 /* ================================================================== *
+ *  Wiki knowledge graph (hand-rolled SVG force layout, no dependencies)
+ * ================================================================== */
+const WIKI_COLORS = { entity: "#58a6ff", concept: "#bc8cff", source: "#3fb950", synthesis: "#d29922", meta: "#8b949e" };
+
+async function loadWikiGraph() {
+  if (!state.wiki) state.wiki = await jget("/api/wiki/graph");
+  renderWikiGraph();
+}
+
+function wikiNodeRadius(n) {
+  return 7 + Math.min(9, n.degree * 1.2);
+}
+
+function renderWikiGraph() {
+  const data = state.wiki;
+  const svg = document.getElementById("wikiGraph");
+  if (!svg || !data) return;
+  const w = svg.clientWidth || 900;
+  const h = svg.clientHeight || 620;
+
+  const nodes = data.nodes.map(n => Object.assign({}, n, { degree: 0 }));
+  const byId = new Map(nodes.map(n => [n.id, n]));
+  const links = [];
+  for (const e of data.edges || []) {
+    const s = byId.get(e.source), t = byId.get(e.target);
+    if (!s || !t || s === t) continue;
+    links.push({ source: s, target: t });
+    s.degree++; t.degree++;
+  }
+
+  document.getElementById("wikiStats").textContent =
+    nodes.length + " pages · " + links.length + " links";
+  const broken = data.broken || [];
+  const brokenEl = document.getElementById("wikiBroken");
+  brokenEl.hidden = !broken.length;
+  brokenEl.textContent = broken.length
+    ? broken.length + " broken link" + (broken.length === 1 ? "" : "s")
+    : "";
+  if (broken.length) brokenEl.title = broken.join("\n");
+
+  if (!nodes.length) {
+    svg.innerHTML = "";
+    document.getElementById("wikiDetail").innerHTML = '<div class="empty">No wiki pages found.</div>';
+    return;
+  }
+
+  const cx = w / 2, cy = h / 2, r0 = Math.min(w, h) / 2.6;
+  nodes.forEach((n, i) => {
+    const a = (i / nodes.length) * Math.PI * 2;
+    n.x = cx + Math.cos(a) * r0;
+    n.y = cy + Math.sin(a) * r0;
+    n.vx = 0; n.vy = 0;
+  });
+
+  for (let t = 0; t < 400; t++) {
+    const cool = 1 - t / 400;
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const a = nodes[i], b = nodes[j];
+        let dx = a.x - b.x, dy = a.y - b.y;
+        let d2 = dx * dx + dy * dy;
+        if (d2 < 1) { d2 = 1; dx = 0; dy = 0; }
+        const f = (2600 * cool) / d2;
+        const d = Math.sqrt(d2);
+        const fx = (dx / d) * f, fy = (dy / d) * f;
+        a.vx += fx; a.vy += fy;
+        b.vx -= fx; b.vy -= fy;
+      }
+    }
+    for (const l of links) {
+      const a = l.source, b = l.target;
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const d = Math.sqrt(dx * dx + dy * dy) || 1;
+      const f = (d - 110) * 0.05 * cool;
+      const fx = (dx / d) * f, fy = (dy / d) * f;
+      a.vx += fx; a.vy += fy;
+      b.vx -= fx; b.vy -= fy;
+    }
+    for (const n of nodes) {
+      n.vx += (cx - n.x) * 0.012;
+      n.vy += (cy - n.y) * 0.012;
+      n.vx *= 0.86; n.vy *= 0.86;
+      const sp = Math.sqrt(n.vx * n.vx + n.vy * n.vy);
+      const max = 18;
+      if (sp > max) { n.vx = n.vx / sp * max; n.vy = n.vy / sp * max; }
+      n.x += n.vx; n.y += n.vy;
+      n.x = Math.max(26, Math.min(w - 26, n.x));
+      n.y = Math.max(26, Math.min(h - 26, n.y));
+    }
+  }
+
+  const NS = "http://www.w3.org/2000/svg";
+  const svgG = document.createElementNS(NS, "g");
+  svg.appendChild(svgG);
+  const linkLayer = document.createElementNS(NS, "g");
+  const nodeLayer = document.createElementNS(NS, "g");
+  svgG.appendChild(linkLayer);
+  svgG.appendChild(nodeLayer);
+
+  for (const l of links) {
+    const line = document.createElementNS(NS, "line");
+    line.setAttribute("class", "wiki-link");
+    line.setAttribute("x1", l.source.x);
+    line.setAttribute("y1", l.source.y);
+    line.setAttribute("x2", l.target.x);
+    line.setAttribute("y2", l.target.y);
+    linkLayer.appendChild(line);
+    l.el = line;
+  }
+
+  for (const n of nodes) {
+    const g = document.createElementNS(NS, "g");
+    g.setAttribute("class", "wiki-node");
+    g.setAttribute("transform", "translate(" + n.x + "," + n.y + ")");
+    const circle = document.createElementNS(NS, "circle");
+    circle.setAttribute("r", wikiNodeRadius(n));
+    circle.setAttribute("fill", WIKI_COLORS[n.type] || WIKI_COLORS.meta);
+    const tip = document.createElementNS(NS, "title");
+    tip.textContent = n.title + " — " + n.path;
+    circle.appendChild(tip);
+    const label = document.createElementNS(NS, "text");
+    label.setAttribute("class", "wiki-label");
+    label.setAttribute("text-anchor", "middle");
+    label.setAttribute("y", wikiNodeRadius(n) + 12);
+    label.textContent = n.title.length > 26 ? n.title.slice(0, 25) + "…" : n.title;
+    g.appendChild(circle);
+    g.appendChild(label);
+    nodeLayer.appendChild(g);
+    n.el = g;
+    g.addEventListener("click", () => selectWikiNode(n.id));
+    g.addEventListener("pointerdown", (ev) => startWikiDrag(ev, n, svg));
+  }
+
+  state.wikiView = { nodes: nodes, links: links };
+  state.wikiSelected = null;
+  selectWikiNode(null);
+  applyWikiFilter(document.getElementById("wikiSearch").value);
+}
+
+function startWikiDrag(ev, n, svg) {
+  ev.preventDefault();
+  const rect = svg.getBoundingClientRect();
+  const move = (e) => {
+    n.x = Math.max(26, Math.min((svg.clientWidth || 900) - 26, e.clientX - rect.left));
+    n.y = Math.max(26, Math.min((svg.clientHeight || 620) - 26, e.clientY - rect.top));
+    n.el.setAttribute("transform", "translate(" + n.x + "," + n.y + ")");
+    for (const l of state.wikiView.links) {
+      if (l.source === n) { l.el.setAttribute("x1", n.x); l.el.setAttribute("y1", n.y); }
+      if (l.target === n) { l.el.setAttribute("x2", n.x); l.el.setAttribute("y2", n.y); }
+    }
+  };
+  const up = () => {
+    svg.removeEventListener("pointermove", move);
+    svg.removeEventListener("pointerup", up);
+  };
+  svg.addEventListener("pointermove", move);
+  svg.addEventListener("pointerup", up);
+}
+
+function matchesWiki(n, needle) {
+  if (!needle) return true;
+  return (n.title + " " + n.path + " " + (n.tags || []).join(" ")).toLowerCase().includes(needle);
+}
+
+function applyWikiFilter(q) {
+  const view = state.wikiView;
+  if (!view) return;
+  const needle = (q || "").toLowerCase().trim();
+  for (const n of view.nodes) {
+    n.el.classList.toggle("filtered", !!(needle && !matchesWiki(n, needle)));
+  }
+  for (const l of view.links) {
+    const a = matchesWiki(l.source, needle), b = matchesWiki(l.target, needle);
+    l.el.classList.toggle("filtered", !!(needle && !(a && b)));
+  }
+}
+
+function selectWikiNode(id) {
+  const view = state.wikiView;
+  if (!view) return;
+  const byId = new Map(view.nodes.map(n => [n.id, n]));
+  if (id && !byId.has(id)) return;
+  view.nodes.forEach(n => n.el.classList.remove("dim"));
+  view.links.forEach(l => l.el.classList.remove("hot", "dim"));
+
+  if (!id) {
+    document.getElementById("wikiDetail").innerHTML = '<div class="empty">Click a node to inspect a wiki page and its links.</div>';
+    return;
+  }
+
+  const neighbors = new Set([id]);
+  view.links.forEach(l => {
+    const hot = l.source.id === id || l.target.id === id;
+    l.el.classList.toggle("hot", hot);
+    l.el.classList.toggle("dim", !hot);
+    if (hot) { neighbors.add(l.source.id); neighbors.add(l.target.id); }
+  });
+  view.nodes.forEach(n => n.el.classList.toggle("dim", !neighbors.has(n.id)));
+
+  const node = byId.get(id);
+  const outgoing = view.links.filter(l => l.source.id === id).map(l => l.target);
+  const incoming = view.links.filter(l => l.target.id === id).map(l => l.source);
+  const chipList = (arr) => arr.length
+    ? arr.map(n => `<span class="chip" data-node="${esc(n.id)}">${esc(n.title)}</span>`).join("")
+    : '<span class="muted">none</span>';
+  const tags = node.tags.length
+    ? node.tags.map(t => `<span class="chip tool">${esc(t)}</span>`).join("")
+    : '<span class="muted">none</span>';
+  document.getElementById("wikiDetail").innerHTML = `
+    <h3 style="text-transform:none; letter-spacing:0; color:var(--text); font-size:16px">${esc(node.title)}</h3>
+    <div style="margin-bottom:8px">
+      <span class="chip" style="color:${WIKI_COLORS[node.type] || WIKI_COLORS.meta}">${esc(node.type)}</span>
+      <span class="mono muted" style="margin-left:8px">${esc(node.path)}</span>
+    </div>
+    ${node.updated_at ? `<div class="muted" style="font-size:12px">updated ${esc(node.updated_at)}</div>` : ""}
+    <h3 style="margin-top:14px">Tags</h3>
+    <div>${tags}</div>
+    <h3 style="margin-top:14px">Links to (${outgoing.length})</h3>
+    <div>${chipList(outgoing)}</div>
+    <h3 style="margin-top:14px">Linked from (${incoming.length})</h3>
+    <div>${chipList(incoming)}</div>`;
+  document.getElementById("wikiDetail").querySelectorAll("[data-node]").forEach(el =>
+    el.addEventListener("click", () => selectWikiNode(el.dataset.node)));
+}
+
+/* ================================================================== *
  *  Event renderer — shared by Sessions timeline and Live Chat
  * ================================================================== */
 class EventRenderer {
@@ -1464,6 +1721,7 @@ function bindUI() {
   document.getElementById("rosterSearch").addEventListener("input", (e) => {
     if (state.roster) renderRoster(e.target.value);
   });
+  document.getElementById("wikiSearch").addEventListener("input", (e) => applyWikiFilter(e.target.value));
 
   document.getElementById("btnRefresh").addEventListener("click", () => {
     const loader = tabLoaders[state.activeTab];
