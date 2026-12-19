@@ -20,4 +20,4 @@ Master catalog of all knowledge pages in the swarm's second brain.
 - [[sources/lancedb_markdown_google_adk_guide|LanceDB Markdown Integration Guide for Google ADK]] — Production guide on building header-aware Markdown RAG agents with LanceDB and Google ADK
 
 ## Syntheses
-- *(none yet)*
+- [[syntheses/google_adk_production_architecture|Production Agent Architecture with Google ADK: Model Routing, In-Process Vector RAG, and Artifact Storage]] — Integrated architectural blueprint, comparative decision matrix, and production guidelines combining 9Router model routing, LanceDB hybrid Markdown RAG, and FileService artifact storage in Google ADK

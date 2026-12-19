@@ -1,7 +1,7 @@
 ---
 title: Google ADK FileService & Artifact Storage Architecture
 tags: [concept, google-adk, storage, artifacts, file-service, multi-modal]
-updated_at: 2026-12-15
+updated_at: 2026-12-19
 sources:
   - sources/google_adk_fileservice_report.md
 ---
@@ -196,4 +196,5 @@ user_profile = artifact_service.load_artifact(
 ## Related Pages
 - **Entities:** [[entities/google_adk|Google Agent Development Kit (ADK)]]
 - **Concepts:** [[concepts/lancedb_adk_rag|LanceDB Markdown RAG in Google ADK]], [[concepts/model_routing_proxies|Model Routing & LLM Proxies in Agent Frameworks]]
+- **Syntheses:** [[syntheses/google_adk_production_architecture|Production Agent Architecture with Google ADK: Model Routing, In-Process Vector RAG, and Artifact Storage]]
 - **Sources:** [[sources/google_adk_fileservice_report|Google ADK FileService & Artifact Storage Technical Report]]

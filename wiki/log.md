@@ -23,3 +23,36 @@ Append-only chronological log of wiki ingestions, updates, and maintenance.
 - **2026-12-16 14:14 UTC** | `entities/lancedb.md` — Cross-link LanceDB entity page to runnable implementation
 - **2026-12-16 14:14 UTC** | `entities/google_adk.md` — Cross-link Google ADK entity page to runnable LanceDB Markdown RAG implementation
 - **2026-12-16 14:14 UTC** | `index.md` — Update index.md with LanceDB Markdown RAG Complete Runnable Implementation
+- **2026-12-19 08:54 UTC** | `walkthroughs/librarian.md` — Initialize librarian walkthrough log
+- **2026-12-19 08:54 UTC** | `google_adk_9router_research.md` — Initialize google_adk_9router_research.md
+- **2026-12-19 08:55 UTC** | `google_adk_9router_research.md` — Write comprehensive Google ADK and 9Router research report
+- **2026-12-19 08:56 UTC** | `walkthroughs/librarian.md` — Update librarian walkthrough with complete execution details
+- **2026-12-19 09:00 UTC** | `syntheses/google_adk_production_architecture.md` — Create synthesis page on Production Agent Architecture with Google ADK combining Model Routing, LanceDB Markdown RAG, and Artifact Storage
+- **2026-12-19 09:00 UTC** | `syntheses/google_adk_production_architecture.md` — Fix escaped wikilinks in table to resolve broken wikilink lint errors
+- **2026-12-19 09:00 UTC** | `index.md` — Update index.md with new syntheses/google_adk_production_architecture page
+- **2026-12-19 09:00 UTC** | `entities/google_adk.md` — Cross-link Google ADK entity page to production architecture synthesis page
+- **2026-12-19 09:01 UTC** | `concepts/google_adk_artifact_storage.md` — Cross-link Google ADK artifact storage concept page to production architecture synthesis page
+- **2026-12-19 09:01 UTC** | `concepts/lancedb_adk_rag.md` — Cross-link LanceDB ADK RAG concept page to production architecture synthesis page
+- **2026-12-19 09:05 UTC** | `sources/weather_reports.md` — Create sources/weather_reports.md compiling weather data for Tokyo, Bangkok, and New York from weather_data.json
+- **2026-12-19 09:06 UTC** | `index.md` — Update index.md to catalog sources/weather_reports.md under Sources section
+- **2026-12-19 09:06 UTC** | `walkthroughs/librarian.md` — Create librarian walkthrough log in walkthroughs/librarian.md
+- **2026-12-19 09:06 UTC** | `walkthroughs/librarian.md` — Add frontmatter and update librarian walkthrough log
+- **2026-12-19 09:06 UTC** | `index.md` — Add walkthroughs section to index.md
+- **2026-12-19 09:09 UTC** | `sources/weather_reports.md` — Updated global weather report with weather_report.md and weather_data.json artifacts
+- **2026-12-19 09:09 UTC** | `walkthroughs/librarian.md` — Documented librarian actions for ingesting weather_report.md and weather_data.json
+- **2026-12-19 09:09 UTC** | `walkthroughs/librarian.md` — Cleaned literal wikilinks text to satisfy wiki_lint
+- **2026-12-19 09:22 UTC** | `weather/today.md` — Ingest weather_report.md artifact into weather/today.md
+- **2026-12-19 09:22 UTC** | `index.md` — Index weather/today.md in catalog
+- **2026-12-19 09:31 UTC** | `sources/weather_reports.md` — Ingested weather_report.md artifact into sources/weather_reports.md
+- **2026-12-19 09:31 UTC** | `weather/today.md` — Created weather/today.md daily weather report
+- **2026-12-19 09:31 UTC** | `walkthroughs/librarian.md` — Created walkthroughs/librarian.md documentation
+- **2026-12-19 09:31 UTC** | `walkthroughs/librarian.md` — Fix escaped wikilinks reference in walkthroughs/librarian.md
+- **2026-12-19 09:32 UTC** | `walkthroughs/librarian.md` — Remove walkthroughs/librarian.md
+- **2026-12-19 09:32 UTC** | `sources/weather_reports.md` — Remove reference to walkthroughs/librarian
+- **2026-12-19 09:32 UTC** | `weather/today.md` — Remove reference to walkthroughs/librarian
+- **2026-12-19 09:32 UTC** | `walkthroughs/librarian.md` — Mark walkthroughs/librarian.md as deprecated/removed
+- **2026-12-19 09:32 UTC** | `index.md` — Remove walkthroughs section from index.md
+- **2026-12-19 09:34 UTC** | `sources/weather_reports.md` — Decommission weather reports page and remove weather data per user request
+- **2026-12-19 09:34 UTC** | `weather/today.md` — Decommission today's weather report and remove weather data per user request
+- **2026-12-19 09:34 UTC** | `index.md` — Remove weather report entries and weather section from index.md
+- **2026-12-19 09:38 UTC** | `walkthroughs/librarian.md` — Update librarian walkthrough with comprehensive wiki audit, schema validation, link validity, and graph topology findings

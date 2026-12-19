@@ -253,4 +253,80 @@ def create_orchestration_tools(registry: SwarmRegistry) -> list[Callable]:
             "teams": registry.list_teams(),
         }
 
-    return [spawn_agent, list_swarm_agents, set_agent_model, delegate_to_agent, create_team, list_teams]
+    def update_plan_steps(
+        steps: list[dict[str, Any]],
+        tool_context: ToolContext | None = None,
+    ) -> dict[str, Any]:
+        """Updates the live execution checklist in shared session state.
+
+        Args:
+            steps: Ordered list of step dicts, each with 'title', 'status'
+                ('pending', 'in_progress', 'done', 'failed', 'skipped'), and optional 'owner'.
+        """
+        valid_statuses = {"pending", "in_progress", "done", "failed", "skipped"}
+        normalized: list[dict[str, Any]] = []
+        for idx, step in enumerate(steps):
+            title = str(step.get("title", "")).strip()
+            status = str(step.get("status", "pending")).strip()
+            if not title:
+                return {"status": "error", "message": f"Step at index {idx} is missing a 'title'."}
+            if status not in valid_statuses:
+                return {
+                    "status": "error",
+                    "message": f"Invalid status '{status}' for step '{title}'. Must be one of {sorted(valid_statuses)}.",
+                }
+            normalized.append(
+                {
+                    "title": title,
+                    "status": status,
+                    "owner": step.get("owner"),
+                }
+            )
+
+        if tool_context:
+            tool_context.state["swarm:plan_steps"] = normalized
+
+        return {
+            "status": "success",
+            "steps": normalized,
+        }
+
+    def record_verify_attempt(
+        passed: bool,
+        summary: str = "",
+        max_attempts: int = 3,
+        tool_context: ToolContext | None = None,
+    ) -> dict[str, Any]:
+        """Records a verification pass/fail attempt and enforces the retry limit.
+
+        Args:
+            passed: True if verification passed, False otherwise.
+            summary: Brief summary of verification results or failure details.
+            max_attempts: Maximum allowed verification attempts before escalating.
+        """
+        attempts = 0
+        if tool_context:
+            attempts = int(tool_context.state.get("swarm:verify_attempts", 0))
+            attempts = 0 if passed else attempts + 1
+            tool_context.state["swarm:verify_attempts"] = attempts
+            tool_context.state["swarm:last_verify_summary"] = summary
+
+        return {
+            "status": "success",
+            "passed": passed,
+            "attempts": attempts,
+            "max_attempts": max_attempts,
+            "can_retry": (not passed) and (attempts < max_attempts),
+            "summary": summary,
+        }
+
+    return [
+        spawn_agent,
+        list_swarm_agents,
+        set_agent_model,
+        delegate_to_agent,
+        create_team,
+        list_teams,
+        update_plan_steps,
+        record_verify_attempt,
+    ]

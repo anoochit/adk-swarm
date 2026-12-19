@@ -238,6 +238,13 @@
   .chat-wrap { display: flex; flex-direction: column; height: calc(100vh - 190px); min-height: 420px; }
   .chat-head { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
   .chat-head .sid { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .chat-body { display: flex; gap: 16px; flex: 1; min-height: 0; }
+  .chat-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+  .chat-steps-pane {
+    width: 300px; flex-shrink: 0; overflow-y: auto;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--panel); padding: 12px 14px; font-size: 13px;
+  }
   .chat-log { flex: 1; overflow-y: auto; padding: 4px 2px 14px; }
   .chat-log .msg.user { display: flex; flex-direction: column; align-items: flex-end; }
   .chat-log .msg.user .msg-body { max-width: 80%; }
@@ -456,13 +463,19 @@
           <button class="btn ghost small" id="btnNewChat">＋ New chat</button>
         </div>
       </div>
-      <div class="chat-log" id="chatLog">
-        <div class="empty">Send a message to run the swarm. Streaming responses, tool calls and artifact saves appear here live.</div>
-      </div>
-      <div class="composer">
-        <textarea id="chatInput" rows="2"
-          placeholder="Ask the swarm… (Enter to send, Shift+Enter for newline)"></textarea>
-        <button class="btn" id="btnSend">Send</button>
+      <div class="chat-body">
+        <div class="chat-main">
+          <div class="chat-log" id="chatLog">
+            <div class="empty">Send a message to run the swarm. Streaming responses, tool calls and artifact saves appear here live.</div>
+          </div>
+          <div class="composer">
+            <textarea id="chatInput" rows="2"
+              placeholder="Ask the swarm… (Enter to send, Shift+Enter for newline)"></textarea>
+            <button class="btn ghost" id="btnStop" style="display:none;">Stop</button>
+            <button class="btn" id="btnSend">Send</button>
+          </div>
+        </div>
+        <aside id="chatPlanSteps" class="chat-steps-pane" style="display:none;"></aside>
       </div>
     </div>
   </section>
@@ -531,7 +544,7 @@ const state = {
   wiki: null,
   sessions: [],
   activeSessionId: null,
-  chat: { sessionId: null, busy: false, renderer: null, historyLoaded: false },
+  chat: { sessionId: null, busy: false, renderer: null, historyLoaded: false, abortController: null },
   activeTab: "overview",
 };
 
@@ -564,6 +577,28 @@ function esc(s) {
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
+function renderMd(md) {
+  const src = String(md == null ? "" : md);
+  const codeBlocks = [];
+  let out = src.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+    const idx = codeBlocks.length;
+    codeBlocks.push(`<pre style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px 10px;overflow-x:auto;margin:6px 0"><code>${esc(code.replace(/\n$/, ""))}</code></pre>`);
+    return `\x00CB${idx}\x00`;
+  });
+  out = esc(out);
+  out = out.replace(/`([^`\n]+)`/g, '<code style="background:var(--bg);padding:1px 4px;border-radius:4px">$1</code>');
+  out = out.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+  out = out.replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
+  out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener" style="color:var(--accent)">$1</a>');
+  out = out.replace(/^### (.+)$/gm, '<div style="font-weight:700;font-size:14px;margin:8px 0 4px">$1</div>');
+  out = out.replace(/^## (.+)$/gm, '<div style="font-weight:700;font-size:15px;margin:10px 0 4px">$1</div>');
+  out = out.replace(/^# (.+)$/gm, '<div style="font-weight:700;font-size:16px;margin:10px 0 6px">$1</div>');
+  out = out.replace(/^[-*] (.+)$/gm, '<div style="padding-left:14px">• $1</div>');
+  out = out.replace(/\n/g, "<br>");
+  out = out.replace(/\x00CB(\d+)\x00/g, (_, i) => codeBlocks[Number(i)] || "");
+  return out;
+}
+
 function fmtTime(ts) {
   if (!ts) return "—";
   const d = new Date(ts * 1000);
@@ -585,12 +620,7 @@ function modelChipClass(m) {
 }
 
 function toast(msg, kind) {
-  const box = document.getElementById("toasts");
-  const el = document.createElement("div");
-  el.className = "toast" + (kind ? " " + kind : "");
-  el.textContent = msg;
-  box.appendChild(el);
-  setTimeout(() => { el.remove(); }, 4500);
+  // Notification bubbles disabled
 }
 
 function truncate(s, n) {
@@ -603,6 +633,7 @@ function truncate(s, n) {
  *  Health polling
  * ================================================================== */
 async function pingHealth() {
+  if (document.hidden) return;
   const el = document.getElementById("health");
   const txt = document.getElementById("healthText");
   try {
@@ -660,10 +691,10 @@ function showTabError(tab, err) {
 /* ================================================================== *
  *  Overview
  * ================================================================== */
-async function loadOverview() {
+async function loadOverview(force = false) {
   const [summary, roster] = await Promise.all([
-    jget("/api/swarm/summary"),
-    jget("/api/swarm/roster"),
+    (!force && state.summary) ? state.summary : jget("/api/swarm/summary"),
+    (!force && state.roster) ? state.roster : jget("/api/swarm/roster"),
   ]);
   state.summary = summary;
   state.roster = roster;
@@ -1043,10 +1074,10 @@ function renderArtifactPart(part, name, body) {
 /* ================================================================== *
  *  Skills & MCP
  * ================================================================== */
-async function loadSkillsMcp() {
+async function loadSkillsMcp(force = false) {
   const [skills, mcp] = await Promise.all([
-    jget("/api/swarm/skills"),
-    jget("/api/swarm/mcp"),
+    (!force && state.skills) ? { skills: state.skills } : jget("/api/swarm/skills"),
+    (!force && state.mcp) ? { mcpServers: state.mcp } : jget("/api/swarm/mcp"),
   ]);
   state.skills = skills.skills || [];
   state.mcp = mcp.mcpServers || {};
@@ -1345,9 +1376,10 @@ class EventRenderer {
     this.root.appendChild(wrap);
     this.root.scrollTop = this.root.scrollHeight;
     const bubble = {
-      el: wrap, thought, body, extras,
+      el: wrap, thought, body, extras, rawText: "",
       setText(text, thoughts) {
-        body.textContent = text;
+        this.rawText = text || "";
+        body.innerHTML = renderMd(this.rawText);
         if (thoughts) { thought.textContent = thoughts; thought.hidden = false; }
       },
       appendText(text, isThought) {
@@ -1355,7 +1387,8 @@ class EventRenderer {
           thought.hidden = false;
           thought.textContent += text;
         } else {
-          body.textContent += text;
+          this.rawText += text;
+          body.innerHTML = renderMd(this.rawText);
         }
         this.scrollToBottom();
       },
@@ -1569,7 +1602,7 @@ async function loadChatHistory() {
     const session = await jget("/apps/swarm/users/" + enc(state.user) +
       "/sessions/" + enc(state.chat.sessionId));
     const renderer = getChatRenderer();
-    (session.events || []).forEach(ev => renderer.handle(ev));
+    (session.events || []).forEach(ev => { updatePlanStepsFromEvent(ev); renderer.handle(ev); });
     state.chat.historyLoaded = true;
   } catch (e) { /* session gone — ignore */ }
 }
@@ -1580,16 +1613,19 @@ async function sendChat() {
   if (!text || state.chat.busy) return;
 
   state.chat.busy = true;
+  state.chat.abortController = new AbortController();
   const btn = document.getElementById("btnSend");
+  const stopBtn = document.getElementById("btnStop");
   btn.disabled = true;
   btn.innerHTML = '<span class="spinner"></span>Running';
+  if (stopBtn) stopBtn.style.display = "inline-block";
 
   try {
-    const sid = await ensureChatSession();
+    const renderer = getChatRenderer();
     addUserBubble(text);
     input.value = "";
     autoResize(input);
-    const renderer = getChatRenderer();
+    const sid = await ensureChatSession();
 
     const body = {
       app_name: "swarm",
@@ -1600,26 +1636,40 @@ async function sendChat() {
     };
 
     let handled = false;
+    const signal = state.chat.abortController.signal;
     try {
-      handled = await streamRun(body, renderer);
+      handled = await streamRun(body, renderer, signal);
     } catch (e) {
+      if (e && e.name === "AbortError") throw e;
       console.warn("SSE run failed, trying /run fallback:", e);
       handled = false;
     }
     if (!handled) {
-      const events = await jpost("/run", Object.assign({}, body, { streaming: false }));
-      (Array.isArray(events) ? events : []).forEach(ev => renderer.handle(ev));
+      const res = await fetch(apiUrl("/run"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.assign({}, body, { streaming: false })),
+        signal,
+      });
+      const events = await res.json();
+      (Array.isArray(events) ? events : []).forEach(ev => { updatePlanStepsFromEvent(ev); renderer.handle(ev); });
     }
     // Session list may have changed (new session / new events)
     loadSessions().catch(() => {});
     state.chat.historyLoaded = true;
   } catch (err) {
-    addChatError(err.message);
-    toast("Chat error: " + err.message, "err");
+    if (err && err.name === "AbortError") {
+      addChatError("Stopped by user.");
+    } else {
+      addChatError(err.message);
+      toast("Chat error: " + err.message, "err");
+    }
   } finally {
     state.chat.busy = false;
+    state.chat.abortController = null;
     btn.disabled = false;
     btn.textContent = "Send";
+    if (stopBtn) stopBtn.style.display = "none";
     input.focus();
   }
 }
@@ -1629,17 +1679,18 @@ async function sendChat() {
  * Returns true if the SSE path handled the run, false if the caller
  * should fall back to POST /run.
  */
-async function streamRun(body, renderer) {
+async function streamRun(body, renderer, signal) {
   const res = await fetch(apiUrl("/run_sse"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
+    signal,
   });
   if (!res.ok) return false;
   const ctype = (res.headers.get("content-type") || "").toLowerCase();
   if (ctype.includes("application/json")) {
     const data = await res.json();
-    if (Array.isArray(data)) { data.forEach(ev => renderer.handle(ev)); return true; }
+    if (Array.isArray(data)) { data.forEach(ev => { updatePlanStepsFromEvent(ev); renderer.handle(ev); }); return true; }
     if (data && data.error) { addChatError(data.error); return true; }
     return false;
   }
@@ -1663,6 +1714,7 @@ async function streamRun(body, renderer) {
         addChatError(ev.error);
       } else if (ev) {
         sawEvent = true;
+        updatePlanStepsFromEvent(ev);
         renderer.handle(ev);
       }
     }
@@ -1680,6 +1732,64 @@ async function streamRun(body, renderer) {
   }
   if (buffer.trim()) dispatchFrame(buffer);
   return sawEvent;
+}
+
+function updatePlanStepsFromEvent(ev) {
+  if (!ev) return;
+  const delta = ev.actions && (ev.actions.stateDelta || ev.actions.state_delta);
+  let steps = delta ? delta["swarm:plan_steps"] : undefined;
+  let attempts = delta ? delta["swarm:verify_attempts"] : undefined;
+
+  const parts = (ev.content && ev.content.parts) || [];
+  for (const p of parts) {
+    const fc = p.functionCall || p.function_call;
+    if (fc && fc.name === "update_plan_steps" && fc.args && Array.isArray(fc.args.steps)) {
+      steps = fc.args.steps;
+    }
+    const fr = p.functionResponse || p.function_response;
+    if (!fr || !fr.response) continue;
+    if (fr.name === "update_plan_steps" && Array.isArray(fr.response.steps)) {
+      steps = fr.response.steps;
+    } else if (fr.name === "record_verify_attempt" && fr.response.attempts !== undefined) {
+      attempts = fr.response.attempts;
+    }
+  }
+
+  if (steps === undefined && attempts === undefined) return;
+  renderPlanSteps(steps, attempts);
+}
+
+function renderPlanSteps(steps, verifyAttempts) {
+  const el = document.getElementById("chatPlanSteps");
+  if (!el) return;
+  if (steps !== undefined) el.dataset.steps = JSON.stringify(steps || []);
+  if (verifyAttempts !== undefined) el.dataset.attempts = String(verifyAttempts);
+  let parsed = [];
+  try { parsed = JSON.parse(el.dataset.steps || "[]"); } catch (e) { parsed = []; }
+  const attempts = Number(el.dataset.attempts || 0);
+  if (!parsed.length && !attempts) {
+    el.style.display = "none";
+    el.innerHTML = "";
+    return;
+  }
+  el.style.display = "block";
+  const icons = {
+    pending: '<span style="color:var(--muted)">○</span>',
+    in_progress: '<span style="color:#f59e0b">◐</span>',
+    done: '<span style="color:#22c55e">✓</span>',
+    failed: '<span style="color:#ef4444">✕</span>',
+    skipped: '<span style="color:var(--muted)">–</span>',
+  };
+  const doneCount = parsed.filter(s => s.status === "done").length;
+  const items = parsed.map(s => {
+    const icon = icons[s.status] || icons.pending;
+    const owner = s.owner ? ` <span class="muted" style="font-size:11px">(${esc(s.owner)})</span>` : "";
+    const titleStyle = s.status === "done" ? "color:var(--muted);text-decoration:line-through;" : "";
+    return `<div style="display:flex;gap:8px;align-items:flex-start;margin:6px 0;line-height:1.35"><span style="flex-shrink:0;width:14px;text-align:center">${icon}</span><span style="${titleStyle}">${esc(s.title)}${owner}</span></div>`;
+  }).join("");
+  const countBadge = parsed.length ? `<span class="muted" style="font-size:12px">${doneCount}/${parsed.length}</span>` : "";
+  const retryBadge = attempts > 0 ? `<div class="muted" style="font-size:12px;margin-top:8px">Verify retries: ${attempts}</div>` : "";
+  el.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border)"><strong>Plan Steps</strong>${countBadge}</div>${items}${retryBadge}`;
 }
 
 function autoResize(ta) {
@@ -1765,6 +1875,9 @@ function bindUI() {
   document.getElementById("btnReloadArtifacts").addEventListener("click", loadArtifacts);
 
   document.getElementById("btnSend").addEventListener("click", sendChat);
+document.getElementById("btnStop").addEventListener("click", () => {
+  if (state.chat.abortController) state.chat.abortController.abort();
+});
   document.getElementById("chatInput").addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -1801,9 +1914,16 @@ async function init() {
   updateChatSid();
   pingHealth();
   setInterval(pingHealth, 15000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) pingHealth();
+  });
   // Prime skills count for the header, then load the active tab.
   jget("/api/swarm/skills")
-    .then(d => { state.skills = d.skills || []; })
+    .then(d => {
+      state.skills = d.skills || [];
+      if (state.summary) renderHeaderKpis(state.summary);
+      if (state.summary && state.roster) renderOverview(state.summary, state.roster);
+    })
     .catch(() => {});
   await switchTab("overview");
 }

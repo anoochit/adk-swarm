@@ -1,7 +1,7 @@
 ---
 title: Google Agent Development Kit (ADK)
 tags: [entity, framework, google-adk, agents]
-updated_at: 2026-12-15
+updated_at: 2026-12-19
 sources:
   - sources/9router_google_adk_integration.md
   - sources/lancedb_markdown_google_adk_guide.md
@@ -86,4 +86,5 @@ agent = LlmAgent(
 ## Related Pages
 - **Entities:** [[entities/9router|9Router]], [[entities/lancedb|LanceDB]], [[entities/litellm|LiteLLM]]
 - **Concepts:** [[concepts/google_adk_artifact_storage|Google ADK FileService & Artifact Storage Architecture]], [[concepts/lancedb_adk_rag|LanceDB Markdown RAG in Google ADK]], [[concepts/model_routing_proxies|Model Routing & LLM Proxies in Agent Frameworks]]
+- **Syntheses:** [[syntheses/google_adk_production_architecture|Production Agent Architecture with Google ADK: Model Routing, In-Process Vector RAG, and Artifact Storage]]
 - **Sources:** [[sources/google_adk_fileservice_report|Google ADK FileService & Artifact Storage Technical Report]], [[sources/9router_google_adk_integration|Calling Models Through 9Router with Google ADK]], [[sources/lancedb_markdown_google_adk_guide|LanceDB Markdown Integration Guide for Google ADK]], [[sources/lancedb_adk_markdown_rag_implementation|LanceDB Markdown RAG Complete Runnable Implementation]]

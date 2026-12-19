@@ -1,7 +1,7 @@
 ---
 title: LanceDB Markdown RAG in Google ADK
 tags: [concept, rag, vector-search, lancedb, google-adk, markdown]
-updated_at: 2026-12-15
+updated_at: 2026-12-19
 sources:
   - sources/lancedb_markdown_google_adk_guide.md
   - sources/lancedb_adk_markdown_rag_implementation.md
@@ -87,4 +87,5 @@ In dynamic document repositories, full re-indexing on every update is wasteful. 
 ## 3. Related Pages
 
 - **Entities:** [[entities/lancedb|LanceDB]], [[entities/google_adk|Google Agent Development Kit (ADK)]]
+- **Syntheses:** [[syntheses/google_adk_production_architecture|Production Agent Architecture with Google ADK: Model Routing, In-Process Vector RAG, and Artifact Storage]]
 - **Sources:** [[sources/lancedb_markdown_google_adk_guide|LanceDB Markdown Integration Guide for Google ADK]], [[sources/lancedb_adk_markdown_rag_implementation|LanceDB Markdown RAG Complete Runnable Implementation]]
