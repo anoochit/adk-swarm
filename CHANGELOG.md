@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Docker deployment instructions for persisting the second-brain wiki
+- Getting started tutorial now covers plan-tracked work with independent verification
+
+### Changed
+- Default agent skills expanded to include `technical_writer` and `python_developer`
+- Default model references updated from `gemini-3.8-flash` to `gemini-3.5-flash` across documentation
+- Clarified error recovery mechanisms for model delegation and fallback
+- Revised built-in agent and team configurations in the roster
+- Updated tools API and environment variable documentation
+
 ## [v0.0.3] - 2026-12-19
 
 ### Added
@@ -50,6 +63,7 @@ second-brain wiki.
 ### Added
 - Initial presentation markdown for ADK Agent Swarm documentation
 
+[Unreleased]: https://github.com/anoochit/adk-swarm/compare/v0.0.3...HEAD
 [v0.0.3]: https://github.com/anoochit/adk-swarm/compare/v0.0.2...v0.0.3
 [v0.0.2]: https://github.com/anoochit/adk-swarm/compare/v0.0.1...v0.0.2
 [v0.0.1]: https://github.com/anoochit/adk-swarm/releases/tag/v0.0.1
