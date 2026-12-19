@@ -1,7 +1,7 @@
 ---
 title: "Calling Models Through 9Router with Google ADK (Source Summary)"
 tags: [source, google-adk, 9router, litellm, model-routing]
-updated_at: 2026-12-14
+updated_at: 2026-12-16
 sources:
   - 9router_google_adk_summary.md
   - https://blog.redlinesoft.net/posts/calling-models-through-9router-with-google-adk/
@@ -16,6 +16,8 @@ Technical summary of the blog post published on December 14, 2026 at [RedlineSof
 This post demonstrates how to connect [[entities/google_adk|Google Agent Development Kit (ADK)]] agents to [[entities/9router|9Router]], a local proxy providing an OpenAI-compatible endpoint in front of heterogeneous upstream LLMs. 
 
 Because [[entities/google_adk|Google ADK]] lacks a generic, direct OpenAI-compatible endpoint model class, the integration leverages ADK's built-in `google.adk.models.lite_llm.LiteLlm` wrapper (powered by [[entities/litellm|LiteLLM]]). By applying a **double-prefix routing convention** (`openai/<routing-prefix>/<model>`), developers can point ADK agents to 9Router, enabling zero-code provider switching, resilient fallback tiers, and centralized API governance.
+
+*Series Note:* This post covers chat routing. The second post in this series, [[posts/adk-media-tools-9router-endpoints|Media Tools for Google ADK Through 9Router's Media Endpoints]], extends 9Router integration to embeddings, image generation, speech synthesis, audio transcription, video generation, web search, and web fetch tools using ADK session artifacts.
 
 ---
 
@@ -136,4 +138,5 @@ root_agent = LlmAgent(
 
 ## 6. Related Pages
 - **Entities:** [[entities/google_adk]], [[entities/9router]], [[entities/litellm]]
-- **Concepts:** [[concepts/model_routing_proxies]]
+- **Concepts:** [[concepts/model_routing_proxies]], [[concepts/google_adk_artifact_storage]]
+- **Next in Series:** [[posts/adk-media-tools-9router-endpoints|Media Tools for Google ADK Through 9Router's Media Endpoints]]

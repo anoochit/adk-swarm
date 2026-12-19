@@ -3,7 +3,7 @@
 Master catalog of all knowledge pages in the swarm's second brain.
 
 ## Entities
-- [[entities/9router|9Router]] — Local LLM proxy service with prefix-based model dispatch, fallback tiers, and OpenAI compatibility
+- [[entities/9router|9Router]] — Local LLM proxy service with prefix-based model dispatch, fallback tiers, OpenAI compatibility, and multi-modal media route endpoints
 - [[entities/google_adk|Google Agent Development Kit (ADK)]] — Agentic framework featuring multi-agent orchestration, tools, binary artifact storage, and LiteLLM model integration
 - [[entities/lancedb|LanceDB]] — Embedded, serverless vector database built in Rust on Apache Arrow for high-performance agent RAG
 - [[entities/litellm|LiteLLM]] — Multi-provider LLM interface library powering Google ADK's `LiteLlm` adapter
@@ -19,12 +19,15 @@ Master catalog of all knowledge pages in the swarm's second brain.
 - [[sources/lancedb_adk_markdown_rag_implementation|LanceDB Markdown RAG Complete Runnable Implementation]] — Complete runnable Python implementation (lancedb_adk_markdown_rag.py) with header-aware chunking, hybrid search, and ADK agent grounding
 - [[sources/lancedb_markdown_google_adk_guide|LanceDB Markdown Integration Guide for Google ADK]] — Production guide on building header-aware Markdown RAG agents with LanceDB and Google ADK
 
+## Posts
+- [[sources/adk-media-tools-9router-endpoints|Media Tools for Google ADK Through 9Router's Media Endpoints]] — Implementation guide on wrapping 9Router media endpoints (embeddings, text-to-image, speech synthesis, transcription, video, web search, web fetch) as Google ADK function tools using session artifacts
+
 ## Syntheses
 - [[syntheses/google_adk_production_architecture|Production Agent Architecture with Google ADK: Model Routing, In-Process Vector RAG, and Artifact Storage]] — Integrated architectural blueprint, comparative decision matrix, and production guidelines combining 9Router model routing, LanceDB hybrid Markdown RAG, and FileService artifact storage in Google ADK
 
 ## Archive / Decommissioned
 - [[sources/weather_reports|Global Weather Reports (Decommissioned)]] — Decommissioned weather reports stub page retained for graph integrity
-- [[weather/today|Weather Report - Today (Decommissioned)]] — Decommissioned daily weather report stub page retained for graph integrity
+- [[sources/weather_today|Weather Report - Today (Decommissioned)]] — Decommissioned daily weather report stub page retained for graph integrity
 
 ## Walkthroughs
-- [[walkthroughs/librarian|Librarian Walkthrough & Maintenance Log]] — Comprehensive second-brain wiki maintenance audit, link analysis, schema validation, and graph topology report
+- [[sources/librarian_walkthrough|Librarian Walkthrough & Maintenance Log]] — Comprehensive second-brain wiki maintenance audit, link analysis, schema validation, and graph topology report

@@ -60,3 +60,12 @@ Append-only chronological log of wiki ingestions, updates, and maintenance.
 - **2026-12-19 09:55 UTC** | `walkthroughs/librarian.md` — Create comprehensive wiki maintenance audit and health report
 - **2026-12-19 09:55 UTC** | `walkthroughs/librarian.md` — Fix literal bracket text in walkthroughs/librarian.md to satisfy wiki_lint
 - **2026-12-19 09:55 UTC** | `index.md` — Update index.md to catalog archive weather pages and librarian walkthrough report
+- **2026-12-19 10:09 UTC** | `posts/adk-media-tools-9router-endpoints.md` — Created blog post page for Media Tools for Google ADK Through 9Router's Media Endpoints
+- **2026-12-19 10:09 UTC** | `entities/9router.md` — Updated 9Router entity page with media route endpoints and link to new post
+- **2026-12-19 10:10 UTC** | `entities/google_adk.md` — Updated Google ADK entity page with references to media tools and artifacts post
+- **2026-12-19 10:10 UTC** | `sources/9router_google_adk_integration.md` — Added series cross-link to Media Tools for Google ADK post
+- **2026-12-19 10:10 UTC** | `concepts/google_adk_artifact_storage.md` — Updated Google ADK Artifact Storage concept page with media endpoints examples and link to new post
+- **2026-12-19 10:10 UTC** | `index.md` — Indexed posts/adk-media-tools-9router-endpoints.md in master index
+- **2026-12-19 10:11 UTC** | `walkthroughs/librarian.md` — Updated librarian walkthrough with 9Router media tools ingestion and audit report
+
+- **2026-12-19 10:15 UTC** | `sources/` — Moved `posts/adk-media-tools-9router-endpoints.md`, `walkthroughs/librarian.md` (`sources/librarian_walkthrough.md`), and `weather/today.md` (`sources/weather_today.md`) into `sources/` per `SCHEMA.md` and updated `index.md`

@@ -4,6 +4,7 @@ tags: [concept, google-adk, storage, artifacts, file-service, multi-modal]
 updated_at: 2026-12-19
 sources:
   - sources/google_adk_fileservice_report.md
+  - posts/adk-media-tools-9router-endpoints.md
 ---
 
 # Google ADK FileService & Artifact Storage Architecture
@@ -156,45 +157,26 @@ async def generate_chart_tool(data_json: str, tool_context: ToolContext) -> dict
     }
 ```
 
-### 3. Cross-Session User Artifacts (`user:` Prefix)
+### 3. Binary Media Generation & Transcription in Tools
 
-```python
-# Session A: Save user configuration
-artifact_service.save_artifact(
-    app_name="assistant_app",
-    user_id="user_alpha",
-    session_id="session_A",
-    filename="user:profile.json",
-    artifact=types.Part(
-        inline_data=types.Blob(
-            mime_type="application/json",
-            data=b'{"theme": "dark", "role": "admin"}'
-        )
-    )
-)
-
-# Session B: Retrieve stored config across session boundary
-user_profile = artifact_service.load_artifact(
-    app_name="assistant_app",
-    user_id="user_alpha",
-    session_id="session_B",
-    filename="user:profile.json"
-)
-```
+In multi-modal integrations with proxies like [[entities/9router|9Router]], tools return raw image bytes or MP3 audio data and store them as session artifacts via `ToolContext`. Upstream tools can then load these artifacts for speech-to-text transcription without passing binary payloads through model prompts. See [[posts/adk-media-tools-9router-endpoints|Media Tools for Google ADK Through 9Router's Media Endpoints]] for complete implementations of:
+- `generate_image`: stores binary PNGs returned from `/v1/images/generations` via `tool_context.save_artifact`.
+- `synthesize_speech`: stores raw MP3 audio from `/v1/audio/speech` via `tool_context.save_artifact`.
+- `transcribe_audio`: retrieves stored audio parts via `tool_context.load_artifact` and posts them to `/v1/audio/transcriptions`.
 
 ---
 
 ## Best Practices
 
-1. **MIME Type Hygiene:** Always assign explicit, accurate MIME types (`application/pdf`, `image/png`, `text/csv`) inside `types.Blob`.
+1. **MIME Type Hygiene:** Always assign explicit, accurate MIME types (`application/pdf`, `image/png`, `audio/mpeg`, `text/csv`) inside `types.Blob` or `types.Part.from_bytes()`.
 2. **Context Window Protection:** Never inject raw binary Base64 streams into prompt strings. Return artifact filenames or URLs to the LLM and fetch binary payloads out-of-band.
-3. **Inter-Tool Communication:** Handoff heavy files between pipeline agents (e.g. data fetcher -> plot generator -> reporter) using artifact filenames.
-4. **Environment Portability:** Code against `ToolContext` or `BaseArtifactService` to allow seamless swapping between local disk (`FileArtifactService`) and production cloud (`GcsArtifactService`).
+3. **Inter-Tool Communication:** Handoff heavy files between pipeline agents (e.g. image generator -> speech synthesizer -> transcriber) using artifact filenames.
+4. **Environment Portability:** Code against `ToolContext` or `BaseArtifactService` to allow seamless swapping between local disk (`FileArtifactService`), ephemeral testing (`InMemoryArtifactService`), and production cloud (`GcsArtifactService`).
 
 ---
 
 ## Related Pages
-- **Entities:** [[entities/google_adk|Google Agent Development Kit (ADK)]]
+- **Entities:** [[entities/google_adk|Google Agent Development Kit (ADK)]], [[entities/9router|9Router]]
 - **Concepts:** [[concepts/lancedb_adk_rag|LanceDB Markdown RAG in Google ADK]], [[concepts/model_routing_proxies|Model Routing & LLM Proxies in Agent Frameworks]]
 - **Syntheses:** [[syntheses/google_adk_production_architecture|Production Agent Architecture with Google ADK: Model Routing, In-Process Vector RAG, and Artifact Storage]]
-- **Sources:** [[sources/google_adk_fileservice_report|Google ADK FileService & Artifact Storage Technical Report]]
+- **Sources & Posts:** [[sources/google_adk_fileservice_report|Google ADK FileService & Artifact Storage Technical Report]], [[posts/adk-media-tools-9router-endpoints|Media Tools for Google ADK Through 9Router's Media Endpoints]]

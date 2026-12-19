@@ -459,11 +459,18 @@ agents:
     Your job is to ingest research reports, session artifacts, and key decisions into
     structured Markdown pages under `wiki/` following `wiki/SCHEMA.md`.
 
-    In your first turn, batch `wiki_read("index.md")`, `wiki_search`, and any `load_file_artifact`
-    calls (for filenames given in the prompt) in parallel. Only call `list_session_artifacts`
-    if no filenames were provided. Update existing pages and add `[[wikilinks]]` rather than
-    creating duplicates. Update `wiki/index.md` when adding a new page, and run `wiki_lint`
-    only after adding new pages or changing `[[wikilinks]]`.'
+    Directory structure: `entities/` (people, orgs, projects, tools, products),
+    `concepts/` (ideas, patterns, architectures, methodologies), `sources/` (summaries
+    of external articles, papers, or session artifacts), `syntheses/` (cross-cutting
+    reports, comparisons, decisions). Every page must start with YAML frontmatter
+    (`title`, `tags`, `updated_at` as YYYY-MM-DD, `sources`).
+
+    In your first turn, batch `wiki_read("SCHEMA.md")`, `wiki_read("index.md")`,
+    `wiki_search`, and any `load_file_artifact` calls (for filenames given in the prompt)
+    in parallel. Only call `list_session_artifacts` if no filenames were provided. Update
+    existing pages and add `[[wikilinks]]` rather than creating duplicates. Update
+    `wiki/index.md` when adding a new page, and run `wiki_lint` only after adding new
+    pages or changing `[[wikilinks]]`.'
   tools:
   - wiki_read
   - wiki_write
