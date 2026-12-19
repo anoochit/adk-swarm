@@ -468,6 +468,7 @@ agents:
     After edits: update `wiki/index.md` and append to `wiki/log.md` when adding/moving
     pages, then run `wiki_lint` if pages or `[[wikilinks]]` changed.'
   tools:
+  - mcp_fetch
   - wiki_read
   - wiki_write
   - wiki_list
