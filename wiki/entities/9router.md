@@ -3,9 +3,9 @@ title: 9Router
 tags: [entity, proxy, llm-routing, tool, media-endpoints]
 updated_at: 2026-12-19
 sources:
-  - sources/9router_google_adk_integration.md
-  - sources/adk-media-tools-9router-endpoints.md
-  - sources/generate_images_with_9router.md
+  - wiki/sources/9router_google_adk_integration.md
+  - wiki/sources/adk-media-tools-9router-endpoints.md
+  - wiki/sources/generate_images_with_9router.md
   - https://github.com/decolua/9router
 ---
 
@@ -54,4 +54,4 @@ For media routes, ADK agents define Python `async` functions with `ToolContext` 
 ## Related Pages
 - **Entities:** [[entities/google_adk]], [[entities/litellm]]
 - **Concepts:** [[concepts/model_routing_proxies]], [[concepts/google_adk_artifact_storage]]
-- **Sources & Posts:** [[sources/9router_google_adk_integration]], [[sources/adk-media-tools-9router-endpoints]], [[sources/generate_images_with_9router]]
+- **Sources:** [[sources/9router_google_adk_integration]], [[sources/adk-media-tools-9router-endpoints]], [[sources/generate_images_with_9router]]

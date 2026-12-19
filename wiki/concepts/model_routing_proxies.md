@@ -3,7 +3,7 @@ title: Model Routing & LLM Proxies in Agent Frameworks
 tags: [concept, architecture, model-routing, proxy, reliability]
 updated_at: 2026-12-14
 sources:
-  - sources/9router_google_adk_integration.md
+  - wiki/sources/9router_google_adk_integration.md
 ---
 
 # Model Routing & LLM Proxies in Agent Frameworks

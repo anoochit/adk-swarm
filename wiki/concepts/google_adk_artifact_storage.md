@@ -3,8 +3,8 @@ title: Google ADK FileService & Artifact Storage Architecture
 tags: [concept, google-adk, storage, artifacts, file-service, multi-modal]
 updated_at: 2026-12-19
 sources:
-  - sources/google_adk_fileservice_report.md
-  - sources/adk-media-tools-9router-endpoints.md
+  - wiki/sources/google_adk_fileservice_report.md
+  - wiki/sources/adk-media-tools-9router-endpoints.md
 ---
 
 # Google ADK FileService & Artifact Storage Architecture
@@ -179,4 +179,4 @@ In multi-modal integrations with proxies like [[entities/9router|9Router]], tool
 - **Entities:** [[entities/google_adk|Google Agent Development Kit (ADK)]], [[entities/9router|9Router]]
 - **Concepts:** [[concepts/lancedb_adk_rag|LanceDB Markdown RAG in Google ADK]], [[concepts/model_routing_proxies|Model Routing & LLM Proxies in Agent Frameworks]]
 - **Syntheses:** [[syntheses/google_adk_production_architecture|Production Agent Architecture with Google ADK: Model Routing, In-Process Vector RAG, and Artifact Storage]]
-- **Sources & Posts:** [[sources/google_adk_fileservice_report|Google ADK FileService & Artifact Storage Technical Report]], [[sources/adk-media-tools-9router-endpoints|Media Tools for Google ADK Through 9Router's Media Endpoints]]
+- **Sources:** [[sources/google_adk_fileservice_report|Google ADK FileService & Artifact Storage Technical Report]], [[sources/adk-media-tools-9router-endpoints|Media Tools for Google ADK Through 9Router's Media Endpoints]]

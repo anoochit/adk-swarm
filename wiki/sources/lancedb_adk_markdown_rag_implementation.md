@@ -3,6 +3,7 @@ title: "Complete Runnable Implementation: LanceDB Markdown RAG with Google ADK"
 tags: [source, implementation, code, rag, lancedb, google-adk, markdown]
 updated_at: 2026-12-15
 sources:
+  - wiki/sources/lancedb_adk_markdown_rag_implementation.md
   - lancedb_adk_markdown_rag.py
 ---
 

@@ -3,8 +3,8 @@ title: LanceDB Markdown RAG in Google ADK
 tags: [concept, rag, vector-search, lancedb, google-adk, markdown]
 updated_at: 2026-12-19
 sources:
-  - sources/lancedb_markdown_google_adk_guide.md
-  - sources/lancedb_adk_markdown_rag_implementation.md
+  - wiki/sources/lancedb_markdown_google_adk_guide.md
+  - wiki/sources/lancedb_adk_markdown_rag_implementation.md
 ---
 
 # LanceDB Markdown RAG in Google ADK

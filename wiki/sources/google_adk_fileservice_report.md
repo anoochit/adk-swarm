@@ -3,7 +3,7 @@ title: "Google ADK FileService & Artifact Storage Technical Report"
 tags: [source, google-adk, storage, artifact-service, fileservice]
 updated_at: 2026-12-15
 sources:
-  - google_adk_fileservice_report.md
+  - https://blog.redlinesoft.net/posts/google-adk-fileservice-artifact-storage-report/
 ---
 
 # Google ADK FileService & Artifact Storage Technical Report

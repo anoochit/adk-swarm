@@ -3,7 +3,6 @@ title: "Calling Models Through 9Router with Google ADK (Source Summary)"
 tags: [source, google-adk, 9router, litellm, model-routing]
 updated_at: 2026-12-16
 sources:
-  - 9router_google_adk_summary.md
   - https://blog.redlinesoft.net/posts/calling-models-through-9router-with-google-adk/
 ---
 

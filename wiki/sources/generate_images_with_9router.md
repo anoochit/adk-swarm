@@ -3,7 +3,7 @@ title: Generating Images with 9Router
 tags: [9router, google-adk, image-generation, python, curl, guide]
 updated_at: 2026-12-19
 sources:
-  - generate_images_with_9router.md
+  - https://blog.redlinesoft.net/posts/generating-images-with-9router/
 ---
 
 # Generating Images with 9Router: Technical Guide
@@ -146,5 +146,5 @@ For the complete suite of media tools, full setup instructions, and smoke checks
 ## Related Pages
 - **Entities:** [[entities/9router|9Router]], [[entities/google_adk|Google Agent Development Kit (ADK)]]
 - **Concepts:** [[concepts/google_adk_artifact_storage|Google ADK FileService & Artifact Storage Architecture]], [[concepts/model_routing_proxies|Model Routing & LLM Proxies in Agent Frameworks]]
-- **Sources & Posts:** [[sources/adk-media-tools-9router-endpoints|Media Tools for Google ADK Through 9Router's Media Endpoints]], [[sources/9router_google_adk_integration|Calling Models Through 9Router with Google ADK (Source Summary)]]
+- **Sources:** [[sources/adk-media-tools-9router-endpoints|Media Tools for Google ADK Through 9Router's Media Endpoints]], [[sources/9router_google_adk_integration|Calling Models Through 9Router with Google ADK (Source Summary)]]
 - **Index:** [[index|Second-Brain Wiki Index]]

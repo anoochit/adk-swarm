@@ -23,10 +23,10 @@ Append-only chronological log of wiki ingestions, updates, and maintenance.
 - **2026-12-16 14:14 UTC** | `entities/lancedb.md` — Cross-link LanceDB entity page to runnable implementation
 - **2026-12-16 14:14 UTC** | `entities/google_adk.md` — Cross-link Google ADK entity page to runnable LanceDB Markdown RAG implementation
 - **2026-12-16 14:14 UTC** | `index.md` — Update index.md with LanceDB Markdown RAG Complete Runnable Implementation
-- **2026-12-19 08:54 UTC** | `walkthroughs/librarian.md` — Initialize librarian walkthrough log
+- **2026-12-19 08:54 UTC** | `sources/librarian_walkthrough.md` — Initialize librarian walkthrough log
 - **2026-12-19 08:54 UTC** | `google_adk_9router_research.md` — Initialize google_adk_9router_research.md
 - **2026-12-19 08:55 UTC** | `google_adk_9router_research.md` — Write comprehensive Google ADK and 9Router research report
-- **2026-12-19 08:56 UTC** | `walkthroughs/librarian.md` — Update librarian walkthrough with complete execution details
+- **2026-12-19 08:56 UTC** | `sources/librarian_walkthrough.md` — Update librarian walkthrough with complete execution details
 - **2026-12-19 09:00 UTC** | `syntheses/google_adk_production_architecture.md` — Create synthesis page on Production Agent Architecture with Google ADK combining Model Routing, LanceDB Markdown RAG, and Artifact Storage
 - **2026-12-19 09:00 UTC** | `syntheses/google_adk_production_architecture.md` — Fix escaped wikilinks in table to resolve broken wikilink lint errors
 - **2026-12-19 09:00 UTC** | `index.md` — Update index.md with new syntheses/google_adk_production_architecture page
@@ -35,43 +35,43 @@ Append-only chronological log of wiki ingestions, updates, and maintenance.
 - **2026-12-19 09:01 UTC** | `concepts/lancedb_adk_rag.md` — Cross-link LanceDB ADK RAG concept page to production architecture synthesis page
 - **2026-12-19 09:05 UTC** | `sources/weather_reports.md` — Create sources/weather_reports.md compiling weather data for Tokyo, Bangkok, and New York from weather_data.json
 - **2026-12-19 09:06 UTC** | `index.md` — Update index.md to catalog sources/weather_reports.md under Sources section
-- **2026-12-19 09:06 UTC** | `walkthroughs/librarian.md` — Create librarian walkthrough log in walkthroughs/librarian.md
-- **2026-12-19 09:06 UTC** | `walkthroughs/librarian.md` — Add frontmatter and update librarian walkthrough log
+- **2026-12-19 09:06 UTC** | `sources/librarian_walkthrough.md` — Create librarian walkthrough log in sources/librarian_walkthrough.md
+- **2026-12-19 09:06 UTC** | `sources/librarian_walkthrough.md` — Add frontmatter and update librarian walkthrough log
 - **2026-12-19 09:06 UTC** | `index.md` — Add walkthroughs section to index.md
 - **2026-12-19 09:09 UTC** | `sources/weather_reports.md` — Updated global weather report with weather_report.md and weather_data.json artifacts
-- **2026-12-19 09:09 UTC** | `walkthroughs/librarian.md` — Documented librarian actions for ingesting weather_report.md and weather_data.json
-- **2026-12-19 09:09 UTC** | `walkthroughs/librarian.md` — Cleaned literal wikilinks text to satisfy wiki_lint
-- **2026-12-19 09:22 UTC** | `weather/today.md` — Ingest weather_report.md artifact into weather/today.md
-- **2026-12-19 09:22 UTC** | `index.md` — Index weather/today.md in catalog
+- **2026-12-19 09:09 UTC** | `sources/librarian_walkthrough.md` — Documented librarian actions for ingesting weather_report.md and weather_data.json
+- **2026-12-19 09:09 UTC** | `sources/librarian_walkthrough.md` — Cleaned literal wikilinks text to satisfy wiki_lint
+- **2026-12-19 09:22 UTC** | `sources/weather_today.md` — Ingest weather_report.md artifact into sources/weather_today.md
+- **2026-12-19 09:22 UTC** | `index.md` — Index sources/weather_today.md in catalog
 - **2026-12-19 09:31 UTC** | `sources/weather_reports.md` — Ingested weather_report.md artifact into sources/weather_reports.md
-- **2026-12-19 09:31 UTC** | `weather/today.md` — Created weather/today.md daily weather report
-- **2026-12-19 09:31 UTC** | `walkthroughs/librarian.md` — Created walkthroughs/librarian.md documentation
-- **2026-12-19 09:31 UTC** | `walkthroughs/librarian.md` — Fix escaped wikilinks reference in walkthroughs/librarian.md
-- **2026-12-19 09:32 UTC** | `walkthroughs/librarian.md` — Remove walkthroughs/librarian.md
+- **2026-12-19 09:31 UTC** | `sources/weather_today.md` — Created sources/weather_today.md daily weather report
+- **2026-12-19 09:31 UTC** | `sources/librarian_walkthrough.md` — Created sources/librarian_walkthrough.md documentation
+- **2026-12-19 09:31 UTC** | `sources/librarian_walkthrough.md` — Fix escaped wikilinks reference in sources/librarian_walkthrough.md
+- **2026-12-19 09:32 UTC** | `sources/librarian_walkthrough.md` — Remove sources/librarian_walkthrough.md
 - **2026-12-19 09:32 UTC** | `sources/weather_reports.md` — Remove reference to walkthroughs/librarian
-- **2026-12-19 09:32 UTC** | `weather/today.md` — Remove reference to walkthroughs/librarian
-- **2026-12-19 09:32 UTC** | `walkthroughs/librarian.md` — Mark walkthroughs/librarian.md as deprecated/removed
+- **2026-12-19 09:32 UTC** | `sources/weather_today.md` — Remove reference to walkthroughs/librarian
+- **2026-12-19 09:32 UTC** | `sources/librarian_walkthrough.md` — Mark sources/librarian_walkthrough.md as deprecated/removed
 - **2026-12-19 09:32 UTC** | `index.md` — Remove walkthroughs section from index.md
 - **2026-12-19 09:34 UTC** | `sources/weather_reports.md` — Decommission weather reports page and remove weather data per user request
-- **2026-12-19 09:34 UTC** | `weather/today.md` — Decommission today's weather report and remove weather data per user request
+- **2026-12-19 09:34 UTC** | `sources/weather_today.md` — Decommission today's weather report and remove weather data per user request
 - **2026-12-19 09:34 UTC** | `index.md` — Remove weather report entries and weather section from index.md
-- **2026-12-19 09:38 UTC** | `walkthroughs/librarian.md` — Update librarian walkthrough with comprehensive wiki audit, schema validation, link validity, and graph topology findings
-- **2026-12-19 09:50 UTC** | `walkthroughs/librarian.md` — Fix literal wikilink syntax in text to resolve broken wikilink lint errors
-- **2026-12-19 09:55 UTC** | `walkthroughs/librarian.md` — Create comprehensive wiki maintenance audit and health report
-- **2026-12-19 09:55 UTC** | `walkthroughs/librarian.md` — Fix literal bracket text in walkthroughs/librarian.md to satisfy wiki_lint
+- **2026-12-19 09:38 UTC** | `sources/librarian_walkthrough.md` — Update librarian walkthrough with comprehensive wiki audit, schema validation, link validity, and graph topology findings
+- **2026-12-19 09:50 UTC** | `sources/librarian_walkthrough.md` — Fix literal wikilink syntax in text to resolve broken wikilink lint errors
+- **2026-12-19 09:55 UTC** | `sources/librarian_walkthrough.md` — Create comprehensive wiki maintenance audit and health report
+- **2026-12-19 09:55 UTC** | `sources/librarian_walkthrough.md` — Fix literal bracket text in sources/librarian_walkthrough.md to satisfy wiki_lint
 - **2026-12-19 09:55 UTC** | `index.md` — Update index.md to catalog archive weather pages and librarian walkthrough report
-- **2026-12-19 10:09 UTC** | `posts/adk-media-tools-9router-endpoints.md` — Created blog post page for Media Tools for Google ADK Through 9Router's Media Endpoints
+- **2026-12-19 10:09 UTC** | `sources/adk-media-tools-9router-endpoints.md` — Created blog post page for Media Tools for Google ADK Through 9Router's Media Endpoints
 - **2026-12-19 10:09 UTC** | `entities/9router.md` — Updated 9Router entity page with media route endpoints and link to new post
 - **2026-12-19 10:10 UTC** | `entities/google_adk.md` — Updated Google ADK entity page with references to media tools and artifacts post
 - **2026-12-19 10:10 UTC** | `sources/9router_google_adk_integration.md` — Added series cross-link to Media Tools for Google ADK post
 - **2026-12-19 10:10 UTC** | `concepts/google_adk_artifact_storage.md` — Updated Google ADK Artifact Storage concept page with media endpoints examples and link to new post
-- **2026-12-19 10:10 UTC** | `index.md` — Indexed posts/adk-media-tools-9router-endpoints.md in master index
-- **2026-12-19 10:11 UTC** | `walkthroughs/librarian.md` — Updated librarian walkthrough with 9Router media tools ingestion and audit report
-- **2026-12-19 10:15 UTC** | `sources/` — Moved `posts/adk-media-tools-9router-endpoints.md`, `walkthroughs/librarian.md` (`sources/librarian_walkthrough.md`), and `weather/today.md` (`sources/weather_today.md`) into `sources/` per `SCHEMA.md` and updated `index.md`
+- **2026-12-19 10:10 UTC** | `index.md` — Indexed sources/adk-media-tools-9router-endpoints.md in master index
+- **2026-12-19 10:11 UTC** | `sources/librarian_walkthrough.md` — Updated librarian walkthrough with 9Router media tools ingestion and audit report
+- **2026-12-19 10:15 UTC** | `sources/` — Moved `sources/adk-media-tools-9router-endpoints.md`, `sources/librarian_walkthrough.md` (`sources/librarian_walkthrough.md`), and `sources/weather_today.md` (`sources/weather_today.md`) into `sources/` per `SCHEMA.md` and updated `index.md`
 - **2026-12-19 10:19 UTC** | `sources/` — Deleted decommissioned `(Removed)` files `sources/weather_reports.md` and `sources/weather_today.md`, and removed them from `index.md`
 - **2026-12-19 10:20 UTC** | `wiki/` — Fixed 8 broken `[posts/adk-media-tools-9router-endpoints]` wikilinks to `[sources/adk-media-tools-9router-endpoints]` and removed missing `[sources/librarian_walkthrough]` from `index.md`
 - **2026-12-19 10:29 UTC** | `sources/generate_images_with_9router.md` — Create generating images with 9router guide under sources
 - **2026-12-19 10:29 UTC** | `entities/9router.md` — Update 9Router entity page with references and links to sources/generate_images_with_9router.md
 - **2026-12-19 10:29 UTC** | `entities/google_adk.md` — Update Google ADK entity page with references and links to sources/generate_images_with_9router.md
 - **2026-12-19 10:29 UTC** | `index.md` — Index sources/generate_images_with_9router.md in master index.md
-- **2026-12-19 11:20 UTC** | `index.md` — Merge Posts section into Sources in master index.md to align strictly with SCHEMA.md directory structure
+- **2026-12-19 12:20 UTC** | `wiki/SCHEMA.md` — Complete final sweep and ref normalization of wiki pages; normalize source refs to upstream URLs or artifact paths

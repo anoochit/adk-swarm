@@ -3,10 +3,10 @@ title: "Production Agent Architecture with Google ADK: Model Routing, In-Process
 tags: [synthesis, google-adk, architecture, model-routing, lancedb, rag, artifact-storage]
 updated_at: 2026-12-19
 sources:
-  - sources/9router_google_adk_integration.md
-  - sources/google_adk_fileservice_report.md
-  - sources/lancedb_markdown_google_adk_guide.md
-  - sources/lancedb_adk_markdown_rag_implementation.md
+  - wiki/sources/9router_google_adk_integration.md
+  - wiki/sources/google_adk_fileservice_report.md
+  - wiki/sources/lancedb_markdown_google_adk_guide.md
+  - wiki/sources/lancedb_adk_markdown_rag_implementation.md
 ---
 
 # Production Agent Architecture with Google ADK: Model Routing, In-Process Vector RAG, and Artifact Storage

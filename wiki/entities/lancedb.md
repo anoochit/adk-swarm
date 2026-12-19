@@ -3,8 +3,8 @@ title: LanceDB
 tags: [entity, database, vector-search, lancedb, embedded]
 updated_at: 2026-12-15
 sources:
-  - sources/lancedb_markdown_google_adk_guide.md
-  - sources/lancedb_adk_markdown_rag_implementation.md
+  - wiki/sources/lancedb_markdown_google_adk_guide.md
+  - wiki/sources/lancedb_adk_markdown_rag_implementation.md
 ---
 
 # LanceDB
@@ -33,7 +33,7 @@ import lancedb
 from lancedb.pydantic import LanceModel, Vector
 from lancedb.embeddings import get_registry
 
-# Native Google Gemini embedding integration
+## Native Google Gemini embedding integration
 gemini_embedder = (
     get_registry()
     .get("google-gemini")

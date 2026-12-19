@@ -3,7 +3,7 @@ title: "Production Guide: Integrating LanceDB with Markdown Documents in Google 
 tags: [source, guide, rag, lancedb, google-adk, markdown]
 updated_at: 2026-12-15
 sources:
-  - lancedb_markdown_google_adk_guide.md
+  - https://blog.redlinesoft.net/posts/lancedb-markdown-google-adk-guide/
 ---
 
 # Production Guide: Integrating LanceDB with Markdown Documents in Google ADK

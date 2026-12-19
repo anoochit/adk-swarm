@@ -8,7 +8,6 @@ image: "https://blog.redlinesoft.net/images/post/adk-media-tools-9router-endpoin
 alt: "Diagram of a Google ADK agent calling 9Router media endpoints for embeddings, image, speech, video and web search"
 tags: [google-adk, 9router, embeddings, text-to-speech, speech-to-text, web-search, ai-agents, media-tools, artifacts]
 sources:
-  - raw_fetched_post.md
   - https://blog.redlinesoft.net/posts/adk-media-tools-9router-endpoints/
 ---
 

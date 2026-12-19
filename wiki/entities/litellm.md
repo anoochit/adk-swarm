@@ -3,7 +3,7 @@ title: LiteLLM
 tags: [entity, library, proxy, llm-routing]
 updated_at: 2026-12-14
 sources:
-  - sources/9router_google_adk_integration.md
+  - wiki/sources/9router_google_adk_integration.md
 ---
 
 # LiteLLM
