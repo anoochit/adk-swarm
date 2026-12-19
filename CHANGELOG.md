@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Clarified error recovery mechanisms for model delegation and fallback
 - Revised built-in agent and team configurations in the roster
 - Updated tools API and environment variable documentation
+- Updated docs navigation and file layout to match current docs structure
 
 ## [v0.0.3] - 2026-12-19
 
