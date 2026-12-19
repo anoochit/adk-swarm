@@ -67,7 +67,6 @@ Append-only chronological log of wiki ingestions, updates, and maintenance.
 - **2026-12-19 10:10 UTC** | `concepts/google_adk_artifact_storage.md` — Updated Google ADK Artifact Storage concept page with media endpoints examples and link to new post
 - **2026-12-19 10:10 UTC** | `index.md` — Indexed posts/adk-media-tools-9router-endpoints.md in master index
 - **2026-12-19 10:11 UTC** | `walkthroughs/librarian.md` — Updated librarian walkthrough with 9Router media tools ingestion and audit report
-
 - **2026-12-19 10:15 UTC** | `sources/` — Moved `posts/adk-media-tools-9router-endpoints.md`, `walkthroughs/librarian.md` (`sources/librarian_walkthrough.md`), and `weather/today.md` (`sources/weather_today.md`) into `sources/` per `SCHEMA.md` and updated `index.md`
 - **2026-12-19 10:19 UTC** | `sources/` — Deleted decommissioned `(Removed)` files `sources/weather_reports.md` and `sources/weather_today.md`, and removed them from `index.md`
 - **2026-12-19 10:20 UTC** | `wiki/` — Fixed 8 broken `[posts/adk-media-tools-9router-endpoints]` wikilinks to `[sources/adk-media-tools-9router-endpoints]` and removed missing `[sources/librarian_walkthrough]` from `index.md`
@@ -75,3 +74,4 @@ Append-only chronological log of wiki ingestions, updates, and maintenance.
 - **2026-12-19 10:29 UTC** | `entities/9router.md` — Update 9Router entity page with references and links to sources/generate_images_with_9router.md
 - **2026-12-19 10:29 UTC** | `entities/google_adk.md` — Update Google ADK entity page with references and links to sources/generate_images_with_9router.md
 - **2026-12-19 10:29 UTC** | `index.md` — Index sources/generate_images_with_9router.md in master index.md
+- **2026-12-19 11:20 UTC** | `index.md` — Merge Posts section into Sources in master index.md to align strictly with SCHEMA.md directory structure
