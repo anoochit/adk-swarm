@@ -10,11 +10,11 @@ Override via environment variable: `SWARM_CONFIG_PATH`
 ```yaml
 version: '1.0'
 swarm:
-  name: adk_agent_swarm
-  default_model: gemini-3.8-flash
+  name: adk_swarm
+  default_model: gemini-3.5-flash
   fallback_models:
+    - gemini-3.5-flash
     - gemini-3.8-flash
-    - gemini-2.5-flash
   auto_fallback: true
   shared_state:
     task_board: []
@@ -29,7 +29,7 @@ agents:
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
 | `name` | `string` | — | Human-readable swarm identifier stored in `SwarmRegistry.config_metadata`. |
-| `default_model` | `string` | `gemini-3.8-flash` | Default Gemini model assigned to agents that omit `model` or during error recovery. |
+| `default_model` | `string` | `gemini-3.5-flash` | Default Gemini model assigned to agents that omit `model` or during error recovery. |
 | `fallback_models` | `list[string]` | `[default_model]` | Global list of fallback models tried sequentially upon retriable errors (HTTP 429, 500, 502, 503, 504). |
 | `auto_fallback` | `bool` | `true` | If `true`, automatically assigns `FallbackModel` to every agent whose primary model differs from `default_model`. |
 | `shared_state` | `object` | `{}` | Optional metadata dictionary stored in `SwarmRegistry.config_metadata`. |
@@ -50,38 +50,42 @@ agents:
 
 ---
 
-## Built-In Specialist Roster (24 Agents)
+## Built-In Roster (26 Agents)
 
-All 24 agents in the default `swarm_config.yaml` include the session artifact tools (`save_file_as_artifact`, `load_file_artifact`, `list_session_artifacts` — the `librarian` only loads/lists) and are assigned a Gemini model matched to their task complexity:
+All 26 agents in the default `swarm_config.yaml` (the root `coordinator` plus 25 specialists) include the session artifact tools (`save_file_as_artifact`, `load_file_artifact`, `list_session_artifacts` — the `librarian` only loads/lists) and are assigned a Gemini model matched to their task complexity:
 
 | Agent | Category | Model | Role | Extra Tools Beyond Artifacts |
 | --- | --- | --- | --- | --- |
-| `coordinator` *(root)* | Orchestration | `gemini-4-neon` | Swarm Orchestrator and Dispatcher | `spawn_agent`, `list_swarm_agents`, `create_team`, `list_teams`, `set_agent_model`, `delegate_to_agent`, `get_weather_forecast`, `get_current_datetime`, `wiki_read`, `wiki_search`, `wiki_list`, `wiki_backlinks` |
-| `generalist` | Orchestration | `gemini-3.8-flash` | Multi-disciplinary Problem Solver & Task Generalist | `skills`, `google_search`, `get_current_datetime`, `get_weather_forecast` |
-| `researcher` | Research | `gemini-3.8-flash` | General Technical Researcher | `skills`, `google_search`, `mcp_fetch`, `get_current_datetime`, `get_weather_forecast` |
-| `technical_writer` | Research & Docs | `gemini-3.8-flash` | Technical Writer & Documentation Specialist | `skills`, artifact tools |
+| `coordinator` *(root)* | Orchestration | `gemini-3.5-flash` | Swarm Orchestrator and Dispatcher | `spawn_agent`, `list_swarm_agents`, `create_team`, `list_teams`, `set_agent_model`, `delegate_to_agent`, `update_plan_steps`, `record_verify_attempt`, `get_weather_forecast`, `get_current_datetime`, `wiki_read`, `wiki_search`, `wiki_list`, `wiki_backlinks` |
+| `verifier` | Orchestration | `gemini-3.5-flash` | Independent Plan & Walkthrough Verifier | — |
+| `generalist` | Orchestration | `gemini-3.5-flash` | Multi-disciplinary Problem Solver & Task Generalist | `skills`, `serper_search`, `get_current_datetime`, `get_weather_forecast` |
+| `researcher` | Research | `gemini-3.5-flash` | General Technical Researcher | `skills`, `serper_search`, `mcp_fetch`, `get_current_datetime`, `get_weather_forecast` |
+| `technical_writer` | Research & Docs | `gemini-3.5-flash` | Technical Writer & Documentation Specialist | `skills` |
+| `python_developer` | Engineering & Ops | `gemini-3.5-flash` | Senior Python Software Engineer & Test Author | `skills` |
 | `code_reviewer` | Engineering & Ops | `gemini-4-carbon` | Code Review & Quality Specialist | — |
 | `security_auditor` | Engineering & Ops | `gemini-4-carbon` | Application Security Auditor | `serper_search` |
-| `docker_engineer` | Engineering & Ops | `gemini-3.8-flash` | Docker & Containerization Engineer | — |
-| `linux_admin` | Engineering & Ops | `gemini-3.8-flash` | Linux Systems Administrator | — |
-| `story_writer` | Children's Content | `gemini-3.8-flash` | Children's Story Author | — |
+| `docker_engineer` | Engineering & Ops | `gemini-3.5-flash` | Docker & Containerization Engineer | — |
+| `linux_admin` | Engineering & Ops | `gemini-3.5-flash` | Linux Systems Administrator | — |
+| `story_writer` | Children's Content | `gemini-3.5-flash` | Children's Story Author | — |
 | `childrens_editor` | Children's Content | `gemini-3.5-flash-lite` | Children's Content Editor | — |
-| `cmo_growth_hacker` | Solopreneur Business | `gemini-3.8-flash` | Chief Marketing Officer & Growth Hacker for Solopreneurs | `serper_search`, `get_current_datetime` |
+| `cmo_growth_hacker` | Solopreneur Business | `gemini-3.5-flash` | Chief Marketing Officer & Growth Hacker for Solopreneurs | `serper_search`, `get_current_datetime` |
 | `cfo_operations` | Solopreneur Business | `gemini-4-carbon` | Chief Financial Officer & Operations Advisor for Solopreneurs | `serper_search`, `get_current_datetime` |
 | `customer_success` | Solopreneur Business | `gemini-3.5-flash-lite` | Customer Success & Support Manager for Solopreneurs | — |
 | `legal_advisor` | Solopreneur Business | `gemini-4-carbon` | Legal & Compliance Advisor for Solopreneurs | `serper_search`, `get_current_datetime` |
-| `book_cover_designer` | Creative & Media | `gemini-3.8-flash` | Book Cover Designer and Creative Art Director | `generate_image` |
-| `video_scriptwriter` | Creative & Media | `gemini-3.8-flash` | Short-Form Video Scriptwriter | — |
+| `book_cover_designer` | Creative & Media | `gemini-3.5-flash` | Book Cover Designer and Creative Art Director | `generate_image` |
+| `video_scriptwriter` | Creative & Media | `gemini-3.5-flash` | Video Scriptwriter | — |
 | `video_editor` | Creative & Media | `gemini-3.5-flash-lite` | Video Editor and Storyboard Artist | — |
 | `slide_designer` | Creative & Media | `gemini-4-neon` | Slidev Presentation Design Specialist | `skills`, `export_slidev_deck`, `start_slidev_server`, `stop_slidev_server` |
 | `media_producer` | Multi-Media Generation | `gemini-4-neon` | Multi-Media Creative Producer & Director | `generate_image`, `generate_video`, `generate_voice`, `generate_music` |
-| `image_generator` | Multi-Media Generation | `gemini-3.8-flash` | Visual & Image Generation Specialist | `generate_image` |
-| `video_generator` | Multi-Media Generation | `gemini-3.8-flash` | AI Video Generation Specialist | `generate_video`, `generate_image` |
-| `voice_artist` | Multi-Media Generation | `gemini-3.8-flash` | Voiceover & Speech Synthesis Specialist | `generate_voice` |
-| `music_composer` | Multi-Media Generation | `gemini-3.8-flash` | AI Music & Soundscape Composer | `generate_music` |
-| `librarian` | Knowledge Curation | `gemini-3.8-flash` | Second-Brain Wiki Curator & Knowledge Synthesizer | `wiki_read`, `wiki_write`, `wiki_list`, `wiki_search`, `wiki_backlinks`, `wiki_lint` |
+| `image_generator` | Multi-Media Generation | `gemini-3.5-flash` | Visual & Image Generation Specialist | `generate_image` |
+| `video_generator` | Multi-Media Generation | `gemini-3.5-flash` | AI Video Generation Specialist | `generate_video`, `generate_image` |
+| `voice_artist` | Multi-Media Generation | `gemini-3.5-flash` | Voiceover & Speech Synthesis Specialist | `generate_voice` |
+| `music_composer` | Multi-Media Generation | `gemini-3.5-flash` | AI Music & Soundscape Composer | `generate_music` |
+| `librarian` | Knowledge Curation | `gemini-3.5-flash` | Second-Brain Wiki Curator & Knowledge Synthesizer | `mcp_fetch`, `wiki_read`, `wiki_write`, `wiki_list`, `wiki_search`, `wiki_backlinks`, `wiki_lint` |
 
 > **Note:** The `librarian` manages existing wiki files with `load_file_artifact` / `list_session_artifacts` rather than creating new ones with `save_file_as_artifact`.
+>
+> **Plan / verify workflow:** The `coordinator` drives multi-step tasks by saving `plan.md`, tracking progress with `update_plan_steps`, delegating subtasks that each save `walkthroughs/<agent_name>.md`, and then calling `record_verify_attempt` after the independent `verifier` returns a `PASS`/`FAIL` — retrying targeted fixes (max 3 attempts) before writing the final `walkthrough.md`.
 
 ---
 
@@ -96,6 +100,15 @@ All 24 agents in the default `swarm_config.yaml` include the session artifact to
 | `media_production_team` | `supervisor` | `media_producer`, `video_scriptwriter`, `image_generator`, `video_generator`, `voice_artist`, `music_composer` | End-to-end multimedia production including scripts, images, video, voiceovers, and music. |
 | `content_publishing_team` | `supervisor` | `story_writer`, `childrens_editor`, `book_cover_designer`, `slide_designer` | Writing, editing, cover art, and Slidev presentation creation. |
 | `knowledge_curation_team` | `sequential` | `researcher`, `librarian` | Sequential research and second-brain wiki ingestion pipeline. |
+
+### `teams[]` Item Schema
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | `string` | Yes | Unique team identifier used in `delegate_to_agent(team_name, ...)`. |
+| `pattern` | `string` | Yes | Orchestration pattern: `supervisor`, `sequential`, `parallel`, or `loop`. |
+| `description` | `string` | No | Human-readable purpose shown by `list_teams`. |
+| `members` | `list[string]` | Yes | Agent names (or runtime-spawned agent names) participating in the team. |
 
 ---
 

@@ -29,7 +29,8 @@
 
 | Variable | Default | Used By | Description |
 | --- | --- | --- | --- |
-| `GEMINI_API_KEY` | *(required)* | Google GenAI / ADK / `swarm/tools/media.py` | API key for Gemini models and multi-media tools (also accepts `GOOGLE_API_KEY`). |
+| `GEMINI_API_KEY` | *(required)* | Google GenAI / ADK / `swarm/tools/media.py` | API key for Gemini models and multi-media tools. |
+| `GOOGLE_API_KEY` | *(optional)* | `swarm/tools/media.py` | Alternative Google API key read directly by the media tools when `GEMINI_API_KEY` is unset. |
 | `SERPER_API_KEY` | *(optional)* | `swarm/tools/search.py` | API key for `serper_search` (`google.serper.dev`). |
 | `MEDIA_IMAGE_MODEL` | `imagen-4.0-generate-001` | `swarm/tools/media.py` | Default model override for `generate_image` (Imagen or `gemini-*` image models). |
 | `MEDIA_VIDEO_MODEL` | `veo-3.0-generate-001` | `swarm/tools/media.py` | Default Veo model override for `generate_video`. |
@@ -78,10 +79,21 @@ Exposed automatically by `google.adk.cli.fast_api.get_fast_api_app`:
 | `POST /run` / `POST /run_sse` | Execute an agent turn (standard JSON or Server-Sent Events stream). |
 | `GET /` | ADK DevUI web interface (when `SERVE_WEB_INTERFACE=true`). |
 
+Custom routes added by `main.py` (ops dashboard & telemetry):
+
+| Method & Path | Purpose |
+| --- | --- |
+| `GET /dashboard` | Ops dashboard HTML (`dashboard/index.html`). |
+| `GET /api/swarm/summary` | KPI summary: `swarm_name`, `version`, `default_model`, `fallback_models`, `auto_fallback`, `root_agent`, `agent_count`, `team_count`, `root_count`, `tool_count`, `mcp_server_count`, `config_path`. |
+| `GET /api/swarm/roster` | Full roster: `root_agent`, `agents` (including instructions), `teams`, `tool_catalog`. |
+| `GET /api/swarm/skills` | Packaged skills: `skills: [{name, description, heading, path}]`. |
+| `GET /api/swarm/mcp` | MCP server config with auth-like header values replaced by `***REDACTED***`. |
+| `GET /api/wiki/graph` | Wiki link graph from `wiki_graph()`: `nodes`, `edges`, and `broken` wikilinks (node `type` ∈ `entity`, `concept`, `source`, `synthesis`, `meta`). |
+
 ---
 
 ## Second-Brain Wiki Environment Variable
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `SWARM_WIKI_DIR` | `./wiki` | Overrides the root directory used by `wiki_read`, `wiki_write`, `wiki_list`, `wiki_search`, `wiki_backlinks`, and `wiki_lint`. |
+| `SWARM_WIKI_DIR` | `<repo root>/wiki` | Overrides the root directory used by `wiki_read`, `wiki_write`, `wiki_list`, `wiki_search`, `wiki_backlinks`, `wiki_lint`, and (via the dashboard endpoint) `wiki_graph`. |

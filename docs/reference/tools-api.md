@@ -2,7 +2,7 @@
 
 ## Tool Catalog
 
-All tools return a `dict[str, Any]` containing `"status"` (`"success"`, `"warning"`, or `"error"`).
+Most tools return a `dict[str, Any]` containing `"status"` (`"success"`, `"warning"`, or `"error"`). Exceptions: the wiki tools return plain strings / lists / dicts (see the *Second-Brain LLM Wiki Tools* table below) and `create_google_search_tool` returns an `AgentTool` object.
 
 ### Orchestration Tools ([swarm/tools/orchestration.py](../../swarm/tools/orchestration.py))
 
@@ -63,6 +63,12 @@ async def delegate_to_agent(
 
 Dispatches a subtask to an existing agent **or team** (`registry.agents` or `registry.teams`) via `InMemoryRunner`, inheriting `app_name`, `user_id`, `session_id`, and `artifact_service` from the parent invocation.
 
+- Executes `task_prompt` on a registered agent using `InMemoryRunner`.
+- Inherits `app_name`, `user_id`, `session_id`, and `artifact_service` from `tool_context._invocation_context` when available, and merges `event.actions.artifact_delta` into `tool_context.actions.artifact_delta`.
+- **Runtime Error Recovery**: If execution on the primary model fails (and the model is not already `default_model`), it automatically switches `agent.model = registry.default_model` and retries the task once.
+- **Returns (success)**: `{"status": "success", "agent": agent_name, "output": ...}` (includes `"model_fallback_recovered": true` and `"fallback_note"` if recovered via fallback).
+- **Returns (error)**: `{"status": "error", "message": ...}` (if agent not found or all model attempts fail).
+
 #### `create_team`
 
 ```python
@@ -74,24 +80,51 @@ def create_team(
     instruction: str = "",
     max_iterations: int = 3,
     persist: bool = True,
+    tool_context: ToolContext | None = None,
 ) -> dict[str, Any]
 ```
 
 Creates a new agent team (`supervisor`, `sequential`, `parallel`, or `loop`) at runtime and optionally persists it to `swarm_config.yaml`.
+- **Returns (success)**: `{"status": "success", "message": ..., "team": {"name", "pattern", "members", "description"}}`
+- **Returns (error)**: `{"status": "error", "message": ...}` (e.g. duplicate team name or unknown member).
 
 #### `list_teams`
 
 ```python
-def list_teams() -> dict[str, Any]
+def list_teams(tool_context: ToolContext | None = None) -> dict[str, Any]
 ```
 
 Returns all configured and runtime-created agent teams with their patterns and members.
 
-- Executes `task_prompt` on a registered agent using `InMemoryRunner`.
-- Inherits `app_name`, `user_id`, `session_id`, and `artifact_service` from `tool_context._invocation_context` when available, and merges `event.actions.artifact_delta` into `tool_context.actions.artifact_delta`.
-- **Runtime Error Recovery**: If execution on the primary model fails (and the model is not already `default_model`), it automatically switches `agent.model = registry.default_model` and retries the task once.
-- **Returns (success)**: `{"status": "success", "agent": agent_name, "output": ...}` (includes `"model_fallback_recovered": true` and `"fallback_note"` if recovered via fallback).
-- **Returns (error)**: `{"status": "error", "message": ...}` (if agent not found or all model attempts fail).
+#### `update_plan_steps`
+
+```python
+def update_plan_steps(
+    steps: list[dict[str, Any]],
+    tool_context: ToolContext | None = None,
+) -> dict[str, Any]
+```
+
+Tracks progress of the coordinator's `plan.md` workflow. Each step is `{"title": str, "status": str, "owner": str?}` with `status` one of `"pending"`, `"in_progress"`, `"done"`, `"failed"`, `"skipped"`.
+- Persists the validated step list to `tool_context.state["swarm:plan_steps"]` (consumed by the ops dashboard).
+- **Returns (success)**: `{"status": "success", "steps": [{"title", "status", "owner"}, ...]}`
+- **Returns (error)**: `{"status": "error", "message": ...}` (missing `title` or invalid `status`).
+
+#### `record_verify_attempt`
+
+```python
+def record_verify_attempt(
+    passed: bool,
+    summary: str = "",
+    max_attempts: int = 3,
+    tool_context: ToolContext | None = None,
+) -> dict[str, Any]
+```
+
+Records the outcome of an independent `verifier` review in the plan/verify workflow.
+- Increments `swarm:verify_attempts` on failure and resets it to `0` when `passed=True`; stores `swarm:last_verify_summary`. Both keys are surfaced by the ops dashboard.
+- `can_retry = (not passed) and (attempts < max_attempts)` tells the coordinator whether another fix/verify cycle is allowed.
+- **Returns**: `{"status": "success", "passed": bool, "attempts": int, "max_attempts": int, "can_retry": bool, "summary": str}`
 
 ---
 
@@ -145,7 +178,7 @@ def create_google_search_tool(model: str = "gemini-3.8-flash") -> AgentTool
 ```
 
 - Registered in `swarm/agent.py` as `google_search` — an `AgentTool` wrapping a dedicated search sub-agent that uses ADK's built-in `google_search` tool.
-- The Gemini API does not allow mixing the built-in `google_search` tool with custom function-calling tools on the same agent, so multi-tool agents (e.g. `researcher`, `generalist`) call it through this wrapper instead.
+- The Gemini API does not allow mixing the built-in `google_search` tool with custom function-calling tools on the same agent, so multi-tool agents that must search without `SERPER_API_KEY` call it through this wrapper instead. In the default configuration it is registered in the catalog but unassigned — all search-capable agents use `serper_search`.
 - Returns a concise, well-sourced natural-language summary (no API key required beyond `GEMINI_API_KEY`).
 
 #### `serper_search` ([swarm/tools/search.py](../../swarm/tools/search.py))
@@ -338,9 +371,11 @@ Loaded dynamically from [swarm/config/mcp.json](../../swarm/config/mcp.json) via
 | `close_mcp_toolsets` | `async () -> None` | Asynchronously close all active MCP toolset sessions. |
 | `load_from_config` | `(config_path: str) -> Agent` | Parse YAML, construct `Agent` instances, wire `root_agent.sub_agents`, and return root agent. |
 | `spawn_runtime_agent` | `(name, role, instruction, tool_names=None, model=None, fallback_models=None, persist=True) -> Agent` | Construct, register, link to `root_agent.sub_agents`, and optionally persist to YAML. |
+| `create_runtime_team` | `(name, pattern="supervisor", members=None, description="", instruction="", model=None, max_iterations=3, persist=True) -> BaseAgent` | Create a team at runtime (YAML `teams:` counterpart of `create_team`), optionally persisting it. |
 | `set_agent_model` | `(name: str, model: str, fallback_models=None, persist=False) -> dict[str, Any]` | Dynamically update an agent's model at runtime and optionally persist to YAML. |
 | `get_agent` | `(name: str) -> Agent \| None` | Retrieve a registered agent by name. |
 | `list_agents` | `() -> list[dict[str, Any]]` | Return roster metadata for all registered agents. |
+| `list_teams` | `() -> list[dict[str, Any]]` | Return metadata (`name`, `pattern`, `members`, `description`) for all configured and runtime-created teams. |
 
 ---
 
@@ -354,3 +389,4 @@ Loaded dynamically from [swarm/config/mcp.json](../../swarm/config/mcp.json) via
 | `wiki_search` | `(query: str = "", tag: str = "", folder: str = "") -> list[dict[str, str]]` | Ranked search across `wiki/**/*.md` by keyword, frontmatter `tag`, and/or `folder`, returning matching paths, titles, tags, and snippets. |
 | `wiki_backlinks` | `(path: str) -> list[str]` | Find all wiki pages that link to `path` via `[[wikilinks]]`. |
 | `wiki_lint` | `() -> dict[str, list[str]]` | Audit `wiki/` for `missing_frontmatter`, `unindexed_pages` (missing from `index.md`), and `broken_wikilinks`. |
+| `wiki_graph` | `() -> dict` | Build a node/link graph of all wiki pages from `[[wikilinks]]`. Returns `{"nodes": [{"id", "path", "title", "type", "tags", "updated_at"}], "edges": [{"source", "target"}], "broken": ["src -> [[link]]"]}`. **Not** an agent-assignable catalog tool — it is exposed only through `GET /api/wiki/graph` on the ops dashboard. |

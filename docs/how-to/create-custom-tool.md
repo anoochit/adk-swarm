@@ -43,8 +43,8 @@ If your tool needs session state or artifacts, accept `tool_context: ToolContext
 
 ## Step 2: Export and Register the Tool
 
-1. Re-export the function from [swarm/tools/\_\_init\_\_.py](../../swarm/tools/__init__.py) (and add it to `__all__`).
-2. Register it in [swarm/agent.py](../../swarm/agent.py) inside `_build()` **before** `registry.load_from_config(...)`:
+1. Re-export the function from [swarm/tools/\_\_init\_\_.py](../../swarm/tools/__init__.py) — import it there, include it in `create_swarm_tools` (so it is registered automatically), and list it in `__all__`.
+2. Or register it directly in [swarm/agent.py](../../swarm/agent.py) inside `_build()` **before** `registry.load_from_config(...)`:
 
 ```python
 from .tools import (

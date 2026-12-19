@@ -64,7 +64,7 @@ Assign `skills` to any agent in [swarm/config/swarm_config.yaml](../../swarm/con
     - list_session_artifacts
 ```
 
-*(By default, `generalist`, `researcher`, and `slide_designer` already have `skills` assigned.)*
+*(By default, `generalist`, `researcher`, `slide_designer`, `technical_writer`, and `python_developer` already have `skills` assigned.)*
 
 ---
 

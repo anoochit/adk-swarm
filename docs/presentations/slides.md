@@ -143,7 +143,7 @@ flowchart TB
     Reg <-->|"Read / Persist"| Cfg[("swarm_config.yaml")]
     MCP[("mcp.json")] -->|"McpToolset"| Reg
     Skills[("SKILL.md")] -->|"SkillToolset"| Reg
-    Reg -.->|"FallbackModel"| Spec["24 Specialists"]
+    Reg -.->|"FallbackModel"| Spec["25 Specialists"]
     Coord -->|"sub_agents"| Spec
     Spec -.->|"artifact_delta"| Store[("Sessions & Artifacts")]
 ```
@@ -166,19 +166,22 @@ Three clean layers separate declarative YAML configuration, the SwarmRegistry ru
 
 ```yaml
 swarm:
-  default_model: gemini-3.8-flash
-  fallback_models: [gemini-2.5-flash]
+  default_model: gemini-3.5-flash
+  fallback_models: [gemini-3.5-flash, gemini-3.8-flash]
   auto_fallback: true
 
 agents:
   - name: coordinator
     role: Swarm Orchestrator
     is_root: true
-    model: gemini-4-neon
+    model: gemini-3.5-flash
     tools:
       - spawn_agent
       - delegate_to_agent
       - set_agent_model
+      - create_team
+      - update_plan_steps
+      - record_verify_attempt
 ```
 
   </div>
@@ -205,13 +208,14 @@ One YAML file serves as the single source of truth for both pre-configured and r
 
 <div class="kicker kicker-teal">05 / Built-In Workforce</div>
 
-# 24 Pre-Configured Specialist Agents
+# 26 Pre-Configured Agents
 
 <div class="grid grid-cols-3 gap-3 mt-2">
   <div class="pdf-card !p-3.5">
     <div class="kicker !mb-2">Orchestration &amp; Research</div>
     <div class="flex flex-wrap gap-1.5">
       <span class="roster-pill roster-pill-primary">coordinator ★</span>
+      <span class="roster-pill">verifier</span>
       <span class="roster-pill">generalist</span>
       <span class="roster-pill">researcher</span>
       <span class="roster-pill">technical_writer</span>
@@ -221,6 +225,7 @@ One YAML file serves as the single source of truth for both pre-configured and r
   <div class="pdf-card !p-3.5">
     <div class="kicker kicker-teal !mb-2">Engineering &amp; Ops</div>
     <div class="flex flex-wrap gap-1.5">
+      <span class="roster-pill">python_developer</span>
       <span class="roster-pill">code_reviewer</span>
       <span class="roster-pill">security_auditor</span>
       <span class="roster-pill">docker_engineer</span>
@@ -265,7 +270,7 @@ One YAML file serves as the single source of truth for both pre-configured and r
 </div>
 
 <!--
-Out of the box, 24 specialists cover orchestration, research, engineering, business operations, creative content, multi-media generation, and wiki knowledge curation — and missing roles spawn on demand.
+Out of the box, 26 agents (25 specialists) cover orchestration, verification, research, engineering, business operations, creative content, multi-media generation, and wiki knowledge curation — and missing roles spawn on demand.
 -->
 
 ---

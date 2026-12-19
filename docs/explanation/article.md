@@ -4,7 +4,7 @@
 
 ---
 
-> **TL;DR** — We built an open-source Agent Swarm framework on top of Google's Agent Development Kit (ADK) that lets you define an army of AI specialists in a single YAML file, then watch the coordinator spawn brand-new agents on the fly when it encounters a task no existing specialist can handle. Spawned agents are automatically persisted to disk, survive restarts, and immediately join the swarm's hierarchy. The system ships with live web search, weather intelligence, timezone-aware timestamps, versioned session artifacts, Slidev live preview server & PDF export, multi-media generation (image, video, voice, and music), Model Context Protocol (MCP) server support, and native ADK Skills support — all wirable from configuration.
+> **TL;DR** — We built an open-source Agent Swarm framework on top of Google's Agent Development Kit (ADK) that lets you define an army of AI specialists in a single YAML file, then watch the coordinator spawn brand-new agents on the fly when it encounters a task no existing specialist can handle. Spawned agents are automatically persisted to disk, survive restarts, and immediately join the swarm's hierarchy. The system ships with live web search, weather intelligence, timezone-aware timestamps, versioned session artifacts, Slidev live preview server & PDF export, multi-media generation (image, video, voice, and music), Model Context Protocol (MCP) server support, native ADK Skills support, a git-tracked second-brain Markdown wiki with graph visualization, configured multi-agent teams, and a plan/verify workflow (`update_plan_steps` + `record_verify_attempt` + an independent `verifier` agent) — all wirable from configuration.
 
 ---
 
@@ -80,6 +80,7 @@ flowchart TD
         CodeReviewer["code_reviewer"]
         SecurityAuditor["security_auditor"]
         Generalist["generalist"]
+        Librarian["librarian"]
         DynamicAgents["Dynamically Spawned..."]
     end
 
@@ -90,19 +91,20 @@ flowchart TD
     Coordinator -->|"spawn_agent"| DynamicAgents
 
     subgraph "Tool Catalog"
-        T1["google_search"]
-        T1b["serper_search"]
+        T1["serper_search / google_search"]
         T2["get_weather_forecast"]
         T3["get_current_datetime"]
         T4["save / load / list artifacts"]
-        T5["spawn_agent / list_swarm_agents"]
+        T5["spawn_agent / list_swarm_agents / teams"]
         T6["skills (SkillToolset)"]
+        T7["wiki_read / wiki_write / wiki_search / wiki_lint"]
     end
 
     Researcher --> T1 & T4
-    SecurityAuditor --> T1b
+    SecurityAuditor --> T1
     Coordinator --> T2 & T3 & T5
     Generalist --> T6
+    Librarian --> T7
 ```
 
 The architecture separates three concerns cleanly:
@@ -111,7 +113,7 @@ The architecture separates three concerns cleanly:
 | ------- | --------------- | ---------------- |
 | **Configuration** | Declarative agent definitions | `swarm/config/swarm_config.yaml` (YAML) |
 | **Registry** | Agent lifecycle, tool binding, persistence | `SwarmRegistry` (`swarm/registry.py`) |
-| **Tools** | Capabilities agents can invoke | `swarm/tools/` (`orchestration`, `artifacts`, `media`, `slidev`, `search`, `environment`) |
+| **Tools** | Capabilities agents can invoke | `swarm/tools/` (`orchestration`, `artifacts`, `media`, `slidev`, `search`, `environment`, `wiki`) |
 
 ---
 
@@ -141,16 +143,16 @@ When `spawn_agent` is called with `persist=True` (the default), the new agent is
 
 ## The Configuration Layer: `swarm/config/swarm_config.yaml`
 
-The configuration file ([swarm/config/swarm_config.yaml](../../swarm/config/swarm_config.yaml), overridable via `SWARM_CONFIG_PATH`) is the single source of truth for the swarm's composition. Out of the box, it defines **24 specialist agents** across orchestration, research, engineering & ops, children's content, solopreneur business, creative media, multi-media generation, and knowledge curation — using `gemini-3.8-flash` as `swarm.default_model` with tiered Gemini models (`gemini-4-carbon`, `gemini-4-neon`, `gemini-3.8-flash`, `gemini-3.5-flash-lite`) matched to each specialist's role:
+The configuration file ([swarm/config/swarm_config.yaml](../../swarm/config/swarm_config.yaml), overridable via `SWARM_CONFIG_PATH`) is the single source of truth for the swarm's composition. Out of the box, it defines **26 agents** (the root `coordinator`, an independent `verifier`, and 24 specialists) across orchestration, research, engineering & ops, children's content, solopreneur business, creative media, multi-media generation, and knowledge curation — using `gemini-3.5-flash` as `swarm.default_model` with tiered Gemini models (`gemini-4-carbon`, `gemini-4-neon`, `gemini-3.5-flash`, `gemini-3.5-flash-lite`) matched to each specialist's role. It also defines 5 agent teams (four `supervisor` teams and one `sequential` pipeline):
 
 ```yaml
 version: '1.0'
 swarm:
-  name: adk_agent_swarm
-  default_model: gemini-3.8-flash
+  name: adk_swarm
+  default_model: gemini-3.5-flash
   fallback_models:
+    - gemini-3.5-flash
     - gemini-3.8-flash
-    - gemini-2.5-flash
   auto_fallback: true
   shared_state:
     task_board: []
@@ -160,33 +162,58 @@ agents:
   - name: coordinator
     role: Swarm Orchestrator and Dispatcher
     is_root: true
-    model: gemini-4-neon
+    model: gemini-3.5-flash
     instruction: |
       You are the Coordinator of an ADK Agent Swarm.
-      You coordinate tasks across available specialists.
-      If a required specialist does not exist, use `spawn_agent`
-      (with persist=True) to create one permanently.
       ...
+      Multi-step Workflow:
+      1. Save `plan.md` (`save_file_as_artifact`) and initialize `update_plan_steps`.
+      2. Delegate subtasks; require each agent to save `walkthroughs/<agent_name>.md`.
+      3. Update `update_plan_steps`, then delegate to `verifier` and call `record_verify_attempt`.
+      4. On failure with `can_retry=True`, delegate targeted fixes and re-verify (max 3 attempts).
+      5. Save the final `walkthrough.md` with observed verification results.
     tools:
       - spawn_agent
       - list_swarm_agents
+      - create_team
+      - list_teams
+      - set_agent_model
       - delegate_to_agent
+      - update_plan_steps
+      - record_verify_attempt
       - save_file_as_artifact
-      - load_file_artifact
+      - load_file_as_artifact
       - list_session_artifacts
       - get_weather_forecast
       - get_current_datetime
+      - wiki_read
+      - wiki_search
+      - wiki_list
+      - wiki_backlinks
+
+  - name: verifier
+    role: Independent Plan & Walkthrough Verifier
+    model: gemini-3.5-flash
+    instruction: |
+      You are an independent verifier for the ADK Agent Swarm.
+      Load `plan.md` and `walkthroughs/*.md`, check whether every
+      acceptance criterion is backed by concrete evidence, and
+      return a concise PASS or FAIL status...
+    tools:
+      - load_file_as_artifact
+      - list_session_artifacts
+      - save_file_as_artifact
 
   - name: researcher
     role: General Technical Researcher
-    model: gemini-3.8-flash
+    model: gemini-3.5-flash
     instruction: |
-      You are an expert researcher. Use `skills`, `google_search`
+      You are an expert researcher. Use `skills`, `serper_search`
       (1-3 focused queries), and `mcp_fetch` to find accurate,
       up-to-date web information...
     tools:
       - skills
-      - google_search
+      - serper_search
       - mcp_fetch
       - get_current_datetime
       - get_weather_forecast
@@ -218,7 +245,7 @@ The `SwarmRegistry` class ([swarm/registry.py](../../swarm/registry.py)) is the 
 
 ```python
 class SwarmRegistry:
-    def __init__(self, default_model: str = "gemini-3.8-flash"):
+    def __init__(self, default_model: str = "gemini-3.5-flash"):
         self.agents: dict[str, Agent] = {}
         self.tool_catalog: dict[str, Any] = {}
         self.root_agent_name: str | None = None
@@ -293,11 +320,11 @@ The deduplication guard ensures idempotency — spawning the same agent name twi
 
 ## Tool System Deep Dive
 
-All tools are modularized under [swarm/tools/](../../swarm/tools/) (`orchestration.py`, `artifacts.py`, `media.py`, `slidev.py`, `search.py`, and `environment.py`) and follow a consistent pattern: they accept typed parameters, return structured dictionaries with a `status` field, and gracefully handle errors.
+All tools are modularized under [swarm/tools/](../../swarm/tools/) (`orchestration.py`, `artifacts.py`, `media.py`, `slidev.py`, `search.py`, `environment.py`, and `wiki.py`) and follow a consistent pattern: they accept typed parameters, return structured dictionaries with a `status` field, and gracefully handle errors.
 
 ### Factory Pattern for Registry-Bound Tools
 
-Tools that need access to the registry (`spawn_agent`, `list_swarm_agents`, `delegate_to_agent`) are created via `create_orchestration_tools(registry)` in [swarm/tools/orchestration.py](../../swarm/tools/orchestration.py) and re-exported with the artifact and environment tools by `create_swarm_tools(registry)` in [swarm/tools/\_\_init\_\_.py](../../swarm/tools/__init__.py):
+Tools that need access to the registry (`spawn_agent`, `list_swarm_agents`, `delegate_to_agent`, `create_team`, `list_teams`, `update_plan_steps`, `record_verify_attempt`) are created via `create_orchestration_tools(registry)` in [swarm/tools/orchestration.py](../../swarm/tools/orchestration.py) and re-exported with the artifact, environment, and wiki tools by `create_swarm_tools(registry)` in [swarm/tools/\_\_init\_\_.py](../../swarm/tools/__init__.py):
 
 ```python
 def create_orchestration_tools(registry: SwarmRegistry) -> list[Callable]:
@@ -315,7 +342,20 @@ def create_orchestration_tools(registry: SwarmRegistry) -> list[Callable]:
         # and propagate artifact_delta back to the parent session
         return {"status": "success", "agent": agent_name, "output": output_text}
 
-    return [spawn_agent, list_swarm_agents, delegate_to_agent]
+    def create_team(name, pattern, members, tool_context=None):
+        # Persist a new supervisor/sequential team to YAML
+        return {"status": "success", "team": {...}}
+
+    def update_plan_steps(steps, tool_context=None):
+        # Track plan.md step statuses (pending / in_progress / done)
+        return {"status": "success", "steps": [...]}
+
+    def record_verify_attempt(status, can_retry, issues, tool_context=None):
+        # Record a verifier PASS/FAIL attempt and its retry budget
+        return {"status": "success", "attempt": {...}}
+
+    return [spawn_agent, list_swarm_agents, delegate_to_agent,
+            create_team, list_teams, update_plan_steps, record_verify_attempt]
 ```
 
 This closure-based factory avoids globals and makes testing straightforward — inject a mock registry and get mock tools.
@@ -324,7 +364,7 @@ This closure-based factory avoids globals and makes testing straightforward — 
 
 The swarm ships with three environment-awareness tools plus a Google Search wrapper:
 
-**`google_search`** — An `AgentTool` wrapping a dedicated search sub-agent that uses ADK's built-in `google_search` tool. The Gemini API does not allow mixing the built-in `google_search` tool with custom function-calling tools on the same agent, so multi-tool agents (`researcher`, `generalist`) get search through this wrapper. Instructions limit it to 1–3 focused queries per request.
+**`google_search`** — An `AgentTool` wrapping a dedicated search sub-agent that uses ADK's built-in `google_search` tool. The Gemini API does not allow mixing the built-in `google_search` tool with custom function-calling tools on the same agent, so this wrapper exists for agents that must search without pulling in `SERPER_API_KEY`. In the default configuration it is registered in the catalog but unassigned — all search-capable agents (`generalist`, `researcher`, `security_auditor`, …) use `serper_search` instead. Instructions limit search to 1–3 focused queries per request.
 
 **`serper_search`** — Production web search via the Serper API (google.serper.dev). Returns organic results, Knowledge Graph entries, and "People Also Ask" data:
 
@@ -602,7 +642,7 @@ By exporting `app` and `root_agent` at the package level, the ADK CLI discovers 
 
 ## Testing Strategy
 
-The modular test suite under [tests/](../../tests/) (`conftest.py`, `test_registry.py`, `test_model_fallback.py`, `test_tools.py`, `test_media.py`, `test_mcp.py`, `test_server.py`) validates the system at multiple levels:
+The modular test suite under [tests/](../../tests/) (`conftest.py`, `test_registry.py`, `test_model_fallback.py`, `test_tools.py`, `test_search.py`, `test_media.py`, `test_mcp.py`, `test_teams.py`, `test_wiki.py`, `test_wiki_tools.py`, `test_dashboard.py`, `test_server.py`) validates the system at multiple levels:
 
 ### Configuration & Hierarchy Tests
 
@@ -662,6 +702,10 @@ async def test_artifact_tools():
 - `tests/test_tools.py` tests `serper_search` with both error cases (missing API key, empty query) and mocked success responses, `export_slidev_deck` validation and mocked PDF export, `start_slidev_server` / `stop_slidev_server` lifecycle and hot-reload reuse, plus weather and datetime tools (including invalid-timezone UTC fallback).
 - `tests/test_media.py` tests `generate_image` (Imagen & Gemini), `generate_video` (Veo text-to-video & image-to-video polling), `generate_voice` (single- and multi-speaker WAV wrapping), `generate_music` (Lyria RealTime stereo WAV streaming), and the 5 media specialist agents in `swarm_config.yaml`.
 - `tests/test_model_fallback.py` covers automatic `FallbackModel` resolution, transparent 429/500 in-flight failover, delegation recovery to `default_model`, and runtime `set_agent_model` execution with/without YAML persistence.
+- `tests/test_teams.py` validates loading configured teams from YAML, runtime `create_team` across all patterns, YAML persistence, and validation errors.
+- `tests/test_wiki.py` / `tests/test_wiki_tools.py` cover wiki write/read/list/log, search ranking with tag filters, backlinks, linting, and path-traversal blocking.
+- `tests/test_search.py` validates the `google_search` `AgentTool` wrapper construction.
+- `tests/test_dashboard.py` validates the dashboard HTML, `/api/swarm/summary` & `/api/swarm/roster` counts, packaged skill discovery, MCP endpoint secret redaction, and the `/api/wiki/graph` endpoint.
 - `tests/test_mcp.py` validates MCP config loading (missing file, invalid JSON, stdio, SSE/HTTP, `disabled` servers), default/custom timeouts, agent tool resolution, and graceful session shutdown.
 - `tests/test_server.py` validates FastAPI app discovery (`/list-apps`), session creation/deletion lifecycle, SQLite & filesystem storage URIs, `EventsCompactionConfig`, and CORS headers.
 
@@ -738,7 +782,7 @@ Every artifact is versioned and shared across the parent session, the newly spaw
 | ----------- | ----------- | --------- |
 | Runtime | Python | ≥ 3.13 |
 | Agent Framework | Google ADK | ≥ 2.15.0 |
-| LLM | Tiered Gemini (`gemini-4-carbon`, `gemini-4-neon`, `gemini-3.8-flash`, `gemini-3.5-flash-lite`) | — |
+| LLM | Tiered Gemini (`gemini-4-carbon`, `gemini-4-neon`, `gemini-3.5-flash`, `gemini-3.5-flash-lite`; fallback chain adds `gemini-3.8-flash`) | — |
 | Multi-Media Gen | Google GenAI (Imagen 4, Veo 3, Gemini TTS, Lyria RealTime) | — |
 | Slidev Presentations | `@slidev/cli` (live preview server) + Playwright Chromium (PDF export) | — |
 | HTTP Server | FastAPI + Uvicorn (via `get_fast_api_app`) | — |

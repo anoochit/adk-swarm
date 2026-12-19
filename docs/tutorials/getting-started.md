@@ -1,6 +1,6 @@
 # Tutorial: Getting Started with ADK Agent Swarm
 
-In this tutorial, you will set up **ADK Agent Swarm** locally, run your first multi-agent session, dynamically spawn a new specialist agent, and explore key real-world use cases (business planning, live Slidev presentations, multi-media asset generation, deep code reviews, live market research, and MCP-powered web fetching) while inspecting persisted YAML configurations and versioned session artifacts.
+In this tutorial, you will set up **ADK Agent Swarm** locally, run your first multi-agent session, dynamically spawn a new specialist agent, and explore key real-world use cases (business planning, live Slidev presentations, multi-media asset generation, deep code reviews, live market research, MCP-powered web fetching, and plan-tracked work with independent verification) while inspecting persisted YAML configurations and versioned session artifacts.
 
 ## Prerequisites
 
@@ -25,7 +25,7 @@ Verify your environment by running the test suite:
 uv run pytest -v
 ```
 
-You should see all tests in `tests/test_registry.py`, `tests/test_model_fallback.py`, `tests/test_tools.py`, `tests/test_media.py`, `tests/test_mcp.py`, and `tests/test_server.py` pass.
+You should see all tests in `tests/test_registry.py`, `tests/test_model_fallback.py`, `tests/test_tools.py`, `tests/test_search.py`, `tests/test_teams.py`, `tests/test_wiki.py`, `tests/test_wiki_tools.py`, `tests/test_media.py`, `tests/test_mcp.py`, `tests/test_dashboard.py`, and `tests/test_server.py` pass.
 
 ---
 
@@ -66,7 +66,7 @@ In the chat box, ask the root `coordinator`:
 
 > *"What specialists are currently available in the swarm?"*
 
-The coordinator invokes `list_swarm_agents` and returns the roster of **24 pre-built agents** loaded from `swarm/config/swarm_config.yaml` (including `researcher`, `code_reviewer`, `security_auditor`, `story_writer`, `cmo_growth_hacker`, `slide_designer`, `media_producer`, `image_generator`, `video_generator`, `voice_artist`, `music_composer`, `librarian`, and more).
+The coordinator invokes `list_swarm_agents` and returns the roster of **26 pre-built agents** loaded from `swarm/config/swarm_config.yaml` (including `verifier`, `researcher`, `code_reviewer`, `security_auditor`, `python_developer`, `story_writer`, `cmo_growth_hacker`, `slide_designer`, `media_producer`, `image_generator`, `video_generator`, `voice_artist`, `music_composer`, `librarian`, and more).
 
 ---
 
@@ -136,7 +136,7 @@ What happens:
 
 ## Step 9: Multi-Media Production Pipeline (Image, Video, Voice, Music)
 
-The swarm comes pre-configured with Google GenAI media tools (`generate_image`, `generate_video`, `generate_voice`, `generate_music`) and a dedicated creative team (`media_producer`, `image_generator`, `video_generator`, `voice_artist`, `music_composer`):
+The swarm comes pre-configured with Google GenAI media tools (`generate_image`, `generate_video`, `generate_voice`, `generate_music`) and a dedicated creative team — `media_production_team` (`media_producer`, `video_scriptwriter`, `image_generator`, `video_generator`, `voice_artist`, `music_composer`):
 
 > *"Produce a complete 10-second product launch teaser for an artisanal AI coffee roaster: generate a cinematic hero image, animate it into a video clip, record an energetic voiceover, and compose an upbeat lo-fi backing track."*
 
@@ -161,7 +161,7 @@ What happens:
 
 1. `code_reviewer` (powered by `gemini-4-carbon`) evaluates code structure, error handling paths, concurrency safety, and type soundness, outputting `code_review_report.md`.
 2. `security_auditor` (powered by `gemini-4-carbon`) conducts threat modeling, scans for OWASP Top 10 vulnerabilities, verifies current CVEs and advisories via `serper_search`, evaluates secret exposure risks, and checks session fixation mitigations — ranking findings by severity with concrete reproduction steps and fixes, saving `security_audit.md`.
-3. `docker_engineer` (powered by `gemini-3.8-flash`) drafts a minimal, multi-stage, non-root `Dockerfile` and hardened `docker-compose.yaml` with resource limits, saving `docker_hardening.md`.
+3. `docker_engineer` (powered by `gemini-3.5-flash`) drafts a minimal, multi-stage, non-root `Dockerfile` and hardened `docker-compose.yaml` with resource limits, saving `docker_hardening.md`.
 
 ---
 
@@ -175,7 +175,7 @@ What happens:
 
 1. `coordinator` delegates the task to `researcher`.
 2. `researcher` discovers and loads the `market-research` skill (`swarm/skills/market-research/SKILL.md`) using its `skills` toolset (`list_skills`, `load_skill`).
-3. Following the skill's methodology, `researcher` issues up to 3 focused `google_search` queries to gather real-time data on framework releases, GitHub adoption, and ecosystem trends.
+3. Following the skill's methodology, `researcher` issues up to 3 focused `serper_search` queries to gather real-time data on framework releases, GitHub adoption, and ecosystem trends.
 4. `researcher` synthesizes a structured SWOT matrix covering Strengths, Weaknesses, Opportunities, and Threats, and saves `frameworks_swot.md` as a session artifact.
 
 ---
@@ -193,6 +193,24 @@ What happens:
 3. The researcher summarizes the content and saves `release_notes_summary.md` as a session artifact.
 
 Need more servers (filesystem, GitHub, databases, browsers)? See [Connect & Use MCP Tools](../how-to/use-mcp-tools.md).
+
+---
+
+## Step 13: Multi-Step Work with Plan Tracking & Independent Verification
+
+For larger deliverables the coordinator follows the plan/verify workflow baked into its instructions:
+
+> *"Research three deployment options for our agent backend, save a plan, and have the verifier sign off before you write the final walkthrough."*
+
+What happens:
+
+1. `coordinator` saves `plan.md` as an artifact and records its steps with `update_plan_steps(steps=[...])` (statuses: `pending`, `in_progress`, `done`).
+2. Subtasks are delegated to specialists; each saves `walkthroughs/<agent_name>.md` as evidence.
+3. `coordinator` updates the plan, then delegates to the independent `verifier`, which loads `plan.md` and the walkthroughs in parallel and returns a concise `PASS` or `FAIL` with any failing criteria.
+4. The result is recorded with `record_verify_attempt(status, can_retry, issues)` — on `FAIL` with `can_retry=True` the coordinator delegates targeted fixes and re-verifies (max 3 attempts).
+5. The final `walkthrough.md` is saved with the observed verification results.
+
+You can also dispatch work to a whole configured team (see [Configured Agent Teams](../reference/configuration.md#configured-agent-teams)) — for example, *"Have `media_production_team` produce a teaser package"* — via `delegate_to_agent(team_name="media_production_team", ...)`, or ask the coordinator to mint a new team at runtime with `create_team`.
 
 ---
 

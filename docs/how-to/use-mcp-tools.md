@@ -85,13 +85,13 @@ To equip an agent in [swarm/config/swarm_config.yaml](../../swarm/config/swarm_c
 agents:
   - name: researcher
     role: General Technical Researcher
-    model: gemini-3.8-flash
+    model: gemini-3.5-flash
     instruction: |
       You are an expert researcher. Use `mcp_fetch` to extract web content,
-      `google_search` for search queries, and `skills` for structured market research.
+      `serper_search` for search queries, and `skills` for structured market research.
     tools:
       - skills
-      - google_search
+      - serper_search
       - mcp_fetch
       - save_file_as_artifact
       - load_file_artifact
@@ -108,7 +108,7 @@ The root `coordinator` can also equip dynamically spawned agents with MCP tools.
 > *"Spawn a file management specialist named `file_organizer` with the `mcp_filesystem` tool to organize the reports under `./data`."*
 
 ### In Python Code
-`swarm.agent` exposes the built `app`/`root_agent` (the registry stays internal), so programmatic spawning builds its own registry and loads the MCP config into its tool catalog first:
+`swarm.agent` exposes the built `app` / `root_agent` (and a module-level `registry` — `main.py` imports it to serve the roster/telemetry endpoints). For standalone programmatic spawning, build your own registry and load the MCP config into its tool catalog first:
 
 ```python
 from swarm.registry import SwarmRegistry
@@ -134,11 +134,12 @@ new_agent = registry.spawn_runtime_agent(
 ## Step 4: Security & Environment Overrides
 
 ### Subprocess Execution Safeguard
-By default, `SwarmRegistry.load_mcp_toolsets()` enables `_set_allow_config_stdio_servers(True)` so trusted local configs can run CLI commands. You can also explicitly control this via your `.env` file:
+By default, `SwarmRegistry.load_mcp_toolsets()` enables `_set_allow_config_stdio_servers(True)` unconditionally so trusted local configs can run CLI commands. The `ADK_ALLOW_CONFIG_STDIO_MCP_SERVERS` variable is **not read by this repo** — it only matters for other ADK entry points that load `mcp.json` themselves:
 
 ```env
 # Optional environment overrides
 SWARM_MCP_CONFIG_PATH=/custom/path/to/mcp.json
+# Only affects other ADK entry points, not SwarmRegistry:
 ADK_ALLOW_CONFIG_STDIO_MCP_SERVERS=1
 ```
 

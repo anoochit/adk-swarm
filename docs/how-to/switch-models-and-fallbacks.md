@@ -9,7 +9,7 @@ This guide explains how to dynamically change agent LLM models at runtime and co
 To prevent API outages or quota limits on high-tier models (such as `gemini-4-carbon` or `gemini-4-neon`) from crashing multi-agent coordination, ADK Agent Swarm provides three layers of resilience:
 
 1. **Tier 1 (In-Flight Transparent Failover)**: Uses Google ADK's native `FallbackModel` inside the model invocation loop. Retriable errors immediately trigger request rollback and seamless failover to the next model in the chain within the exact same turn.
-2. **Tier 2 (Delegation Runtime Error Recovery)**: If an unhandled model exception escapes during `delegate_to_agent`, the orchestrator switches the agent's model to `default_model` (`gemini-3.8-flash`) and retries the task once before reporting an error.
+2. **Tier 2 (Delegation Runtime Error Recovery)**: If an unhandled model exception escapes during `delegate_to_agent`, the orchestrator switches the agent's model to `default_model` (`gemini-3.5-flash`) and retries the task once before reporting an error.
 3. **Tier 3 (Dynamic Runtime Model Switching)**: The coordinator agent and users can inspect and change any agent's LLM model on the fly using `set_agent_model`, with optional permanent configuration persistence.
 
 ---
@@ -21,11 +21,11 @@ In [swarm/config/swarm_config.yaml](../../swarm/config/swarm_config.yaml), defin
 ```yaml
 version: '1.0'
 swarm:
-  name: adk_agent_swarm
-  default_model: gemini-3.8-flash
+  name: adk_swarm
+  default_model: gemini-3.5-flash
   fallback_models:
+    - gemini-3.5-flash
     - gemini-3.8-flash
-    - gemini-2.5-flash
   auto_fallback: true
 ```
 
@@ -40,7 +40,7 @@ agents:
 ```
 is automatically instantiated as:
 ```python
-FallbackModel(models=["gemini-4-carbon", "gemini-3.8-flash"])
+FallbackModel(models=["gemini-4-carbon", "gemini-3.5-flash"])
 ```
 
 ### Explicit Per-Agent Fallbacks
@@ -106,9 +106,9 @@ for a in agents:
 
 Sample output:
 ```
-Agent: coordinator, Primary Model: gemini-4-neon, Fallbacks: ['gemini-3.8-flash']
-Agent: code_reviewer, Primary Model: gemini-4-carbon, Fallbacks: ['gemini-3.8-flash']
-Agent: generalist, Primary Model: gemini-3.8-flash, Fallbacks: ['gemini-2.5-flash']
+Agent: coordinator, Primary Model: gemini-3.5-flash, Fallbacks: ['gemini-3.8-flash']
+Agent: code_reviewer, Primary Model: gemini-4-carbon, Fallbacks: ['gemini-3.5-flash']
+Agent: generalist, Primary Model: gemini-3.5-flash, Fallbacks: ['gemini-3.8-flash']
 ```
 
 ---
@@ -129,7 +129,7 @@ When `coordinator` invokes `delegate_to_agent(agent_name="researcher", task_prom
      "agent": "researcher",
      "output": "...",
      "model_fallback_recovered": true,
-     "fallback_note": "Execution failed on primary model (...). Automatically fell back and recovered using default model 'gemini-3.8-flash'."
+     "fallback_note": "Execution failed on primary model (...). Automatically fell back and recovered using default model 'gemini-3.5-flash'."
    }
    ```
 

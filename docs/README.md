@@ -26,7 +26,7 @@ docs/
 │   ├── add-agent-skill.md                 # Authoring SKILL.md packages
 │   └── deploy-with-docker.md              # Docker, Compose profiles & universal deployment
 ├── reference/
-│   ├── configuration.md                   # swarm_config.yaml schema, 24-agent roster & 5 agent teams
+│   ├── configuration.md                   # swarm_config.yaml schema, 26-agent roster & 5 agent teams
 │   ├── tools-api.md                       # Tool signatures, return schemas & SwarmRegistry API
 │   └── server-and-env.md                  # FastAPI server, ADK CLI, URIs & environment variables
 ├── explanation/

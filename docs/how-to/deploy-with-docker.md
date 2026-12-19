@@ -29,6 +29,15 @@ What is persisted automatically:
 - **Sessions, memory & artifacts**: Stored in the named Docker volume `adk_data` mounted at `/app/.adk`.
 - **Dynamically spawned agents**: `./swarm/config` is bind-mounted at `/app/swarm/config` so `spawn_agent(..., persist=True)` writes directly to `swarm/config/swarm_config.yaml` on the host.
 
+> ⚠️ **The second-brain wiki is not mounted by default.** `wiki/` is baked into the image at build time (default root `/app/wiki`, overridable via `SWARM_WIKI_DIR`), so `wiki_write` / `wiki_lint` changes are lost on `docker compose up -d --build`. To persist it, add a bind mount next to the other volumes in `docker-compose.yaml`:
+>
+> ```yaml
+>     volumes:
+>       - adk_data:/app/.adk
+>       - ./swarm/config:/app/swarm/config
+>       - ./wiki:/app/wiki        # persist the second-brain wiki
+> ```
+
 ---
 
 ## 2. Enable PostgreSQL 17 for Sessions (`--profile postgres`)

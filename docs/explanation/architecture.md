@@ -23,7 +23,7 @@ flowchart TD
     end
 
     Coordinator <-->|Orchestration Tools| Registry
-    Coordinator -->|delegate_to_agent / sub_agents| Specialists[24 Specialist Agents]
+    Coordinator -->|delegate_to_agent / sub_agents| Specialists[25 Specialist Agents]
 
     subgraph Persistence
         Sessions[(SQLite / PostgreSQL Sessions)]
@@ -36,7 +36,7 @@ flowchart TD
     FastAPI --> Memory
     FastAPI --> Artifacts
     Specialists -.->|Inherited artifact_service & artifact_delta| Artifacts
-    Root -.->|recall: wiki_read / wiki_search / wiki_backlinks| Wiki
+    Coordinator -.->|recall: wiki_read / wiki_search / wiki_backlinks| Wiki
     Specialists -.->|librarian: wiki_write / wiki_lint| Wiki
 ```
 
@@ -62,7 +62,7 @@ To avoid rewriting connectors for every database, SaaS platform, or filesystem i
 
 ### 4. Coordinator as an LLM Agent (Not a Hard-Coded Router)
 
-The root `coordinator` is a full ADK `Agent` with orchestration tools (`list_swarm_agents`, `delegate_to_agent`, `spawn_agent`). Instead of static keyword routing, it reasons about the user's goal, inspects the roster, chains multiple specialists, or spawns a brand-new specialist when none fits.
+The root `coordinator` is a full ADK `Agent` with orchestration tools (`spawn_agent`, `list_swarm_agents`, `delegate_to_agent`, `create_team`, `list_teams`, `set_agent_model`, `update_plan_steps`, `record_verify_attempt`), plus recall tools (`wiki_read`, `wiki_search`, `wiki_list`, `wiki_backlinks`) and the session artifact tools. Instead of static keyword routing, it reasons about the user's goal, inspects the roster, chains multiple specialists, or spawns a brand-new specialist when none fits. For multi-step deliverables it follows a plan/verify loop: save `plan.md`, track steps with `update_plan_steps`, collect per-agent `walkthroughs/*.md`, and have the independent `verifier` agent score the evidence — `record_verify_attempt` decides whether another fix/verify cycle is allowed (max 3 attempts) before the final `walkthrough.md` is written.
 
 ### 5. Dual Delegation Patterns & Artifact Scope Inheritance
 
@@ -89,7 +89,7 @@ For storage, `main.py` defaults to zero-config local persistence (`.adk/sessions
 
 Real-world AI systems must survive model quota spikes, rate limits, and outages without crashing multi-agent coordination. ADK Agent Swarm implements a 3-tier resilience architecture:
 
-1. **Tier 1 (In-Flight Transparent Failover)**: Specialists using high-tier models (e.g., `gemini-4-carbon`, `gemini-4-neon`) are wrapped in ADK's `FallbackModel`. If the primary model returns a retriable HTTP error (429 Rate Limit / Quota, 500, 502, 503 Service Unavailable, 504 Timeout), ADK transparently rolls back request state and fails over to the backup model (e.g. `gemini-3.8-flash`) within the exact same turn.
+1. **Tier 1 (In-Flight Transparent Failover)**: Specialists using high-tier models (e.g., `gemini-4-carbon`, `gemini-4-neon`) are wrapped in ADK's `FallbackModel`. If the primary model returns a retriable HTTP error (429 Rate Limit / Quota, 500, 502, 503 Service Unavailable, 504 Timeout), ADK transparently rolls back request state and fails over through `swarm.fallback_models` (`gemini-3.5-flash`, then `gemini-3.8-flash`) within the exact same turn.
 2. **Tier 2 (Delegation Runtime Error Recovery)**: If an unhandled model exception escapes to `delegate_to_agent`, the delegator catches the error, switches the target agent's model to `default_model`, and retries the subtask once, returning the output with a clear fallback recovery notice.
 3. **Tier 3 (Dynamic Runtime Model Switching)**: The coordinator and users can dynamically inspect and switch any agent's LLM model on the fly using `set_agent_model(name, model, persist)`. If `persist=True`, the change is permanently recorded in `swarm/config/swarm_config.yaml`.
 
