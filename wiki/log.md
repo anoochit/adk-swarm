@@ -56,3 +56,7 @@ Append-only chronological log of wiki ingestions, updates, and maintenance.
 - **2026-12-19 09:34 UTC** | `weather/today.md` — Decommission today's weather report and remove weather data per user request
 - **2026-12-19 09:34 UTC** | `index.md` — Remove weather report entries and weather section from index.md
 - **2026-12-19 09:38 UTC** | `walkthroughs/librarian.md` — Update librarian walkthrough with comprehensive wiki audit, schema validation, link validity, and graph topology findings
+- **2026-12-19 09:50 UTC** | `walkthroughs/librarian.md` — Fix literal wikilink syntax in text to resolve broken wikilink lint errors
+- **2026-12-19 09:55 UTC** | `walkthroughs/librarian.md` — Create comprehensive wiki maintenance audit and health report
+- **2026-12-19 09:55 UTC** | `walkthroughs/librarian.md` — Fix literal bracket text in walkthroughs/librarian.md to satisfy wiki_lint
+- **2026-12-19 09:55 UTC** | `index.md` — Update index.md to catalog archive weather pages and librarian walkthrough report

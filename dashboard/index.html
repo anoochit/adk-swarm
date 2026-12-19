@@ -199,9 +199,19 @@
   .msg-body {
     background: var(--panel-2); border: 1px solid var(--border);
     border-radius: 10px; padding: 10px 13px; white-space: pre-wrap;
-    word-break: break-word;
+    word-break: break-word; line-height: 1.5;
   }
+  .msg-body:empty { display: none; }
   .msg.user .msg-body { background: rgba(88, 166, 255, 0.12); border-color: rgba(88, 166, 255, 0.35); }
+  .msg.assistant .msg-body { white-space: normal; line-height: 1.55; }
+  .msg-meta { display: flex; align-items: center; gap: 8px; }
+  .msg-copy {
+    opacity: 0; transition: opacity .15s; background: transparent; border: 1px solid var(--border);
+    color: var(--muted); border-radius: 5px; padding: 1px 6px; font-size: 11px;
+    font-family: var(--mono); cursor: pointer;
+  }
+  .msg:hover .msg-copy, .msg-copy:focus-visible { opacity: 1; }
+  .msg-copy:hover { color: var(--text); border-color: var(--accent); }
   .msg-thought {
     font-size: 12.5px; color: var(--muted); font-style: italic;
     border-left: 2px solid var(--border); padding: 2px 10px; margin-bottom: 5px;
@@ -1357,12 +1367,30 @@ class EventRenderer {
     this.last = null;     // { el, inv } last assistant bubble
   }
 
+  _isNearBottom() {
+    return this.root.scrollHeight - this.root.scrollTop - this.root.clientHeight < 90;
+  }
+
+  _scrollToBottom(force) {
+    if (force || this._isNearBottom()) {
+      this.root.scrollTop = this.root.scrollHeight;
+    }
+  }
+
   _newBubble(ev) {
     const wrap = document.createElement("div");
     wrap.className = "msg assistant";
     const meta = document.createElement("div");
     meta.className = "msg-meta";
-    meta.textContent = (ev.author || "agent") + " · " + fmtTime(ev.timestamp);
+    const metaLabel = document.createElement("span");
+    metaLabel.textContent = (ev.author || "agent") + " · " + fmtTime(ev.timestamp);
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "msg-copy";
+    copyBtn.textContent = "Copy";
+    copyBtn.hidden = true;
+    meta.appendChild(metaLabel);
+    meta.appendChild(copyBtn);
     const thought = document.createElement("div");
     thought.className = "msg-thought";
     thought.hidden = true;
@@ -1373,14 +1401,18 @@ class EventRenderer {
     wrap.appendChild(thought);
     wrap.appendChild(body);
     wrap.appendChild(extras);
+    const shouldScroll = this._isNearBottom();
     this.root.appendChild(wrap);
-    this.root.scrollTop = this.root.scrollHeight;
+    this._scrollToBottom(shouldScroll);
+    const self = this;
     const bubble = {
       el: wrap, thought, body, extras, rawText: "",
       setText(text, thoughts) {
         this.rawText = text || "";
-        body.innerHTML = renderMd(this.rawText);
+        body.innerHTML = this.rawText ? renderMd(this.rawText) : "";
+        copyBtn.hidden = !this.rawText.trim();
         if (thoughts) { thought.textContent = thoughts; thought.hidden = false; }
+        this.scrollToBottom();
       },
       appendText(text, isThought) {
         if (isThought) {
@@ -1388,12 +1420,21 @@ class EventRenderer {
           thought.textContent += text;
         } else {
           this.rawText += text;
-          body.innerHTML = renderMd(this.rawText);
+          body.innerHTML = this.rawText ? renderMd(this.rawText) : "";
+          copyBtn.hidden = !this.rawText.trim();
         }
         this.scrollToBottom();
       },
-      scrollToBottom() { root.scrollTop = root.scrollHeight; },
+      scrollToBottom() { self._scrollToBottom(false); },
     };
+    copyBtn.addEventListener("click", async () => {
+      if (!bubble.rawText) return;
+      try {
+        await navigator.clipboard.writeText(bubble.rawText);
+        copyBtn.textContent = "Copied";
+        setTimeout(() => { copyBtn.textContent = "Copy"; }, 1500);
+      } catch (e) { /* clipboard unavailable */ }
+    });
     return bubble;
   }
 
