@@ -1,0 +1,55 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [v0.0.3] - 2026-12-19
+
+### Added
+- Guide for generating images with 9Router, with related documentation updates
+- `mcp_fetch` tool added to agent configuration for enhanced data retrieval
+- Comprehensive wiki audit report and an archive section in the wiki structure
+- New orchestration tools for plan updates and verification attempts
+
+### Changed
+- Refined librarian instructions for the second-brain wiki (ingestion and directory structure clarity)
+- Updated references to 9Router media tools across documentation
+
+### Removed
+- Deprecated weather report pages (decommissioned and archived)
+
+## [v0.0.2] - 2026-12-19
+
+Baseline before artifact-driven workflow. Large release covering MCP integration,
+multi-tier model resilience, multimedia generation, team orchestration, and the
+second-brain wiki.
+
+### Added
+- **MCP support**: Model Context Protocol toolset integration with configuration loading, session handling (with cold-start timeout tuning), an MCP tools guide, and an `mcp_fetch` tool
+- **Model resilience**: Multi-tiered model resilience with dynamic/runtime model switching and fallbacks
+- **Multimedia generation**: Tools and agents for image, video, voice, and music generation (via 9Router media endpoints), growing the specialist roster from 17 to 22 agents
+- **Team orchestration**: Agent team management and orchestration tools, including `create_team` and `list_teams` in the Tools API
+- **Second-brain wiki**: LLM wiki with CRUD tools, backlinks and linting, a wiki graph endpoint with dashboard tests, a Google search tool, and gitignored `wiki/` directory
+- **LanceDB**: Complete runnable LanceDB Markdown RAG implementation with Google ADK, plus integration guide
+- **Slidev**: Server management tools for live previews and stopping servers, with updated export functionality
+- **Docs**: Getting started tutorial with multi-specialist business strategy and media production pipeline examples, FileService & Artifact Storage architecture, configuration and presentation updates
+
+### Changed
+- Coordinator model updated to `gemini-4-neon` in `swarm_config.yaml`
+- Event rendering logic improved to handle additional event data
+
+### Fixed
+- Unused variables removed from `renderOverview` in `index.html`
+- Missing explanations for delegated tasks and agent spawning in the getting started tutorial
+- Test suite count updated in presentation documentation
+
+## [v0.0.1] - 2026-11-25
+
+### Added
+- Initial presentation markdown for ADK Agent Swarm documentation
+
+[v0.0.3]: https://github.com/anoochit/adk-swarm/compare/v0.0.2...v0.0.3
+[v0.0.2]: https://github.com/anoochit/adk-swarm/compare/v0.0.1...v0.0.2
+[v0.0.1]: https://github.com/anoochit/adk-swarm/releases/tag/v0.0.1
