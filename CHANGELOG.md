@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Revised built-in agent and team configurations in the roster
 - Updated tools API and environment variable documentation
 - Updated docs navigation and file layout to match current docs structure
+- Tightened second-brain wiki schema, index, and log rules
+- Normalized wiki page frontmatter refs, link conventions, and source citation format
 
 ## [v0.0.3] - 2026-12-19
 
