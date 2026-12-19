@@ -4,7 +4,7 @@ tags: [entity, proxy, llm-routing, tool, media-endpoints]
 updated_at: 2026-12-16
 sources:
   - sources/9router_google_adk_integration.md
-  - posts/adk-media-tools-9router-endpoints.md
+  - sources/adk-media-tools-9router-endpoints.md
   - https://github.com/decolua/9router
 ---
 
@@ -43,7 +43,7 @@ When invoked via LiteLLM:
 - The remainder (`kr/claude-sonnet-4.5`) reaches 9Router, which resolves the `kr/` routing prefix.
 
 ### Media Tool Integration with Google ADK
-For media routes, ADK agents define Python `async` functions with `ToolContext` injection. Binary outputs (images, MP3 audio) are written directly to ADK's `InMemoryArtifactService`, `FileArtifactService`, or `GcsArtifactService` using `tool_context.save_artifact()`. See [[posts/adk-media-tools-9router-endpoints|Media Tools for Google ADK Through 9Router's Media Endpoints]] for complete code and patterns.
+For media routes, ADK agents define Python `async` functions with `ToolContext` injection. Binary outputs (images, MP3 audio) are written directly to ADK's `InMemoryArtifactService`, `FileArtifactService`, or `GcsArtifactService` using `tool_context.save_artifact()`. See [[sources/adk-media-tools-9router-endpoints|Media Tools for Google ADK Through 9Router's Media Endpoints]] for complete code and patterns.
 
 ### Gotchas & Operational Considerations
 - **Function Calling in Fallbacks:** When using tool calling with agents, all models in 9Router's configured fallback chain must support OpenAI-compatible function calling to prevent silent execution failures upon failover.
@@ -53,4 +53,4 @@ For media routes, ADK agents define Python `async` functions with `ToolContext` 
 ## Related Pages
 - **Entities:** [[entities/google_adk]], [[entities/litellm]]
 - **Concepts:** [[concepts/model_routing_proxies]], [[concepts/google_adk_artifact_storage]]
-- **Sources & Posts:** [[sources/9router_google_adk_integration]], [[posts/adk-media-tools-9router-endpoints]]
+- **Sources & Posts:** [[sources/9router_google_adk_integration]], [[sources/adk-media-tools-9router-endpoints]]

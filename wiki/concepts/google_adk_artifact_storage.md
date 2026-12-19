@@ -4,7 +4,7 @@ tags: [concept, google-adk, storage, artifacts, file-service, multi-modal]
 updated_at: 2026-12-19
 sources:
   - sources/google_adk_fileservice_report.md
-  - posts/adk-media-tools-9router-endpoints.md
+  - sources/adk-media-tools-9router-endpoints.md
 ---
 
 # Google ADK FileService & Artifact Storage Architecture
@@ -159,7 +159,7 @@ async def generate_chart_tool(data_json: str, tool_context: ToolContext) -> dict
 
 ### 3. Binary Media Generation & Transcription in Tools
 
-In multi-modal integrations with proxies like [[entities/9router|9Router]], tools return raw image bytes or MP3 audio data and store them as session artifacts via `ToolContext`. Upstream tools can then load these artifacts for speech-to-text transcription without passing binary payloads through model prompts. See [[posts/adk-media-tools-9router-endpoints|Media Tools for Google ADK Through 9Router's Media Endpoints]] for complete implementations of:
+In multi-modal integrations with proxies like [[entities/9router|9Router]], tools return raw image bytes or MP3 audio data and store them as session artifacts via `ToolContext`. Upstream tools can then load these artifacts for speech-to-text transcription without passing binary payloads through model prompts. See [[sources/adk-media-tools-9router-endpoints|Media Tools for Google ADK Through 9Router's Media Endpoints]] for complete implementations of:
 - `generate_image`: stores binary PNGs returned from `/v1/images/generations` via `tool_context.save_artifact`.
 - `synthesize_speech`: stores raw MP3 audio from `/v1/audio/speech` via `tool_context.save_artifact`.
 - `transcribe_audio`: retrieves stored audio parts via `tool_context.load_artifact` and posts them to `/v1/audio/transcriptions`.
@@ -179,4 +179,4 @@ In multi-modal integrations with proxies like [[entities/9router|9Router]], tool
 - **Entities:** [[entities/google_adk|Google Agent Development Kit (ADK)]], [[entities/9router|9Router]]
 - **Concepts:** [[concepts/lancedb_adk_rag|LanceDB Markdown RAG in Google ADK]], [[concepts/model_routing_proxies|Model Routing & LLM Proxies in Agent Frameworks]]
 - **Syntheses:** [[syntheses/google_adk_production_architecture|Production Agent Architecture with Google ADK: Model Routing, In-Process Vector RAG, and Artifact Storage]]
-- **Sources & Posts:** [[sources/google_adk_fileservice_report|Google ADK FileService & Artifact Storage Technical Report]], [[posts/adk-media-tools-9router-endpoints|Media Tools for Google ADK Through 9Router's Media Endpoints]]
+- **Sources & Posts:** [[sources/google_adk_fileservice_report|Google ADK FileService & Artifact Storage Technical Report]], [[sources/adk-media-tools-9router-endpoints|Media Tools for Google ADK Through 9Router's Media Endpoints]]

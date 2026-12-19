@@ -7,7 +7,7 @@ sources:
   - sources/lancedb_markdown_google_adk_guide.md
   - sources/google_adk_fileservice_report.md
   - sources/lancedb_adk_markdown_rag_implementation.md
-  - posts/adk-media-tools-9router-endpoints.md
+  - sources/adk-media-tools-9router-endpoints.md
 ---
 
 # Google Agent Development Kit (ADK)
@@ -39,7 +39,7 @@ Google ADK cleanly separates conversational context state (`SessionState`) from 
 - **Append-Only Versioning:** Artifact writes automatically auto-increment versions (`1`, `2`, `3`...). Queries default to retrieving the latest version while retaining access to historical revisions.
 - **Tool Context Integration:** Agents and tools interact with storage asynchronously via `ToolContext` (`await tool_context.save_artifact(...)` and `await tool_context.load_artifact(...)`).
 
-See [[concepts/google_adk_artifact_storage|Google ADK FileService & Artifact Storage Architecture]] for details and code examples, and [[posts/adk-media-tools-9router-endpoints|Media Tools for Google ADK Through 9Router's Media Endpoints]] for multi-modal generation and transcription tools.
+See [[concepts/google_adk_artifact_storage|Google ADK FileService & Artifact Storage Architecture]] for details and code examples, and [[sources/adk-media-tools-9router-endpoints|Media Tools for Google ADK Through 9Router's Media Endpoints]] for multi-modal generation and transcription tools.
 
 ## Retrieval-Augmented Generation (RAG) & Tools
 
@@ -89,4 +89,4 @@ agent = LlmAgent(
 - **Entities:** [[entities/9router|9Router]], [[entities/lancedb|LanceDB]], [[entities/litellm|LiteLLM]]
 - **Concepts:** [[concepts/google_adk_artifact_storage|Google ADK FileService & Artifact Storage Architecture]], [[concepts/lancedb_adk_rag|LanceDB Markdown RAG in Google ADK]], [[concepts/model_routing_proxies|Model Routing & LLM Proxies in Agent Frameworks]]
 - **Syntheses:** [[syntheses/google_adk_production_architecture|Production Agent Architecture with Google ADK: Model Routing, In-Process Vector RAG, and Artifact Storage]]
-- **Sources & Posts:** [[sources/google_adk_fileservice_report|Google ADK FileService & Artifact Storage Technical Report]], [[sources/9router_google_adk_integration|Calling Models Through 9Router with Google ADK]], [[posts/adk-media-tools-9router-endpoints|Media Tools for Google ADK Through 9Router's Media Endpoints]], [[sources/lancedb_markdown_google_adk_guide|LanceDB Markdown Integration Guide for Google ADK]], [[sources/lancedb_adk_markdown_rag_implementation|LanceDB Markdown RAG Complete Runnable Implementation]]
+- **Sources & Posts:** [[sources/google_adk_fileservice_report|Google ADK FileService & Artifact Storage Technical Report]], [[sources/9router_google_adk_integration|Calling Models Through 9Router with Google ADK]], [[sources/adk-media-tools-9router-endpoints|Media Tools for Google ADK Through 9Router's Media Endpoints]], [[sources/lancedb_markdown_google_adk_guide|LanceDB Markdown Integration Guide for Google ADK]], [[sources/lancedb_adk_markdown_rag_implementation|LanceDB Markdown RAG Complete Runnable Implementation]]

@@ -25,9 +25,3 @@ Master catalog of all knowledge pages in the swarm's second brain.
 ## Syntheses
 - [[syntheses/google_adk_production_architecture|Production Agent Architecture with Google ADK: Model Routing, In-Process Vector RAG, and Artifact Storage]] — Integrated architectural blueprint, comparative decision matrix, and production guidelines combining 9Router model routing, LanceDB hybrid Markdown RAG, and FileService artifact storage in Google ADK
 
-## Archive / Decommissioned
-- [[sources/weather_reports|Global Weather Reports (Decommissioned)]] — Decommissioned weather reports stub page retained for graph integrity
-- [[sources/weather_today|Weather Report - Today (Decommissioned)]] — Decommissioned daily weather report stub page retained for graph integrity
-
-## Walkthroughs
-- [[sources/librarian_walkthrough|Librarian Walkthrough & Maintenance Log]] — Comprehensive second-brain wiki maintenance audit, link analysis, schema validation, and graph topology report

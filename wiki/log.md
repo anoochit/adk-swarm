@@ -69,3 +69,5 @@ Append-only chronological log of wiki ingestions, updates, and maintenance.
 - **2026-12-19 10:11 UTC** | `walkthroughs/librarian.md` — Updated librarian walkthrough with 9Router media tools ingestion and audit report
 
 - **2026-12-19 10:15 UTC** | `sources/` — Moved `posts/adk-media-tools-9router-endpoints.md`, `walkthroughs/librarian.md` (`sources/librarian_walkthrough.md`), and `weather/today.md` (`sources/weather_today.md`) into `sources/` per `SCHEMA.md` and updated `index.md`
+- **2026-12-19 10:19 UTC** | `sources/` — Deleted decommissioned `(Removed)` files `sources/weather_reports.md` and `sources/weather_today.md`, and removed them from `index.md`
+- **2026-12-19 10:20 UTC** | `wiki/` — Fixed 8 broken `[[posts/adk-media-tools-9router-endpoints]]` wikilinks to `[[sources/adk-media-tools-9router-endpoints]]` and removed missing `[[sources/librarian_walkthrough]]` from `index.md`
