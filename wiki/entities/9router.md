@@ -1,10 +1,11 @@
 ---
 title: 9Router
 tags: [entity, proxy, llm-routing, tool, media-endpoints]
-updated_at: 2026-12-16
+updated_at: 2026-12-19
 sources:
   - sources/9router_google_adk_integration.md
   - sources/adk-media-tools-9router-endpoints.md
+  - sources/generate_images_with_9router.md
   - https://github.com/decolua/9router
 ---
 
@@ -21,7 +22,7 @@ sources:
 1. **Unified OpenAI-Compatible API:** Exposes standard endpoints (such as `/v1/chat/completions`), allowing any OpenAI-compatible client or agent framework to interact with multiple providers.
 2. **Multi-Route Media Families:** Beyond chat completions, 9Router provides OpenAI-shaped routes for:
    - **Embeddings:** `POST /v1/embeddings` (catalog at `/v1/models/embedding`)
-   - **Text → Image:** `POST /v1/images/generations` (catalog at `/v1/models/image`)
+   - **Text → Image:** `POST /v1/images/generations` (catalog at `/v1/models/image`) (see [[sources/generate_images_with_9router|Generating Images with 9Router]])
    - **Text → Speech (TTS):** `POST /v1/audio/speech` (catalog at `/v1/models/tts`, voices at `GET /v1/audio/voices`)
    - **Speech → Text (STT):** `POST /v1/audio/transcriptions` (catalog at `/v1/models/stt`)
    - **Async Video Jobs:** `POST /v1/videos/generations` and polling at `GET /v1/videos/{request_id}`
@@ -43,7 +44,7 @@ When invoked via LiteLLM:
 - The remainder (`kr/claude-sonnet-4.5`) reaches 9Router, which resolves the `kr/` routing prefix.
 
 ### Media Tool Integration with Google ADK
-For media routes, ADK agents define Python `async` functions with `ToolContext` injection. Binary outputs (images, MP3 audio) are written directly to ADK's `InMemoryArtifactService`, `FileArtifactService`, or `GcsArtifactService` using `tool_context.save_artifact()`. See [[sources/adk-media-tools-9router-endpoints|Media Tools for Google ADK Through 9Router's Media Endpoints]] for complete code and patterns.
+For media routes, ADK agents define Python `async` functions with `ToolContext` injection. Binary outputs (images, MP3 audio) are written directly to ADK's `InMemoryArtifactService`, `FileArtifactService`, or `GcsArtifactService` using `tool_context.save_artifact()`. See [[sources/adk-media-tools-9router-endpoints|Media Tools for Google ADK Through 9Router's Media Endpoints]] for complete code and patterns, and [[sources/generate_images_with_9router|Generating Images with 9Router]] for focused step-by-step cURL, Python, and ADK integration quick starts.
 
 ### Gotchas & Operational Considerations
 - **Function Calling in Fallbacks:** When using tool calling with agents, all models in 9Router's configured fallback chain must support OpenAI-compatible function calling to prevent silent execution failures upon failover.
@@ -53,4 +54,4 @@ For media routes, ADK agents define Python `async` functions with `ToolContext` 
 ## Related Pages
 - **Entities:** [[entities/google_adk]], [[entities/litellm]]
 - **Concepts:** [[concepts/model_routing_proxies]], [[concepts/google_adk_artifact_storage]]
-- **Sources & Posts:** [[sources/9router_google_adk_integration]], [[sources/adk-media-tools-9router-endpoints]]
+- **Sources & Posts:** [[sources/9router_google_adk_integration]], [[sources/adk-media-tools-9router-endpoints]], [[sources/generate_images_with_9router]]
