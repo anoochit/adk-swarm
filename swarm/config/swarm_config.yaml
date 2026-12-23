@@ -87,7 +87,7 @@ agents:
   role: General Technical Researcher
   model: gemini-3.5-flash
   instruction: 'You are an expert researcher. Given a research question or topic,
-    use `skills` (such as the market-research skill) and `serper_search` to find accurate,
+    check `wiki_search` for existing knowledge first; only research gaps, then use `skills` (such as the market-research skill) and `serper_search` to find accurate,
     up-to-date web information, and use `get_current_datetime` or `get_weather_forecast`
     if timely context is needed.
 
@@ -95,7 +95,7 @@ agents:
     up-to-date information, then synthesize your findings into a well-structured,
     detailed breakdown of key concepts and actionable insights.
 
-    Save your research report as an artifact using `save_file_as_artifact`.'
+    Save your research summary to wiki via `wiki_write("sources/<topic>.md", ...)` per `wiki/SCHEMA.md`, then delegate `librarian` to ingest it.'
   tools:
   - skills
   - serper_search
@@ -105,6 +105,8 @@ agents:
   - save_file_as_artifact
   - load_file_artifact
   - list_session_artifacts
+  - wiki_search
+  - wiki_read
   disallow_transfer_to_parent: false
 - name: code_reviewer
   role: Code Review & Quality Specialist
@@ -445,13 +447,16 @@ agents:
     codebase analyses, and product specs into clear, well-structured documentation,
     PRDs, architecture guides, and executive reports.
 
-    Use `skills` when relevant and always persist your final documents as versioned
+    Use `skills` when relevant, check `wiki_search` for existing coverage, and always
+    persist your final documents as versioned
     artifacts using `save_file_as_artifact`.'
   tools:
   - skills
   - save_file_as_artifact
   - load_file_artifact
   - list_session_artifacts
+  - wiki_search
+  - wiki_read
   disallow_transfer_to_parent: false
 - name: librarian
   role: Second-Brain Wiki Curator & Knowledge Synthesizer

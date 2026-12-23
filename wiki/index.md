@@ -16,7 +16,6 @@ Master catalog of all knowledge pages in the swarm's second brain.
 ## Sources
 - [[sources/9router_google_adk_integration|Calling Models Through 9Router with Google ADK (Source Summary)]] — Technical summary and integration guide on bridging Google ADK agents to 9Router via LiteLLM
 - [[sources/adk-media-tools-9router-endpoints|Media Tools for Google ADK Through 9Router's Media Endpoints]] — Implementation guide on wrapping 9Router media endpoints (embeddings, text-to-image, speech synthesis, audio transcription, video, web search, web fetch) as Google ADK function tools using session artifacts
-- [[sources/alldocube_iplay_70_max_pro_specs_report|Alldocube iPlay 70 Max Pro Specifications Report]] — Specifications report for the Alldocube iPlay 70 Max Pro 13-inch Android tablet, detailing its hardware, display, connectivity, and AI readiness
 - [[sources/barnaby_and_the_lost_star|Barnaby and the Lost Star Walkthrough]] — Summary and full text of the verified five-chapter children's storybook designed with precise word-count constraints
 - [[sources/generate_images_with_9router|Generating Images with 9Router]] — Step-by-step guide for discovery, cURL, Python scripting, and Google ADK tool integration for image generation on 9Router
 - [[sources/google_adk_fileservice_report|Google ADK FileService & Artifact Storage Technical Report]] — Technical summary and implementation guide for FileArtifactService, GcsArtifactService, and ToolContext artifact operations in Google ADK

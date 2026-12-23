@@ -91,3 +91,5 @@ Append-only chronological log of wiki ingestions, updates, and maintenance.
 - **2026-12-21 15:35 UTC** | `sources/librarian_walkthrough.md` — Update librarian walkthrough with root file deletion analysis and results
 - **2026-12-21 16:45 UTC** | `sources/alldocube_iplay_70_max_pro_specs_report.md` — Ingest Alldocube iPlay 70 Max Pro Specifications Report
 - **2026-12-21 16:46 UTC** | `index.md` — Add sources/alldocube_iplay_70_max_pro_specs_report.md to index.md master catalog
+- **2026-12-23 05:46 UTC** | `index.md` — Remove Alldocube iPlay 70 Max Pro specifications report from index
+- **2026-12-23 05:46 UTC** | `sources/alldocube_iplay_70_max_pro_specs_report.md` — Remove Alldocube iPlay 70 Max Pro specifications report page from wiki
