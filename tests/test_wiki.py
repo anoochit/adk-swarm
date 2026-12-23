@@ -6,6 +6,7 @@ import pytest
 
 from swarm.tools.wiki import (
     wiki_backlinks,
+    wiki_delete,
     wiki_lint,
     wiki_list,
     wiki_read,
@@ -69,6 +70,18 @@ def test_wiki_backlinks(temp_wiki: Path) -> None:
     )
 
     assert wiki_backlinks("entities/9router.md") == ["concepts/routing.md"]
+
+
+def test_wiki_delete(temp_wiki: Path) -> None:
+    wiki_write("sources/obsolete.md", "# Obsolete\n", "Added obsolete page")
+    msg = wiki_delete("sources/obsolete.md", "Removed obsolete page")
+    assert "Successfully deleted" in msg
+    assert not (temp_wiki / "sources/obsolete.md").exists()
+    assert "Removed obsolete page" in (temp_wiki / "log.md").read_text()
+    # missing page is a soft error; metadata pages are refused
+    assert "not found" in wiki_delete("sources/missing.md")
+    with pytest.raises(ValueError):
+        wiki_delete("index.md")
 
 
 def test_wiki_lint(temp_wiki: Path) -> None:

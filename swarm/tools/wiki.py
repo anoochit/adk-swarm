@@ -39,6 +39,21 @@ def wiki_read(path: str) -> str:
     return target.read_text(encoding="utf-8")
 
 
+def _append_log(path: str, summary: str) -> None:
+    """Append a change entry to wiki/log.md."""
+    root = _get_wiki_root()
+    if path == "log.md":
+        return
+    log_file = root / "log.md"
+    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    entry = f"- **{timestamp}** | `{path}` — {summary}\n"
+    if not log_file.exists():
+        log_file.write_text("# Second-Brain Wiki Log\n\n" + entry, encoding="utf-8")
+    else:
+        with log_file.open("a", encoding="utf-8") as f:
+            f.write(entry)
+
+
 def wiki_write(path: str, content: str, summary: str = "Updated page") -> str:
     """Create or update a Markdown page in the second-brain wiki and log the change.
 
@@ -50,19 +65,29 @@ def wiki_write(path: str, content: str, summary: str = "Updated page") -> str:
     target = _resolve_safe_path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(content, encoding="utf-8")
-
-    root = _get_wiki_root()
-    if target != root / "log.md":
-        log_file = root / "log.md"
-        timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-        entry = f"- **{timestamp}** | `{path}` — {summary}\n"
-        if not log_file.exists():
-            log_file.write_text("# Second-Brain Wiki Log\n\n" + entry, encoding="utf-8")
-        else:
-            with log_file.open("a", encoding="utf-8") as f:
-                f.write(entry)
-
+    _append_log(path, summary)
     return f"Successfully wrote wiki page '{path}'."
+
+
+def wiki_delete(path: str, summary: str = "Removed page") -> str:
+    """Delete a Markdown page from the second-brain wiki and log the change.
+
+    Refuses to delete wiki metadata pages (`index.md`, `log.md`, `SCHEMA.md`) or paths
+    outside the wiki root. Run `wiki_backlinks` first to find pages still linking here.
+
+    Args:
+        path: Relative path inside wiki/ (e.g. 'sources/obsolete.md').
+        summary: Short description of the change for wiki/log.md.
+    """
+    target = _resolve_safe_path(path)
+    rel = target.relative_to(_get_wiki_root()).as_posix()
+    if rel in _META_FILES:
+        raise ValueError(f"Refusing to delete wiki metadata page '{path}'.")
+    if not target.is_file():
+        return f"Error: Wiki page '{path}' not found."
+    target.unlink()
+    _append_log(rel, summary)
+    return f"Successfully deleted wiki page '{path}'."
 
 
 def wiki_list(folder: str = "") -> list[str]:

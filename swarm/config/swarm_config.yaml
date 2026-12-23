@@ -467,7 +467,10 @@ agents:
     only if no filenames were given).
 
     After edits: update `wiki/index.md` and append to `wiki/log.md` when adding/moving
-    pages, then run `wiki_lint` if pages or `[[wikilinks]]` changed.'
+    pages, then run `wiki_lint` if pages or `[[wikilinks]]` changed.
+
+    To remove a page: call `wiki_backlinks` on it, drop incoming `[[wikilinks]]` and
+    index entries, then `wiki_delete` the file and log the change.'
   tools:
   - mcp_fetch
   - wiki_read
@@ -476,6 +479,7 @@ agents:
   - wiki_search
   - wiki_backlinks
   - wiki_lint
+  - wiki_delete
   - load_file_artifact
   - list_session_artifacts
   disallow_transfer_to_parent: false
