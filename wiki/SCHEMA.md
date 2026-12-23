@@ -78,8 +78,8 @@ Required sections:
 - Prefer one line per page.
 
 ## Link Conventions
-- Use wikilinks for internal links: `[[concepts/model_routing_proxies]]`.
-- Use display text when title is long: `[[entities/google_adk|Google ADK]]`.
+- Use wikilinks for internal links (e.g. `concepts/concept_name` wrapped in double brackets).
+- Use display text when title is long (e.g. `entities/entity_name|Display Text` wrapped in double brackets).
 - Link by path without `.md`.
 - Keep links relative to `wiki/` root.
 - Link related pages in `Related Pages` sections and in body where needed.
