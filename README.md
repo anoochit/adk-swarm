@@ -89,7 +89,7 @@ flowchart TD
   2. **Delegation recovery** in `delegate_to_agent` retrying with `swarm.default_model` if a specialist model fails.
   3. **Runtime model switching** via `set_agent_model` allowing live updates with automatic YAML persistence.
 - **Live Real-World Tools**: Equips agents with Google Search (`google_search`), Serper Google Search (`serper_search`), live weather (`get_weather_forecast`), and accurate datetime/timezone data (`get_current_datetime`).
-- **Second-Brain LLM Wiki (`wiki/`)**: Persistent, git-tracked Markdown knowledge base (`wiki/index.md`, `wiki/log.md`, `wiki/SCHEMA.md`, plus `wiki/entities/`, `wiki/concepts/`, and `wiki/sources/` pages) curated by the `librarian` specialist using `wiki_read`, `wiki_write`, `wiki_list`, `wiki_search`, `wiki_backlinks`, and `wiki_lint` (overridable via `SWARM_WIKI_DIR`).
+- **Second-Brain LLM Wiki (`wiki/`)**: Persistent, git-tracked Markdown knowledge base (`wiki/index.md`, `wiki/log.md`, `wiki/SCHEMA.md`, plus `wiki/entities/`, `wiki/concepts/`, and `wiki/sources/` pages) curated by the `librarian` specialist using `wiki_read`, `wiki_write`, `wiki_delete`, `wiki_list`, `wiki_search`, `wiki_backlinks`, and `wiki_lint` (overridable via `SWARM_WIKI_DIR`).
 - **Pre-built Specialist Workforce**: 24 registered agents (the root `coordinator` plus 23 specialists) for engineering, security, research, knowledge curation, content creation, solopreneur operations, and creative/multi-media production.
 - **ADK Native Tooling & FastAPI Server**: Out-of-the-box support for `adk run` (terminal REPL), `adk web` (browser visual playground), `adk api_server`, and a configured FastAPI server (`main.py`) with SQLite session/memory persistence, local filesystem artifacts, and CORS.
 

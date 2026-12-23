@@ -81,7 +81,7 @@ All 26 agents in the default `swarm_config.yaml` (the root `coordinator` plus 25
 | `video_generator` | Multi-Media Generation | `gemini-3.5-flash` | AI Video Generation Specialist | `generate_video`, `generate_image` |
 | `voice_artist` | Multi-Media Generation | `gemini-3.5-flash` | Voiceover & Speech Synthesis Specialist | `generate_voice` |
 | `music_composer` | Multi-Media Generation | `gemini-3.5-flash` | AI Music & Soundscape Composer | `generate_music` |
-| `librarian` | Knowledge Curation | `gemini-3.5-flash` | Second-Brain Wiki Curator & Knowledge Synthesizer | `mcp_fetch`, `wiki_read`, `wiki_write`, `wiki_list`, `wiki_search`, `wiki_backlinks`, `wiki_lint` |
+| `librarian` | Knowledge Curation | `gemini-3.5-flash` | Second-Brain Wiki Curator & Knowledge Synthesizer | `mcp_fetch`, `wiki_read`, `wiki_write`, `wiki_delete`, `wiki_list`, `wiki_search`, `wiki_backlinks`, `wiki_lint` |
 
 > **Note:** The `librarian` manages existing wiki files with `load_file_artifact` / `list_session_artifacts` rather than creating new ones with `save_file_as_artifact`.
 >
