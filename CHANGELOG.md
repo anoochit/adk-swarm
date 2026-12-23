@@ -8,10 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `wiki_delete` tool for removing wiki pages (refuses metadata pages and paths outside wiki root), with tests
+- Parent-agent assignment for sub-agents in `SwarmRegistry`; orchestration runner handles nested agents
 - Docker deployment instructions for persisting the second-brain wiki
 - Getting started tutorial now covers plan-tracked work with independent verification
 
 ### Changed
+- Librarian agent instructions cover page deletion workflow (`wiki_backlinks` → unlink → `wiki_delete` → log)
+- `wiki_write` now logs changes via shared `_append_log` helper
+- `swarm_config.yaml` model fallback reworked; starlette bumped in `uv.lock`
+- Dashboard `index.html` layout and styling enhanced
 - Default agent skills expanded to include `technical_writer` and `python_developer`
 - Default model references updated from `gemini-3.8-flash` to `gemini-3.5-flash` across documentation
 - Clarified error recovery mechanisms for model delegation and fallback
@@ -20,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated docs navigation and file layout to match current docs structure
 - Tightened second-brain wiki schema, index, and log rules
 - Normalized wiki page frontmatter refs, link conventions, and source citation format
+- Wiki source references prefixed with `wiki/` for consistency
+
+### Fixed
+- `wiki/` directory re-enabled in `.gitignore` to keep wiki content out of the repo
 
 ## [v0.0.3] - 2026-12-19
 
