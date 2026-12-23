@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `technical_writer` now checks `wiki_search` for existing coverage before writing docs
 
 ### Fixed
+- `wiki/log.md` reset to clean header-only state
 - `wiki/` directory re-enabled in `.gitignore` to keep wiki content out of the repo
 
 ## [v0.0.3] - 2026-12-19
