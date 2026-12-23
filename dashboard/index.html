@@ -180,8 +180,10 @@
 .wiki-node .chip { display: inline-block; margin: 2px 4px 2px 0; }
 
 /* ---------- Sessions / artifacts layouts ---------- */
-  .split { display: grid; grid-template-columns: 300px 1fr; gap: 14px; }
-  @media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
+  /* minmax(0,1fr) + min-width:0 stops long mono ids / code from forcing the detail column wider than viewport */
+  .split { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 14px; }
+  .split > * { min-width: 0; }
+  @media (max-width: 900px) { .split { grid-template-columns: minmax(0, 1fr); } }
   .list-item {
     padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
     margin-bottom: 8px; cursor: pointer; background: var(--panel-2);
@@ -193,7 +195,7 @@
   .empty { color: var(--muted); padding: 30px; text-align: center; }
 
   /* ---------- Timeline ---------- */
-  .timeline { max-height: 70vh; overflow-y: auto; padding-right: 4px; }
+  .timeline { max-height: 70vh; overflow-y: auto; overflow-x: hidden; padding-right: 4px; }
   .msg { margin-bottom: 12px; }
   .msg-meta { font-size: 11.5px; color: var(--muted); margin-bottom: 3px; font-family: var(--mono); }
   .msg-body {

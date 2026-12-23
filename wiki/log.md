@@ -75,3 +75,17 @@ Append-only chronological log of wiki ingestions, updates, and maintenance.
 - **2026-12-19 10:29 UTC** | `entities/google_adk.md` — Update Google ADK entity page with references and links to sources/generate_images_with_9router.md
 - **2026-12-19 10:29 UTC** | `index.md` — Index sources/generate_images_with_9router.md in master index.md
 - **2026-12-19 12:20 UTC** | `wiki/SCHEMA.md` — Complete final sweep and ref normalization of wiki pages; normalize source refs to upstream URLs or artifact paths
+- **2026-12-19 13:00 UTC** | `sources/barnaby_and_the_lost_star.md` — Ingest walkthrough.md verified children's story "Barnaby and the Lost Star"
+- **2026-12-19 13:00 UTC** | `index.md` — Update index.md with newly ingested Barnaby and the Lost Star walkthrough page
+- **2026-12-20 16:59 UTC** | `weather_nakhon_ratchasima.md` — Created weather forecast page for Nakhon Ratchasima at root of wiki
+- **2026-12-20 17:02 UTC** | `sources/weather_nakhon_ratchasima.md` — Move weather forecast for Nakhon Ratchasima to sources/weather_nakhon_ratchasima.md
+- **2026-12-20 17:02 UTC** | `weather_nakhon_ratchasima.md` — Mark root weather_nakhon_ratchasima.md as removed/moved to sources/
+- **2026-12-20 17:02 UTC** | `index.md` — Index sources/weather_nakhon_ratchasima.md in master index
+- **2026-12-20 17:02 UTC** | `weather_nakhon_ratchasima.md` — Empty the decommissioned root weather_nakhon_ratchasima.md file
+- **2026-12-20 17:02 UTC** | `weather_nakhon_ratchasima.md` — Decommission weather_nakhon_ratchasima.md at root with status: removed
+- **2026-12-20 17:02 UTC** | `index.md` — Update index.md with sources/weather_nakhon_ratchasima.md and decommissioning entry for root weather page
+- **2026-12-20 17:02 UTC** | `sources/librarian_walkthrough.md` — Create librarian walkthrough and wiki maintenance audit report
+- **2026-12-20 17:02 UTC** | `index.md` — Index sources/librarian_walkthrough.md under Sources section
+- **2026-12-21 15:30 UTC** | `weather_nakhon_ratchasima.md` — Overwrite root weather_nakhon_ratchasima.md file with empty content to check for removal behavior
+- **2026-12-21 15:32 UTC** | `index.md` — Remove decommissioned root weather_nakhon_ratchasima.md page and Archive section from index.md
+- **2026-12-21 15:35 UTC** | `sources/librarian_walkthrough.md` — Update librarian walkthrough with root file deletion analysis and results
