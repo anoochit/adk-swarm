@@ -127,7 +127,19 @@ def create_orchestration_tools(registry: SwarmRegistry) -> list[Callable]:
         )
 
         async def _execute_runner(target_agent) -> str:
-            runner = InMemoryRunner(agent=target_agent, app_name=app_name)
+            run_agent = target_agent
+            if getattr(target_agent, "parent_agent", None) is not None:
+                # Nested runner has no parent tree; strip transfer-back so the
+                # sub-agent cannot transfer to the coordinator from inside this
+                # tool call (output returns via the tool result instead).
+                run_agent = target_agent.model_copy(
+                    update={
+                        "parent_agent": None,
+                        "disallow_transfer_to_parent": True,
+                        "disallow_transfer_to_peers": True,
+                    }
+                )
+            runner = InMemoryRunner(agent=run_agent, app_name=app_name)
             if inv and getattr(inv, "artifact_service", None):
                 runner.artifact_service = inv.artifact_service
 

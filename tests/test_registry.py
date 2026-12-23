@@ -23,6 +23,38 @@ def test_load_from_config(sample_config):
     assert root_agent.sub_agents[0].name == "researcher"
 
 
+def test_sub_agents_parented_to_coordinator(sample_config):
+    """Sub-agents must carry parent_agent so ADK transfer_to_parent works."""
+    registry = SwarmRegistry()
+    registry.register_tool("test_tool", lambda x: x)
+    for t in create_swarm_tools(registry):
+        registry.register_tool(t.__name__, t)
+
+    root_agent = registry.load_from_config(sample_config)
+
+    researcher = registry.agents["researcher"]
+    assert researcher.parent_agent is root_agent
+
+    spawned = registry.spawn_runtime_agent(
+        name="temp_agent",
+        role="Temp",
+        instruction="Temp instruction.",
+        persist=False,
+    )
+    assert spawned.parent_agent is root_agent
+    # nested delegate_to_agent runner must not inherit transfer-back
+    clone = spawned.model_copy(
+        update={
+            "parent_agent": None,
+            "disallow_transfer_to_parent": True,
+            "disallow_transfer_to_peers": True,
+        }
+    )
+    assert clone.parent_agent is None
+    assert clone.disallow_transfer_to_parent is True
+    assert spawned.disallow_transfer_to_parent is False
+
+
 def test_spawn_runtime_agent_permanent_persistence(sample_config):
     registry = SwarmRegistry()
     tools = create_swarm_tools(registry)

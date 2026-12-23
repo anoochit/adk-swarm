@@ -268,6 +268,11 @@ class SwarmRegistry:
         if root_agent:
             other_agents = [a for name, a in self.agents.items() if name != self.root_agent_name]
             root_agent.sub_agents = other_agents
+            # Post-hoc sub_agents assignment skips ADK's model_post_init parent
+            # wiring; set it explicitly so transfer_to_parent back to the
+            # coordinator is available to sub-agents.
+            for sub in other_agents:
+                sub.parent_agent = root_agent
 
         for team_item in data.get("teams", []):
             self.create_runtime_team(
@@ -451,6 +456,7 @@ class SwarmRegistry:
                 root_agent.sub_agents = []
             if new_agent not in root_agent.sub_agents:
                 root_agent.sub_agents.append(new_agent)
+            new_agent.parent_agent = root_agent
 
         # Permanent persistence to YAML
         if persist:
