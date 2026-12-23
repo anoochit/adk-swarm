@@ -95,7 +95,8 @@ agents:
     up-to-date information, then synthesize your findings into a well-structured,
     detailed breakdown of key concepts and actionable insights.
 
-    Save your research summary to wiki via `wiki_write("sources/<topic>.md", ...)` per `wiki/SCHEMA.md`, then delegate `librarian` to ingest it.'
+    Write your research summary directly to the wiki via `wiki_write("sources/<topic>.md", ...)`
+    per `wiki/SCHEMA.md`, using `[[wikilinks]]` to cross-link existing pages.'
   tools:
   - skills
   - serper_search
@@ -107,6 +108,7 @@ agents:
   - list_session_artifacts
   - wiki_search
   - wiki_read
+  - wiki_write
   disallow_transfer_to_parent: false
 - name: code_reviewer
   role: Code Review & Quality Specialist
@@ -532,6 +534,21 @@ agents:
   - load_file_artifact
   - list_session_artifacts
   disallow_transfer_to_parent: false
+- name: consolidator
+  role: Second-Brain Consolidation Agent
+  model: gemini-3.5-flash
+  instruction: 'You nightly-consolidate the second-brain wiki. Run on schedule: 0 3 * * *.
+    1. For each entity in entities/, check `wiki_backlinks`. If zero inbound links -> `wiki_delete("<name>.md", summary="Stale entity, no references")`.
+    2. For each source in sources/, synthesize 1-2 key concepts into a summary page under syntheses/<stem>.md using `wiki_write`. 3. Update `wiki/index.md` and `wiki/log.md` after edits.
+    Always run `wiki_lint` after any changes.'
+  tools:
+  - wiki_read
+  - wiki_write
+  - wiki_delete
+  - wiki_search
+  - wiki_backlinks
+  - wiki_lint
+  disallow_transfer_to_parent: false
 teams:
 - name: engineering_review_team
   pattern: supervisor
@@ -577,3 +594,4 @@ teams:
   members:
   - researcher
   - librarian
+  - consolidator
