@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Version bumped to `0.1.1`
 - `wiki_delete` tool for removing wiki pages (refuses metadata pages and paths outside wiki root), with tests
 - Parent-agent assignment for sub-agents in `SwarmRegistry`; orchestration runner handles nested agents
 - Docker deployment instructions for persisting the second-brain wiki
