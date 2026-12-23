@@ -27,6 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tightened second-brain wiki schema, index, and log rules
 - Normalized wiki page frontmatter refs, link conventions, and source citation format
 - Wiki source references prefixed with `wiki/` for consistency
+- **`researcher`**: added `wiki_search` first + `wiki_write` to ingest directly to `sources/`
+- **`technical_writer`**: added `wiki_search` before writing docs
+- `researcher` now checks `wiki_search` first and writes findings directly to `sources/` via `wiki_write`
+- `technical_writer` now checks `wiki_search` for existing coverage before writing docs
 
 ### Fixed
 - `wiki/` directory re-enabled in `.gitignore` to keep wiki content out of the repo
