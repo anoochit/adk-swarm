@@ -8,13 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Version bumped to `0.1.1` (release prep)
+- Voice dictation (Web Speech API) for the dashboard chat input
+- Version bumped to `0.3.1` (release prep)
 - `wiki_delete` tool for removing wiki pages (refuses metadata pages and paths outside wiki root), with tests
 - Parent-agent assignment for sub-agents in `SwarmRegistry`; orchestration runner handles nested agents
 - Docker deployment instructions for persisting the second-brain wiki
 - Getting started tutorial now covers plan-tracked work with independent verification
 
 ### Changed
+- Agent instructions in `swarm_config.yaml` tightened for clarity
+- Dependency upgrades: authlib 1.10.0, fastapi 0.168.4, mcp/mcp-types 2.4.1, pygments 2.21.1
 - Librarian agent instructions cover page deletion workflow (`wiki_backlinks` → unlink → `wiki_delete` → log)
 - `wiki_write` now logs changes via shared `_append_log` helper
 - `swarm_config.yaml` model fallback reworked; starlette bumped in `uv.lock`
