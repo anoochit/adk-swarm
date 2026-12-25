@@ -97,7 +97,7 @@ flowchart TD
         T4["save / load / list artifacts"]
         T5["spawn_agent / list_swarm_agents / teams"]
         T6["skills (SkillToolset)"]
-        T7["wiki_read / wiki_write / wiki_search / wiki_lint"]
+        T7["wiki_read / wiki_write / wiki_delete / wiki_search / wiki_lint"]
     end
 
     Researcher --> T1 & T4
@@ -143,7 +143,7 @@ When `spawn_agent` is called with `persist=True` (the default), the new agent is
 
 ## The Configuration Layer: `swarm/config/swarm_config.yaml`
 
-The configuration file ([swarm/config/swarm_config.yaml](../../swarm/config/swarm_config.yaml), overridable via `SWARM_CONFIG_PATH`) is the single source of truth for the swarm's composition. Out of the box, it defines **26 agents** (the root `coordinator`, an independent `verifier`, and 24 specialists) across orchestration, research, engineering & ops, children's content, solopreneur business, creative media, multi-media generation, and knowledge curation — using `gemini-3.5-flash` as `swarm.default_model` with tiered Gemini models (`gemini-4-carbon`, `gemini-4-neon`, `gemini-3.5-flash`, `gemini-3.5-flash-lite`) matched to each specialist's role. It also defines 5 agent teams (four `supervisor` teams and one `sequential` pipeline):
+The configuration file ([swarm/config/swarm_config.yaml](../../swarm/config/swarm_config.yaml), overridable via `SWARM_CONFIG_PATH`) is the single source of truth for the swarm's composition. Out of the box, it defines **28 agents** (the root `coordinator`, an independent `verifier`, and 26 specialists) across orchestration, research, engineering & ops, children's content, solopreneur business, creative media, multi-media generation, and knowledge curation — using `gemini-3.5-flash` as `swarm.default_model` with tiered Gemini models (`gemini-4-carbon`, `gemini-4-neon`, `gemini-3.5-flash`, `gemini-3.5-flash-lite`) matched to each specialist's role. It also defines 5 agent teams (four `supervisor` teams and one `sequential` pipeline):
 
 ```yaml
 version: '1.0'

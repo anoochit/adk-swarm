@@ -143,7 +143,7 @@ flowchart TB
     Reg <-->|"Read / Persist"| Cfg[("swarm_config.yaml")]
     MCP[("mcp.json")] -->|"McpToolset"| Reg
     Skills[("SKILL.md")] -->|"SkillToolset"| Reg
-    Reg -.->|"FallbackModel"| Spec["25 Specialists"]
+    Reg -.->|"FallbackModel"| Spec["27 Specialists"]
     Coord -->|"sub_agents"| Spec
     Spec -.->|"artifact_delta"| Store[("Sessions & Artifacts")]
 ```
@@ -208,7 +208,7 @@ One YAML file serves as the single source of truth for both pre-configured and r
 
 <div class="kicker kicker-teal">05 / Built-In Workforce</div>
 
-# 26 Pre-Configured Agents
+# 28 Pre-Configured Agents
 
 <div class="grid grid-cols-3 gap-3 mt-2">
   <div class="pdf-card !p-3.5">
