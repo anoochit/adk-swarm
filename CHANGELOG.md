@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.3.1] - 2026-12-25
+
 ### Added
 - Voice dictation (Web Speech API) for the dashboard chat input
 - Version bumped to `0.3.1` (release prep)
@@ -85,7 +87,8 @@ second-brain wiki.
 ### Added
 - Initial presentation markdown for ADK Agent Swarm documentation
 
-[Unreleased]: https://github.com/anoochit/adk-swarm/compare/v0.0.3...HEAD
+[Unreleased]: https://github.com/anoochit/adk-swarm/compare/v0.3.1...HEAD
+[v0.3.1]: https://github.com/anoochit/adk-swarm/compare/v0.0.3...v0.3.1
 [v0.0.3]: https://github.com/anoochit/adk-swarm/compare/v0.0.2...v0.0.3
 [v0.0.2]: https://github.com/anoochit/adk-swarm/compare/v0.0.1...v0.0.2
 [v0.0.1]: https://github.com/anoochit/adk-swarm/releases/tag/v0.0.1
