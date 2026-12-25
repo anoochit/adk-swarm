@@ -263,8 +263,31 @@
   .chat-log .msg.assistant .msg-body { max-width: 92%; }
   .composer { display: flex; gap: 8px; align-items: flex-end; border-top: 1px solid var(--border); padding-top: 12px; }
   .composer textarea {
-    flex: 1; resize: none; min-height: 44px; max-height: 160px; line-height: 1.45;
+    flex: 1; resize: none; min-height: 40px; max-height: 220px; line-height: 1.45;
+    padding: 9px 12px; overflow-y: hidden;
   }
+  .attach-strip {
+    display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0 4px;
+  }
+  .attach-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px;
+    padding: 4px 8px; font-size: 12px; color: var(--text); max-width: 220px;
+  }
+  .attach-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .attach-chip button {
+    background: none; border: none; color: var(--muted); cursor: pointer;
+    padding: 0 2px; font-size: 13px; line-height: 1;
+  }
+  .attach-chip button:hover { color: var(--text); }
+  .chat-main.drag-over { outline: 2px dashed var(--accent); outline-offset: -4px; border-radius: 8px; }
+  .msg-attachments { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .msg-attach-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+    border-radius: 6px; padding: 3px 8px; font-size: 11px; color: var(--muted);
+  }
+  .msg-attach-thumb { max-width: 160px; max-height: 120px; border-radius: 6px; border: 1px solid var(--border); display: block; margin-top: 6px; }
   .btn {
     background: var(--accent); color: #04121f; border: none; border-radius: 8px;
     padding: 10px 18px; font-weight: 600;
@@ -480,8 +503,11 @@
           <div class="chat-log" id="chatLog">
             <div class="empty">Send a message to run the swarm. Streaming responses, tool calls and artifact saves appear here live.</div>
           </div>
+          <div id="chatAttachments" class="attach-strip" style="display:none;"></div>
           <div class="composer">
-            <textarea id="chatInput" rows="2"
+            <input type="file" id="chatFileInput" multiple style="display:none;">
+            <button class="btn ghost" id="btnAttach" type="button" title="Attach files (or drag &amp; drop / paste)">📎</button>
+            <textarea id="chatInput" rows="1"
               placeholder="Ask the swarm… (Enter to send, Shift+Enter for newline)"></textarea>
             <button class="btn ghost" id="btnStop" style="display:none;">Stop</button>
             <button class="btn" id="btnSend">Send</button>
@@ -556,7 +582,7 @@ const state = {
   wiki: null,
   sessions: [],
   activeSessionId: null,
-  chat: { sessionId: null, busy: false, renderer: null, historyLoaded: false, abortController: null },
+  chat: { sessionId: null, busy: false, renderer: null, historyLoaded: false, abortController: null, attachments: [] },
   activeTab: "overview",
 };
 
@@ -1621,7 +1647,7 @@ function addChatError(message) {
   log.scrollTop = log.scrollHeight;
 }
 
-function addUserBubble(text) {
+function addUserBubble(text, attachments) {
   const log = document.getElementById("chatLog");
   const empty = log.querySelector(".empty");
   if (empty) empty.remove();
@@ -1632,7 +1658,26 @@ function addUserBubble(text) {
   meta.textContent = "you · " + fmtTime(Date.now() / 1000);
   const body = document.createElement("div");
   body.className = "msg-body";
-  body.textContent = text;
+  if (text) body.textContent = text;
+  if (attachments && attachments.length) {
+    const wrap = document.createElement("div");
+    wrap.className = "msg-attachments";
+    attachments.forEach(a => {
+      if (a.mimeType.startsWith("image/")) {
+        const img = document.createElement("img");
+        img.className = "msg-attach-thumb";
+        img.alt = a.name;
+        img.src = "data:" + a.mimeType + ";base64," + a.data;
+        wrap.appendChild(img);
+      } else {
+        const chip = document.createElement("span");
+        chip.className = "msg-attach-chip";
+        chip.textContent = "📎 " + a.name;
+        wrap.appendChild(chip);
+      }
+    });
+    body.appendChild(wrap);
+  }
   el.appendChild(meta);
   el.appendChild(body);
   log.appendChild(el);
@@ -1650,10 +1695,64 @@ async function loadChatHistory() {
   } catch (e) { /* session gone — ignore */ }
 }
 
+function renderChatAttachments() {
+  const strip = document.getElementById("chatAttachments");
+  if (!strip) return;
+  strip.innerHTML = "";
+  if (!state.chat.attachments.length) {
+    strip.style.display = "none";
+    return;
+  }
+  strip.style.display = "flex";
+  state.chat.attachments.forEach((a, idx) => {
+    const chip = document.createElement("div");
+    chip.className = "attach-chip";
+    const label = document.createElement("span");
+    label.textContent = "📎 " + a.name;
+    label.title = a.name + " (" + Math.max(1, Math.round(a.size / 1024)) + " KB)";
+    const rm = document.createElement("button");
+    rm.type = "button";
+    rm.textContent = "✕";
+    rm.title = "Remove";
+    rm.addEventListener("click", () => {
+      state.chat.attachments.splice(idx, 1);
+      renderChatAttachments();
+    });
+    chip.appendChild(label);
+    chip.appendChild(rm);
+    strip.appendChild(chip);
+  });
+}
+
+function addChatFiles(fileList) {
+  const MAX_BYTES = 20 * 1024 * 1024;
+  Array.from(fileList || []).forEach(file => {
+    if (file.size > MAX_BYTES) {
+      toast("Skipped " + file.name + " (exceeds 20 MB limit)", "err");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || "");
+      const comma = result.indexOf(",");
+      const data = comma >= 0 ? result.slice(comma + 1) : result;
+      state.chat.attachments.push({
+        name: file.name || "attachment",
+        mimeType: file.type || "application/octet-stream",
+        size: file.size,
+        data,
+      });
+      renderChatAttachments();
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 async function sendChat() {
   const input = document.getElementById("chatInput");
   const text = input.value.trim();
-  if (!text || state.chat.busy) return;
+  const attachments = state.chat.attachments.slice();
+  if ((!text && !attachments.length) || state.chat.busy) return;
 
   state.chat.busy = true;
   state.chat.abortController = new AbortController();
@@ -1665,17 +1764,25 @@ async function sendChat() {
 
   try {
     const renderer = getChatRenderer();
-    addUserBubble(text);
+    addUserBubble(text, attachments);
     input.value = "";
     autoResize(input);
+    state.chat.attachments = [];
+    renderChatAttachments();
     const sid = await ensureChatSession();
+
+    const parts = [];
+    if (text) parts.push({ text });
+    attachments.forEach(a => {
+      parts.push({ inline_data: { mime_type: a.mimeType, data: a.data } });
+    });
 
     const body = {
       app_name: "swarm",
       user_id: state.user,
       session_id: sid,
       streaming: true,
-      new_message: { role: "user", parts: [{ text }] },
+      new_message: { role: "user", parts },
     };
 
     let handled = false;
@@ -1836,8 +1943,11 @@ function renderPlanSteps(steps, verifyAttempts) {
 }
 
 function autoResize(ta) {
+  const maxH = 220;
   ta.style.height = "auto";
-  ta.style.height = Math.min(ta.scrollHeight, 160) + "px";
+  const next = Math.min(ta.scrollHeight, maxH);
+  ta.style.height = next + "px";
+  ta.style.overflowY = ta.scrollHeight > maxH ? "auto" : "hidden";
 }
 
 /* ================================================================== *
@@ -1918,6 +2028,30 @@ function bindUI() {
   document.getElementById("btnReloadArtifacts").addEventListener("click", loadArtifacts);
 
   document.getElementById("btnSend").addEventListener("click", sendChat);
+  document.getElementById("btnAttach").addEventListener("click", () => {
+    document.getElementById("chatFileInput").click();
+  });
+  document.getElementById("chatFileInput").addEventListener("change", e => {
+    addChatFiles(e.target.files);
+    e.target.value = "";
+  });
+  const chatMain = document.querySelector(".chat-main");
+  if (chatMain) {
+    chatMain.addEventListener("dragover", e => {
+      e.preventDefault();
+      chatMain.classList.add("drag-over");
+    });
+    chatMain.addEventListener("dragleave", () => chatMain.classList.remove("drag-over"));
+    chatMain.addEventListener("drop", e => {
+      e.preventDefault();
+      chatMain.classList.remove("drag-over");
+      if (e.dataTransfer && e.dataTransfer.files) addChatFiles(e.dataTransfer.files);
+    });
+  }
+  document.getElementById("chatInput").addEventListener("paste", e => {
+    const items = e.clipboardData && e.clipboardData.files;
+    if (items && items.length) addChatFiles(items);
+  });
 document.getElementById("btnStop").addEventListener("click", () => {
   if (state.chat.abortController) state.chat.abortController.abort();
 });
