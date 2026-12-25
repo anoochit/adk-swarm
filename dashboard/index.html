@@ -262,6 +262,7 @@
   .chat-log .msg.user .msg-body { max-width: 80%; }
   .chat-log .msg.assistant .msg-body { max-width: 92%; }
   .composer { display: flex; gap: 8px; align-items: flex-end; border-top: 1px solid var(--border); padding-top: 12px; }
+  .btn.recording { border-color: #f85149; color: #ffb1ab; background: rgba(248, 81, 73, 0.14); }
   .composer textarea {
     flex: 1; resize: none; min-height: 40px; max-height: 220px; line-height: 1.45;
     padding: 9px 12px; overflow-y: hidden;
@@ -507,6 +508,7 @@
           <div class="composer">
             <input type="file" id="chatFileInput" multiple style="display:none;">
             <button class="btn ghost" id="btnAttach" type="button" title="Attach files (or drag &amp; drop / paste)">📎</button>
+            <button class="btn ghost" id="btnMic" type="button" title="Voice dictation (Speech-to-Text)">🎤</button>
             <textarea id="chatInput" rows="1"
               placeholder="Ask the swarm… (Enter to send, Shift+Enter for newline)"></textarea>
             <button class="btn ghost" id="btnStop" style="display:none;">Stop</button>
@@ -2062,6 +2064,7 @@ document.getElementById("btnStop").addEventListener("click", () => {
     }
   });
   document.getElementById("chatInput").addEventListener("input", (e) => autoResize(e.target));
+  initVoiceDictation();
   document.getElementById("btnNewChat").addEventListener("click", () => {
     state.chat.sessionId = null;
     state.chat.renderer = null;
@@ -2082,6 +2085,81 @@ document.getElementById("btnStop").addEventListener("click", () => {
           '<div class="empty">No history in this session yet.</div>';
       }
     } catch (e) { addChatError(e.message); }
+  });
+}
+
+function initVoiceDictation() {
+  const btn = document.getElementById("btnMic");
+  const input = document.getElementById("chatInput");
+  if (!btn || !input) return;
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    btn.disabled = true;
+    btn.title = "Voice dictation is not supported in this browser";
+    return;
+  }
+
+  let recognition = null;
+  let listening = false;
+  let baseText = "";
+  let finalTranscript = "";
+
+  const setListening = (active) => {
+    listening = active;
+    btn.classList.toggle("recording", active);
+    btn.title = active ? "Stop voice dictation" : "Voice dictation (Speech-to-Text)";
+    btn.textContent = active ? "⏹" : "🎤";
+  };
+
+  btn.addEventListener("click", () => {
+    if (listening && recognition) {
+      recognition.stop();
+      return;
+    }
+
+    recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = navigator.language || "en-US";
+
+    const existing = input.value;
+    baseText = existing && !/\s$/.test(existing) ? existing + " " : existing;
+    finalTranscript = "";
+
+    recognition.onstart = () => setListening(true);
+
+    recognition.onresult = (event) => {
+      let interim = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const transcript = event.results[i][0].transcript;
+        if (event.results[i].isFinal) {
+          finalTranscript += transcript;
+        } else {
+          interim += transcript;
+        }
+      }
+      input.value = baseText + finalTranscript + interim;
+      autoResize(input);
+    };
+
+    recognition.onerror = (event) => {
+      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        addChatError("Microphone access was denied. Please allow microphone permissions for voice dictation.");
+      }
+      setListening(false);
+    };
+
+    recognition.onend = () => {
+      setListening(false);
+      input.focus();
+    };
+
+    try {
+      recognition.start();
+    } catch (err) {
+      setListening(false);
+    }
   });
 }
 
