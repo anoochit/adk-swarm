@@ -1,6 +1,6 @@
 [project]
 name = "adk-swarm"
-version = "0.3.1"
+version = "0.1.1"
 description = "ADK Agent Swarm with declarative YAML config and runtime agent persistence"
 readme = "README.md"
 requires-python = ">=3.13"
