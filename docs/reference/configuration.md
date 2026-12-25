@@ -13,8 +13,8 @@ swarm:
   name: adk_swarm
   default_model: gemini-3.5-flash
   fallback_models:
-    - gemini-3.5-flash
     - gemini-3.8-flash
+    - gemini-3.5-flash
   auto_fallback: true
   shared_state:
     task_board: []
@@ -50,22 +50,23 @@ agents:
 
 ---
 
-## Built-In Roster (26 Agents)
+## Built-In Roster (28 Agents)
 
-All 26 agents in the default `swarm_config.yaml` (the root `coordinator` plus 25 specialists) include the session artifact tools (`save_file_as_artifact`, `load_file_artifact`, `list_session_artifacts` — the `librarian` only loads/lists) and are assigned a Gemini model matched to their task complexity:
+All 28 agents in the default `swarm_config.yaml` (the root `coordinator` plus 27 specialists) include the session artifact tools (`save_file_as_artifact`, `load_file_artifact`, `list_session_artifacts` — the `librarian` only loads/lists, and the `consolidator` is wiki-focused and does not use them) and are assigned a Gemini model matched to their task complexity:
 
 | Agent | Category | Model | Role | Extra Tools Beyond Artifacts |
 | --- | --- | --- | --- | --- |
 | `coordinator` *(root)* | Orchestration | `gemini-3.5-flash` | Swarm Orchestrator and Dispatcher | `spawn_agent`, `list_swarm_agents`, `create_team`, `list_teams`, `set_agent_model`, `delegate_to_agent`, `update_plan_steps`, `record_verify_attempt`, `get_weather_forecast`, `get_current_datetime`, `wiki_read`, `wiki_search`, `wiki_list`, `wiki_backlinks` |
 | `verifier` | Orchestration | `gemini-3.5-flash` | Independent Plan & Walkthrough Verifier | — |
 | `generalist` | Orchestration | `gemini-3.5-flash` | Multi-disciplinary Problem Solver & Task Generalist | `skills`, `serper_search`, `get_current_datetime`, `get_weather_forecast` |
-| `researcher` | Research | `gemini-3.5-flash` | General Technical Researcher | `skills`, `serper_search`, `mcp_fetch`, `get_current_datetime`, `get_weather_forecast` |
-| `technical_writer` | Research & Docs | `gemini-3.5-flash` | Technical Writer & Documentation Specialist | `skills` |
+| `researcher` | Research | `gemini-3.5-flash` | General Technical Researcher | `skills`, `serper_search`, `mcp_fetch`, `get_current_datetime`, `get_weather_forecast`, `wiki_search`, `wiki_read`, `wiki_write` |
+| `technical_writer` | Research & Docs | `gemini-3.5-flash` | Technical Writer & Documentation Specialist | `skills`, `wiki_search`, `wiki_read` |
 | `python_developer` | Engineering & Ops | `gemini-3.5-flash` | Senior Python Software Engineer & Test Author | `skills` |
 | `code_reviewer` | Engineering & Ops | `gemini-4-carbon` | Code Review & Quality Specialist | — |
 | `security_auditor` | Engineering & Ops | `gemini-4-carbon` | Application Security Auditor | `serper_search` |
 | `docker_engineer` | Engineering & Ops | `gemini-3.5-flash` | Docker & Containerization Engineer | — |
 | `linux_admin` | Engineering & Ops | `gemini-3.5-flash` | Linux Systems Administrator | — |
+| `web_developer` | Engineering & Ops | `gemini-3.5-flash` | Web Developer & Frontend/Full-Stack Engineer | — |
 | `story_writer` | Children's Content | `gemini-3.5-flash` | Children's Story Author | — |
 | `childrens_editor` | Children's Content | `gemini-3.5-flash-lite` | Children's Content Editor | — |
 | `cmo_growth_hacker` | Solopreneur Business | `gemini-3.5-flash` | Chief Marketing Officer & Growth Hacker for Solopreneurs | `serper_search`, `get_current_datetime` |
@@ -82,6 +83,7 @@ All 26 agents in the default `swarm_config.yaml` (the root `coordinator` plus 25
 | `voice_artist` | Multi-Media Generation | `gemini-3.5-flash` | Voiceover & Speech Synthesis Specialist | `generate_voice` |
 | `music_composer` | Multi-Media Generation | `gemini-3.5-flash` | AI Music & Soundscape Composer | `generate_music` |
 | `librarian` | Knowledge Curation | `gemini-3.5-flash` | Second-Brain Wiki Curator & Knowledge Synthesizer | `mcp_fetch`, `wiki_read`, `wiki_write`, `wiki_delete`, `wiki_list`, `wiki_search`, `wiki_backlinks`, `wiki_lint` |
+| `consolidator` | Knowledge Curation | `gemini-3.5-flash` | Second-Brain Wiki Consolidator & Knowledge Synthesizer | `wiki_read`, `wiki_write`, `wiki_delete`, `wiki_list`, `wiki_search`, `wiki_backlinks` |
 
 > **Note:** The `librarian` manages existing wiki files with `load_file_artifact` / `list_session_artifacts` rather than creating new ones with `save_file_as_artifact`.
 >
@@ -99,7 +101,7 @@ All 26 agents in the default `swarm_config.yaml` (the root `coordinator` plus 25
 | `research_and_strategy_team` | `supervisor` | `researcher`, `cmo_growth_hacker`, `cfo_operations`, `legal_advisor`, `technical_writer` | Market research, growth strategy, financial operations, legal review, and technical writing. |
 | `media_production_team` | `supervisor` | `media_producer`, `video_scriptwriter`, `image_generator`, `video_generator`, `voice_artist`, `music_composer` | End-to-end multimedia production including scripts, images, video, voiceovers, and music. |
 | `content_publishing_team` | `supervisor` | `story_writer`, `childrens_editor`, `book_cover_designer`, `slide_designer` | Writing, editing, cover art, and Slidev presentation creation. |
-| `knowledge_curation_team` | `sequential` | `researcher`, `librarian` | Sequential research and second-brain wiki ingestion pipeline. |
+| `knowledge_curation_team` | `sequential` | `researcher`, `librarian`, `consolidator` | Sequential research, ingestion, and consolidation pipeline for the second-brain wiki. |
 
 ### `teams[]` Item Schema
 

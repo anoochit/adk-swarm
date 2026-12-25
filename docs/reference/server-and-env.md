@@ -96,4 +96,4 @@ Custom routes added by `main.py` (ops dashboard & telemetry):
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `SWARM_WIKI_DIR` | `<repo root>/wiki` | Overrides the root directory used by `wiki_read`, `wiki_write`, `wiki_list`, `wiki_search`, `wiki_backlinks`, `wiki_lint`, and (via the dashboard endpoint) `wiki_graph`. |
+| `SWARM_WIKI_DIR` | `<repo root>/wiki` | Overrides the root directory used by `wiki_read`, `wiki_write`, `wiki_delete`, `wiki_list`, `wiki_search`, `wiki_backlinks`, `wiki_lint`, and (via the dashboard endpoint) `wiki_graph`. |

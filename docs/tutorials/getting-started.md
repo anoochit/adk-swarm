@@ -66,7 +66,7 @@ In the chat box, ask the root `coordinator`:
 
 > *"What specialists are currently available in the swarm?"*
 
-The coordinator invokes `list_swarm_agents` and returns the roster of **26 pre-built agents** loaded from `swarm/config/swarm_config.yaml` (including `verifier`, `researcher`, `code_reviewer`, `security_auditor`, `python_developer`, `story_writer`, `cmo_growth_hacker`, `slide_designer`, `media_producer`, `image_generator`, `video_generator`, `voice_artist`, `music_composer`, `librarian`, and more).
+The coordinator invokes `list_swarm_agents` and returns the roster of **28 pre-built agents** loaded from `swarm/config/swarm_config.yaml` (including `verifier`, `researcher`, `code_reviewer`, `security_auditor`, `python_developer`, `web_developer`, `story_writer`, `cmo_growth_hacker`, `slide_designer`, `media_producer`, `image_generator`, `video_generator`, `voice_artist`, `music_composer`, `librarian`, `consolidator`, and more).
 
 ---
 
@@ -207,7 +207,7 @@ What happens:
 1. `coordinator` saves `plan.md` as an artifact and records its steps with `update_plan_steps(steps=[...])` (statuses: `pending`, `in_progress`, `done`).
 2. Subtasks are delegated to specialists; each saves `walkthroughs/<agent_name>.md` as evidence.
 3. `coordinator` updates the plan, then delegates to the independent `verifier`, which loads `plan.md` and the walkthroughs in parallel and returns a concise `PASS` or `FAIL` with any failing criteria.
-4. The result is recorded with `record_verify_attempt(status, can_retry, issues)` — on `FAIL` with `can_retry=True` the coordinator delegates targeted fixes and re-verifies (max 3 attempts).
+4. The result is recorded with `record_verify_attempt(passed, summary, max_attempts)` - on a failed attempt (`passed=False`) with attempts remaining the coordinator delegates targeted fixes and re-verifies (max 3 attempts).
 5. The final `walkthrough.md` is saved with the observed verification results.
 
 You can also dispatch work to a whole configured team (see [Configured Agent Teams](../reference/configuration.md#configured-agent-teams)) — for example, *"Have `media_production_team` produce a teaser package"* — via `delegate_to_agent(team_name="media_production_team", ...)`, or ask the coordinator to mint a new team at runtime with `create_team`.
