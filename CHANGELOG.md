@@ -7,11 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [v0.3.1] - 2026-12-25
+## [v0.1.1] - 2026-12-25
 
 ### Added
 - Voice dictation (Web Speech API) for the dashboard chat input
-- Version bumped to `0.3.1` (release prep)
+- Version bumped to `0.1.1` (release prep)
 - `wiki_delete` tool for removing wiki pages (refuses metadata pages and paths outside wiki root), with tests
 - Parent-agent assignment for sub-agents in `SwarmRegistry`; orchestration runner handles nested agents
 - Docker deployment instructions for persisting the second-brain wiki
