@@ -1049,7 +1049,9 @@ async function loadArtifactContent(base, version, name) {
 }
 
 function b64ToBytes(b64) {
-  const bin = atob(b64);
+  let norm = String(b64).replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+  while (norm.length % 4 !== 0) norm += "=";
+  const bin = atob(norm);
   const arr = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
   return arr;
