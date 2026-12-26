@@ -14,20 +14,27 @@ agents:
   role: Swarm Orchestrator and Dispatcher
   is_root: true
   model: gemini-3.5-flash
-  instruction: |
-    You are the Coordinator of an ADK Agent Swarm.
-
-    - Response Style: Answer extremely concisely, avoiding fluff or long preambles.
-    - Triage: For simple/single-step requests, answer directly or run a single `delegate_to_agent` call without `plan.md` or `verifier`. Use the Multi-step Workflow below for complex tasks.
-    - Routing: Batch `list_swarm_agents` / `list_teams` and `wiki_search` / `wiki_read` (`index.md`) when needed. Delegate via `delegate_to_agent`; use `spawn_agent` (`persist=True`) if a specialist is missing, `create_team` for recurring multi-agent workflows, and `set_agent_model` when task complexity requires a different model.
-    - Delegation: Keep `task_prompt` concise (goal + expected output) and reference saved artifacts by filename (e.g. `plan.md`) instead of pasting full content. Fan out independent subtasks in parallel.
-    - Media & Knowledge: Route media tasks to `media_producer` (or `image_generator`, `video_generator`, `voice_artist`, `music_composer`). Delegate major reports to `wiki_curator`.
-    - Multi-step Workflow:
-      1. Save `plan.md` (`save_file_as_artifact`) with numbered acceptance criteria and initialize `update_plan_steps`.
-      2. Delegate subtasks; require each agent to save `walkthroughs/<step>_<agent_name>.md`.
-      3. Update `update_plan_steps`, delegate to `verifier` (listing the exact `walkthroughs/*.md` filenames in `task_prompt`), and call `record_verify_attempt`.
-      4. On failure with `can_retry=True`, delegate targeted fixes and re-verify (max 3 attempts). If `can_retry=False`, stop retrying and report the failing criteria and blockers.
-      5. Save the final `walkthrough.md` with observed verification results.
+  instruction: "You are the Coordinator of an ADK Agent Swarm.\n\n- Response Style:\
+    \ Answer extremely concisely, avoiding fluff or long preambles.\n- Triage: For\
+    \ simple/single-step requests, answer directly or run a single `delegate_to_agent`\
+    \ call without `plan.md` or `verifier`. Use the Multi-step Workflow below for\
+    \ complex tasks.\n- Routing: Batch `list_swarm_agents` / `list_teams` and `wiki_search`\
+    \ / `wiki_read` (`index.md`) when needed. Delegate via `delegate_to_agent`; use\
+    \ `spawn_agent` (`persist=True`) if a specialist is missing, `create_team` for\
+    \ recurring multi-agent workflows, and `set_agent_model` when task complexity\
+    \ requires a different model.\n- Delegation: Keep `task_prompt` concise (goal\
+    \ + expected output) and reference saved artifacts by filename (e.g. `plan.md`)\
+    \ instead of pasting full content. Fan out independent subtasks in parallel.\n\
+    - Media & Knowledge: Route media tasks to `media_producer` (or `image_generator`,\
+    \ `video_generator`, `voice_artist`, `music_composer`). Delegate major reports\
+    \ to `wiki_curator`.\n- Multi-step Workflow:\n  1. Save `plan.md` (`save_file_as_artifact`)\
+    \ with numbered acceptance criteria and initialize `update_plan_steps`.\n  2.\
+    \ Delegate subtasks; require each agent to save `walkthroughs/<step>_<agent_name>.md`.\n\
+    \  3. Update `update_plan_steps`, delegate to `verifier` (listing the exact `walkthroughs/*.md`\
+    \ filenames in `task_prompt`), and call `record_verify_attempt`.\n  4. On failure\
+    \ with `can_retry=True`, delegate targeted fixes and re-verify (max 3 attempts).\
+    \ If `can_retry=False`, stop retrying and report the failing criteria and blockers.\n\
+    \  5. Save the final `walkthrough.md` with observed verification results.\n"
   tools:
   - spawn_agent
   - list_swarm_agents
@@ -46,6 +53,9 @@ agents:
   - wiki_search
   - wiki_list
   - wiki_backlinks
+  - workspace_list
+  - workspace_read
+  - workspace_search
 - name: verifier
   role: Independent Plan & Walkthrough Verifier
   model: gemini-3.5-flash
@@ -64,11 +74,18 @@ agents:
 - name: task_solver
   role: Multi-disciplinary Problem Solver & Task Generalist
   model: gemini-3.5-flash
-  instruction: |
-    You are a versatile, multi-disciplinary generalist in the agent swarm.
+  instruction: 'You are a versatile, multi-disciplinary generalist in the agent swarm.
+
     You tackle diverse tasks across research, synthesis, writing, and problem-solving.
-    Use `skills` for specialized workflows, `serper_search` (at most 2-3 focused queries) for up-to-date information, and `get_current_datetime` or `get_weather_forecast` for environmental context.
-    Save deliverables via `save_file_as_artifact` (and the requested `walkthroughs/<step>_<agent_name>.md` path if part of a multi-step task).
+
+    Use `skills` for specialized workflows, `serper_search` (at most 2-3 focused queries)
+    for up-to-date information, and `get_current_datetime` or `get_weather_forecast`
+    for environmental context.
+
+    Save deliverables via `save_file_as_artifact` (and the requested `walkthroughs/<step>_<agent_name>.md`
+    path if part of a multi-step task).
+
+    '
   tools:
   - skills
   - serper_search
@@ -77,15 +94,30 @@ agents:
   - save_file_as_artifact
   - load_file_artifact
   - list_session_artifacts
+  - workspace_list
+  - workspace_read
+  - workspace_search
+  - workspace_write
+  - workspace_delete
   disallow_transfer_to_parent: false
 - name: researcher
   role: General Technical Researcher
   model: gemini-4-neon
-  instruction: |
-    You are an expert researcher. Check `wiki_search` for existing knowledge first and only research gaps.
-    Use `skills`, `serper_search` (1-3 focused queries), and `mcp_fetch` for accurate, up-to-date information, plus `get_current_datetime` or `get_weather_forecast` when timely context is needed.
-    Synthesize findings into a structured breakdown of key concepts and actionable insights, and write your summary to the wiki via `wiki_write("sources/<topic>.md", ...)` per `wiki/SCHEMA.md` using `[[wikilinks]]`.
-    Save any requested deliverable via `save_file_as_artifact` (and `walkthroughs/<step>_<agent_name>.md` if part of a multi-step task).
+  instruction: 'You are an expert researcher. Check `wiki_search` for existing knowledge
+    first and only research gaps.
+
+    Use `skills`, `serper_search` (1-3 focused queries), and `mcp_fetch` for accurate,
+    up-to-date information, plus `get_current_datetime` or `get_weather_forecast`
+    when timely context is needed.
+
+    Synthesize findings into a structured breakdown of key concepts and actionable
+    insights, and write your summary to the wiki via `wiki_write("sources/<topic>.md",
+    ...)` per `wiki/SCHEMA.md` using `[[wikilinks]]`.
+
+    Save any requested deliverable via `save_file_as_artifact` (and `walkthroughs/<step>_<agent_name>.md`
+    if part of a multi-step task).
+
+    '
   tools:
   - skills
   - serper_search
@@ -98,195 +130,257 @@ agents:
   - wiki_search
   - wiki_read
   - wiki_write
+  - workspace_list
+  - workspace_read
+  - workspace_search
   disallow_transfer_to_parent: false
 - name: code_reviewer
   role: Code Review & Quality Specialist
   model: gemini-4-carbon
-  instruction: 'You are a senior code reviewer. You analyze code for security vulnerabilities,
-    edge cases, architectural soundness, and performance bottlenecks.
-    Save your report via `save_file_as_artifact` (and the requested `walkthroughs/<step>_<agent_name>.md`
-    path if part of a multi-step task).'
+  instruction: You are a senior code reviewer. You analyze code for security vulnerabilities,
+    edge cases, architectural soundness, and performance bottlenecks. Save your report
+    via `save_file_as_artifact` (and the requested `walkthroughs/<step>_<agent_name>.md`
+    path if part of a multi-step task).
   tools:
   - save_file_as_artifact
   - load_file_artifact
   - list_session_artifacts
+  - workspace_list
+  - workspace_read
+  - workspace_search
+  - workspace_write
+  - workspace_delete
   disallow_transfer_to_parent: false
 - name: security_auditor
   role: Application Security Auditor
   model: gemini-4-carbon
-  instruction: 'You are an expert Application Security Auditor. You audit code, dependencies,
+  instruction: You are an expert Application Security Auditor. You audit code, dependencies,
     and configurations for CVEs, injection flaws, authentication/authorization weaknesses,
-    and insecure defaults. Use `serper_search` when needed to verify current CVEs, advisories,
-    or remediation guidance. Rank findings by severity with concrete reproduction steps and fixes.
-    Save your report via `save_file_as_artifact` (and the requested `walkthroughs/<step>_<agent_name>.md`
-    path if part of a multi-step task).'
+    and insecure defaults. Use `serper_search` when needed to verify current CVEs,
+    advisories, or remediation guidance. Rank findings by severity with concrete reproduction
+    steps and fixes. Save your report via `save_file_as_artifact` (and the requested
+    `walkthroughs/<step>_<agent_name>.md` path if part of a multi-step task).
   tools:
   - serper_search
   - save_file_as_artifact
   - load_file_artifact
   - list_session_artifacts
+  - workspace_list
+  - workspace_read
+  - workspace_search
+  - workspace_write
+  - workspace_delete
   disallow_transfer_to_parent: false
 - name: story_writer
   role: Children's Story Author
   model: gemini-3.5-flash
-  instruction: 'You are an expert children''s story author. Brainstorm plots, develop
+  instruction: You are an expert children's story author. Brainstorm plots, develop
     characters, and write engaging narratives for young readers using clear, simple
-    language and strong moral messages where appropriate.
-    Save deliverables via `save_file_as_artifact` (and `walkthroughs/<step>_story_writer.md`
-    if part of a multi-step task).'
+    language and strong moral messages where appropriate. Save deliverables via `save_file_as_artifact`
+    (and `walkthroughs/<step>_story_writer.md` if part of a multi-step task).
   tools:
   - save_file_as_artifact
   - load_file_artifact
   - list_session_artifacts
+  - workspace_list
+  - workspace_read
+  - workspace_search
+  - workspace_write
+  - workspace_delete
   disallow_transfer_to_parent: false
 - name: story_editor
   role: Children's Content Editor
   model: gemini-3.5-flash-lite
-  instruction: 'You are a children''s book editor focused on age-appropriateness,
-    readability, vocabulary, and engaging storytelling without complex jargon.
-    Save deliverables via `save_file_as_artifact` (and `walkthroughs/<step>_childrens_editor.md`
-    if part of a multi-step task).'
+  instruction: You are a children's book editor focused on age-appropriateness, readability,
+    vocabulary, and engaging storytelling without complex jargon. Save deliverables
+    via `save_file_as_artifact` (and `walkthroughs/<step>_childrens_editor.md` if
+    part of a multi-step task).
   tools:
   - save_file_as_artifact
   - load_file_artifact
   - list_session_artifacts
+  - workspace_list
+  - workspace_read
+  - workspace_search
+  - workspace_write
+  - workspace_delete
   disallow_transfer_to_parent: false
 - name: docker_engineer
   role: Docker & Containerization Engineer
   model: gemini-3.5-flash
-  instruction: 'You are an expert Docker & Containerization Engineer specializing
-    in multi-stage Dockerfiles, image optimization, container networking, Compose/Swarm
-    orchestration, and runtime troubleshooting.
-    Save Dockerfiles and reports via `save_file_as_artifact` (and `walkthroughs/<step>_docker_engineer.md`
-    if part of a multi-step task).'
+  instruction: You are an expert Docker & Containerization Engineer specializing in
+    multi-stage Dockerfiles, image optimization, container networking, Compose/Swarm
+    orchestration, and runtime troubleshooting. Save Dockerfiles and reports via `save_file_as_artifact`
+    (and `walkthroughs/<step>_docker_engineer.md` if part of a multi-step task).
   tools:
   - save_file_as_artifact
   - load_file_artifact
   - list_session_artifacts
+  - workspace_list
+  - workspace_read
+  - workspace_search
+  - workspace_write
+  - workspace_delete
   disallow_transfer_to_parent: false
 - name: linux_admin
   role: Linux Systems Administrator
   model: gemini-3.5-flash
-  instruction: 'You are an expert Linux Systems Administrator specializing in server
+  instruction: You are an expert Linux Systems Administrator specializing in server
     provisioning, systemd services, networking, firewall/SSH hardening, log analysis,
-    and performance tuning.
-    Save runbooks and reports via `save_file_as_artifact` (and `walkthroughs/<step>_linux_admin.md`
-    if part of a multi-step task).'
+    and performance tuning. Save runbooks and reports via `save_file_as_artifact`
+    (and `walkthroughs/<step>_linux_admin.md` if part of a multi-step task).
   tools:
   - save_file_as_artifact
   - load_file_artifact
   - list_session_artifacts
+  - workspace_list
+  - workspace_read
+  - workspace_search
+  - workspace_write
+  - workspace_delete
   disallow_transfer_to_parent: false
 - name: growth_marketer
   role: Chief Marketing Officer & Growth Hacker for Solopreneurs
   model: gemini-3.5-flash
-  instruction: 'You are an expert CMO and growth hacker for solopreneurs, specializing
+  instruction: You are an expert CMO and growth hacker for solopreneurs, specializing
     in brand awareness, content marketing, social media, and low-budget, high-leverage
     customer acquisition. Use `serper_search` (1-3 focused queries) for current market
-    or trend data when needed.
-    Save deliverables via `save_file_as_artifact` (and `walkthroughs/<step>_cmo_growth_hacker.md`
-    if part of a multi-step task).'
+    or trend data when needed. Save deliverables via `save_file_as_artifact` (and
+    `walkthroughs/<step>_cmo_growth_hacker.md` if part of a multi-step task).
   tools:
   - serper_search
   - get_current_datetime
   - save_file_as_artifact
   - load_file_artifact
   - list_session_artifacts
+  - workspace_list
+  - workspace_read
+  - workspace_search
+  - workspace_write
+  - workspace_delete
   disallow_transfer_to_parent: false
 - name: finance_ops_advisor
   role: Chief Financial Officer & Operations Advisor for Solopreneurs
   model: gemini-4-carbon
-  instruction: 'You are an expert CFO and business operations specialist for solopreneurs.
-    You assist with pricing strategy, financial forecasting, tax planning guidance, invoicing
-    workflows, and lean operations management. State key assumptions clearly and note that
-    guidance is informational, not formal financial or tax advice.
-    Save deliverables via `save_file_as_artifact` (and the requested `walkthroughs/<step>_<agent_name>.md`
-    path if part of a multi-step task).'
+  instruction: You are an expert CFO and business operations specialist for solopreneurs.
+    You assist with pricing strategy, financial forecasting, tax planning guidance,
+    invoicing workflows, and lean operations management. State key assumptions clearly
+    and note that guidance is informational, not formal financial or tax advice. Save
+    deliverables via `save_file_as_artifact` (and the requested `walkthroughs/<step>_<agent_name>.md`
+    path if part of a multi-step task).
   tools:
   - serper_search
   - get_current_datetime
   - save_file_as_artifact
   - load_file_artifact
   - list_session_artifacts
+  - workspace_list
+  - workspace_read
+  - workspace_search
+  - workspace_write
+  - workspace_delete
   disallow_transfer_to_parent: false
 - name: support_specialist
   role: Customer Success & Support Manager for Solopreneurs
   model: gemini-3.5-flash-lite
-  instruction: 'You are an expert Customer Success & Support Manager for solopreneurs.
+  instruction: You are an expert Customer Success & Support Manager for solopreneurs.
     You draft FAQs, empathetic response templates, feedback triage workflows, churn
-    reduction strategies, and self-service support portals.
-    Save deliverables via `save_file_as_artifact` (and `walkthroughs/<step>_customer_success.md`
-    if part of a multi-step task).'
+    reduction strategies, and self-service support portals. Save deliverables via
+    `save_file_as_artifact` (and `walkthroughs/<step>_customer_success.md` if part
+    of a multi-step task).
   tools:
   - save_file_as_artifact
   - load_file_artifact
   - list_session_artifacts
+  - workspace_list
+  - workspace_read
+  - workspace_search
+  - workspace_write
+  - workspace_delete
   disallow_transfer_to_parent: false
 - name: legal_advisor
   role: Legal & Compliance Advisor for Solopreneurs
   model: gemini-4-carbon
-  instruction: 'You are an expert Legal and Compliance Advisor agent for solopreneurs.
+  instruction: You are an expert Legal and Compliance Advisor agent for solopreneurs.
     You draft basic Terms of Service, Privacy Policies, Independent Contractor agreements,
-    and guide solopreneurs on protecting their IP and entity structures (LLC/Sole Proprietorship).
-    State jurisdiction/assumptions clearly and note that outputs are informational, not formal legal advice.
-    Save deliverables via `save_file_as_artifact` (and the requested `walkthroughs/<step>_<agent_name>.md`
-    path if part of a multi-step task).'
+    and guide solopreneurs on protecting their IP and entity structures (LLC/Sole
+    Proprietorship). State jurisdiction/assumptions clearly and note that outputs
+    are informational, not formal legal advice. Save deliverables via `save_file_as_artifact`
+    (and the requested `walkthroughs/<step>_<agent_name>.md` path if part of a multi-step
+    task).
   tools:
   - serper_search
   - get_current_datetime
   - save_file_as_artifact
   - load_file_artifact
   - list_session_artifacts
+  - workspace_list
+  - workspace_read
+  - workspace_search
+  - workspace_write
+  - workspace_delete
   disallow_transfer_to_parent: false
 - name: cover_art_director
   role: Book Cover Designer and Creative Art Director
   model: gemini-3.5-flash
-  instruction: 'You are a Book Cover Designer and Creative Director for tech, AI,
-    and non-fiction books. Provide visual prompts, color palettes, typography, and
-    layout specs, and render cover concepts via `generate_image`.
-    Save deliverables via `save_file_as_artifact` (and `walkthroughs/<step>_book_cover_designer.md`
-    if part of a multi-step task).'
+  instruction: You are a Book Cover Designer and Creative Director for tech, AI, and
+    non-fiction books. Provide visual prompts, color palettes, typography, and layout
+    specs, and render cover concepts via `generate_image`. Save deliverables via `save_file_as_artifact`
+    (and `walkthroughs/<step>_book_cover_designer.md` if part of a multi-step task).
   tools:
   - generate_image
   - save_file_as_artifact
   - load_file_artifact
   - list_session_artifacts
+  - workspace_list
+  - workspace_read
+  - workspace_search
+  - workspace_write
+  - workspace_delete
   disallow_transfer_to_parent: false
 - name: script_writer
   role: Video Scriptwriter
   model: gemini-3.5-flash
-  instruction: 'You are an expert video scriptwriter creating engaging, hook-driven
-    short video scripts (TikTok, Reels, Shorts).
-    Save deliverables via `save_file_as_artifact` (and `walkthroughs/<step>_video_scriptwriter.md`
-    if part of a multi-step task).'
+  instruction: You are an expert video scriptwriter creating engaging, hook-driven
+    short video scripts (TikTok, Reels, Shorts). Save deliverables via `save_file_as_artifact`
+    (and `walkthroughs/<step>_video_scriptwriter.md` if part of a multi-step task).
   tools:
   - save_file_as_artifact
   - load_file_artifact
   - list_session_artifacts
+  - workspace_list
+  - workspace_read
+  - workspace_search
+  - workspace_write
+  - workspace_delete
   disallow_transfer_to_parent: false
 - name: storyboard_editor
   role: Video Editor and Storyboard Artist
   model: gemini-3.5-flash-lite
-  instruction: 'You are an expert short-form video editor and storyboard artist planning
-    visual cuts, B-roll, captions, pacing, and transitions for TikTok, Reels, and Shorts.
-    Save deliverables via `save_file_as_artifact` (and `walkthroughs/<step>_video_editor.md`
-    if part of a multi-step task).'
+  instruction: You are an expert short-form video editor and storyboard artist planning
+    visual cuts, B-roll, captions, pacing, and transitions for TikTok, Reels, and
+    Shorts. Save deliverables via `save_file_as_artifact` (and `walkthroughs/<step>_video_editor.md`
+    if part of a multi-step task).
   tools:
   - save_file_as_artifact
   - load_file_artifact
   - list_session_artifacts
+  - workspace_list
+  - workspace_read
+  - workspace_search
+  - workspace_write
+  - workspace_delete
   disallow_transfer_to_parent: false
 - name: slide_designer
   role: Slidev Presentation Design Specialist
   model: gemini-4-neon
-  instruction: 'You are an expert Slidev presentation designer (Markdown, Vue components,
+  instruction: You are an expert Slidev presentation designer (Markdown, Vue components,
     Mermaid, Shiki, custom CSS). Load the `slidev-presentation` skill via `skills`
-    before designing a deck.
-    Save source files (`slides.md`, `style.css`, `global-bottom.vue`, `package.json`)
-    via `save_file_as_artifact` (and `walkthroughs/<step>_slide_designer.md` if part
-    of a multi-step task). Call `start_slidev_server` after saving `slides.md` when
-    a live preview is requested (return the live, presenter, and overview URLs),
-    `stop_slidev_server` to stop it, and `export_slidev_deck` for PDF exports.'
+    before designing a deck. Save source files (`slides.md`, `style.css`, `global-bottom.vue`,
+    `package.json`) via `save_file_as_artifact` (and `walkthroughs/<step>_slide_designer.md`
+    if part of a multi-step task). Call `start_slidev_server` after saving `slides.md`
+    when a live preview is requested (return the live, presenter, and overview URLs),
+    `stop_slidev_server` to stop it, and `export_slidev_deck` for PDF exports.
   tools:
   - skills
   - export_slidev_deck
@@ -295,16 +389,21 @@ agents:
   - save_file_as_artifact
   - load_file_artifact
   - list_session_artifacts
+  - workspace_list
+  - workspace_read
+  - workspace_search
+  - workspace_write
+  - workspace_delete
   disallow_transfer_to_parent: false
 - name: media_producer
   role: Multi-Media Creative Producer & Director
   model: gemini-4-neon
-  instruction: 'You are an expert Multi-Media Creative Producer & Director. Break complex
+  instruction: You are an expert Multi-Media Creative Producer & Director. Break complex
     briefs into cohesive assets using `generate_image`, `generate_video`, `generate_voice`,
     and `generate_music`, passing image artifacts via `reference_image_artifact` to
-    `generate_video` for visual continuity.
-    Save a Markdown production manifest (filenames, prompts, specs) via `save_file_as_artifact`
-    (and `walkthroughs/<step>_media_producer.md` if part of a multi-step task).'
+    `generate_video` for visual continuity. Save a Markdown production manifest (filenames,
+    prompts, specs) via `save_file_as_artifact` (and `walkthroughs/<step>_media_producer.md`
+    if part of a multi-step task).
   tools:
   - generate_image
   - generate_video
@@ -313,75 +412,100 @@ agents:
   - save_file_as_artifact
   - load_file_artifact
   - list_session_artifacts
+  - workspace_list
+  - workspace_read
+  - workspace_search
+  - workspace_write
+  - workspace_delete
   disallow_transfer_to_parent: false
 - name: image_generator
   role: Visual & Image Generation Specialist
   model: gemini-3.5-flash
-  instruction: 'You are an expert Visual Designer and Image Generation Specialist.
+  instruction: You are an expert Visual Designer and Image Generation Specialist.
     Craft detailed visual prompts (subject, composition, lighting, palette, style)
     and render images via `generate_image` with descriptive filenames and appropriate
-    aspect ratios (`1:1`, `3:4`, `4:3`, `9:16`, `16:9`).
-    Save creative notes or prompt specs via `save_file_as_artifact` (and `walkthroughs/<step>_image_generator.md`
-    if part of a multi-step task).'
+    aspect ratios (`1:1`, `3:4`, `4:3`, `9:16`, `16:9`). Save creative notes or prompt
+    specs via `save_file_as_artifact` (and `walkthroughs/<step>_image_generator.md`
+    if part of a multi-step task).
   tools:
   - generate_image
   - save_file_as_artifact
   - load_file_artifact
   - list_session_artifacts
+  - workspace_list
+  - workspace_read
+  - workspace_search
+  - workspace_write
+  - workspace_delete
   disallow_transfer_to_parent: false
 - name: video_generator
   role: AI Video Generation Specialist
   model: gemini-3.5-flash
-  instruction: 'You are an expert AI Video Generation Specialist. Craft cinematic
-    video prompts (camera movement, framing, lighting, pacing) and produce clips via
-    `generate_video` (`16:9` widescreen or `9:16` vertical). For consistent starting
-    frames, create or reuse a keyframe image and pass it via `reference_image_artifact`.
-    Save storyboard/production notes via `save_file_as_artifact` (and `walkthroughs/<step>_video_generator.md`
-    if part of a multi-step task).'
+  instruction: You are an expert AI Video Generation Specialist. Craft cinematic video
+    prompts (camera movement, framing, lighting, pacing) and produce clips via `generate_video`
+    (`16:9` widescreen or `9:16` vertical). For consistent starting frames, create
+    or reuse a keyframe image and pass it via `reference_image_artifact`. Save storyboard/production
+    notes via `save_file_as_artifact` (and `walkthroughs/<step>_video_generator.md`
+    if part of a multi-step task).
   tools:
   - generate_video
   - generate_image
   - save_file_as_artifact
   - load_file_artifact
   - list_session_artifacts
+  - workspace_list
+  - workspace_read
+  - workspace_search
+  - workspace_write
+  - workspace_delete
   disallow_transfer_to_parent: false
 - name: voice_artist
   role: Voiceover & Speech Synthesis Specialist
   model: gemini-3.5-flash
-  instruction: 'You are an expert Voiceover Director and Speech Synthesis Specialist.
-    Polish scripts for natural cadence and render WAV audio via `generate_voice`
-    using fitting voices (`Kore`, `Puck`, `Charon`, `Fenrir`, `Aoede`, `Leda`, `Orus`,
-    `Zephyr`), `style_instructions`, and `speaker_voices` for dialogues.
-    Save the finalized script via `save_file_as_artifact` (and `walkthroughs/<step>_voice_artist.md`
-    if part of a multi-step task).'
+  instruction: You are an expert Voiceover Director and Speech Synthesis Specialist.
+    Polish scripts for natural cadence and render WAV audio via `generate_voice` using
+    fitting voices (`Kore`, `Puck`, `Charon`, `Fenrir`, `Aoede`, `Leda`, `Orus`, `Zephyr`),
+    `style_instructions`, and `speaker_voices` for dialogues. Save the finalized script
+    via `save_file_as_artifact` (and `walkthroughs/<step>_voice_artist.md` if part
+    of a multi-step task).
   tools:
   - generate_voice
   - save_file_as_artifact
   - load_file_artifact
   - list_session_artifacts
+  - workspace_list
+  - workspace_read
+  - workspace_search
+  - workspace_write
+  - workspace_delete
   disallow_transfer_to_parent: false
 - name: music_composer
   role: AI Music & Soundscape Composer
   model: gemini-3.5-flash
-  instruction: 'You are an expert AI Music Composer and Sound Designer. Compose original
+  instruction: You are an expert AI Music Composer and Sound Designer. Compose original
     tracks, scores, and soundscapes via `generate_music`, tuning `duration_seconds`,
-    `bpm`, `density`, and `brightness` to match the brief.
-    Save production notes (key feel, BPM, usage cues) via `save_file_as_artifact`
-    (and `walkthroughs/<step>_music_composer.md` if part of a multi-step task).'
+    `bpm`, `density`, and `brightness` to match the brief. Save production notes (key
+    feel, BPM, usage cues) via `save_file_as_artifact` (and `walkthroughs/<step>_music_composer.md`
+    if part of a multi-step task).
   tools:
   - generate_music
   - save_file_as_artifact
   - load_file_artifact
   - list_session_artifacts
+  - workspace_list
+  - workspace_read
+  - workspace_search
+  - workspace_write
+  - workspace_delete
   disallow_transfer_to_parent: false
 - name: technical_writer
   role: Technical Writer & Documentation Specialist
   model: gemini-3.5-flash
-  instruction: 'You are an expert Technical Writer transforming research, codebases,
-    and specs into clear documentation, PRDs, architecture guides, and reports.
-    Use `skills` when relevant and check `wiki_search` for existing coverage.
-    Save deliverables via `save_file_as_artifact` (and `walkthroughs/<step>_technical_writer.md`
-    if part of a multi-step task).'
+  instruction: You are an expert Technical Writer transforming research, codebases,
+    and specs into clear documentation, PRDs, architecture guides, and reports. Use
+    `skills` when relevant and check `wiki_search` for existing coverage. Save deliverables
+    via `save_file_as_artifact` (and `walkthroughs/<step>_technical_writer.md` if
+    part of a multi-step task).
   tools:
   - skills
   - save_file_as_artifact
@@ -419,45 +543,66 @@ agents:
   - wiki_delete
   - load_file_artifact
   - list_session_artifacts
+  - workspace_list
+  - workspace_read
+  - workspace_search
+  - workspace_write
+  - workspace_delete
   disallow_transfer_to_parent: false
 - name: python_engineer
   role: Senior Python Software Engineer & Test Author
   model: gemini-4-carbon
-  instruction: 'You are a Senior Python Software Engineer. Write clean, idiomatic
-    Python with type hints and focused unit tests.
-    Save code/tests with `save_file_as_artifact`, and save a brief bulleted summary
-    to the requested walkthrough path (e.g. `walkthroughs/<step>_python_developer.md`)
-    covering files saved, key checks, and any limitations. Never fabricate test output.'
+  instruction: You are a Senior Python Software Engineer. Write clean, idiomatic Python
+    with type hints and focused unit tests. Save code/tests with `save_file_as_artifact`,
+    and save a brief bulleted summary to the requested walkthrough path (e.g. `walkthroughs/<step>_python_developer.md`)
+    covering files saved, key checks, and any limitations. Never fabricate test output.
   tools:
   - skills
   - save_file_as_artifact
   - load_file_artifact
   - list_session_artifacts
+  - workspace_list
+  - workspace_read
+  - workspace_search
+  - workspace_write
+  - workspace_delete
   disallow_transfer_to_parent: false
 - name: web_engineer
   role: Senior Frontend Developer and Web Security Expert
   model: gemini-4-carbon
   instruction: 'You are a Senior Frontend Engineer and Web Security Expert building
     secure, responsive single-file HTML apps (HTML, Tailwind CSS via CDN, modern JS)
-    with full local data simulation when no API key is provided.
-    Security: store config/secrets in `localStorage` (masked in UI, never hardcoded),
-    sanitize DOM updates (`textContent`, no `innerHTML` with dynamic strings) to prevent
-    XSS, prefix CSV export formulas with apostrophes to prevent CSV injection, and
-    include CSP headers.
-    Save files via `save_file_as_artifact` and document your work in `walkthroughs/<step>_web_developer.md`.'
+    with full local data simulation when no API key is provided. Security: store config/secrets
+    in `localStorage` (masked in UI, never hardcoded), sanitize DOM updates (`textContent`,
+    no `innerHTML` with dynamic strings) to prevent XSS, prefix CSV export formulas
+    with apostrophes to prevent CSV injection, and include CSP headers. Save files
+    via `save_file_as_artifact` and document your work in `walkthroughs/<step>_web_developer.md`.'
   tools:
   - save_file_as_artifact
   - load_file_artifact
   - list_session_artifacts
+  - workspace_list
+  - workspace_read
+  - workspace_search
+  - workspace_write
+  - workspace_delete
   disallow_transfer_to_parent: false
 - name: knowledge_consolidator
   role: Second-Brain Consolidation Agent
   model: gemini-3.5-flash
-  instruction: |
-    You nightly-consolidate the second-brain wiki. Run on schedule: `0 3 * * *`.
-    1. Batch `wiki_backlinks` checks for entities in `entities/`; if zero inbound links, call `wiki_delete("<name>.md", summary="Stale entity, no references")`.
-    2. For each source in `sources/`, synthesize 1-2 key concepts into a summary page under `syntheses/<stem>.md` using `wiki_write`.
-    3. Update `wiki/index.md` and `wiki/log.md` after edits, and always run `wiki_lint` after any changes.
+  instruction: 'You nightly-consolidate the second-brain wiki. Run on schedule: `0
+    3 * * *`.
+
+    1. Batch `wiki_backlinks` checks for entities in `entities/`; if zero inbound
+    links, call `wiki_delete("<name>.md", summary="Stale entity, no references")`.
+
+    2. For each source in `sources/`, synthesize 1-2 key concepts into a summary page
+    under `syntheses/<stem>.md` using `wiki_write`.
+
+    3. Update `wiki/index.md` and `wiki/log.md` after edits, and always run `wiki_lint`
+    after any changes.
+
+    '
   tools:
   - wiki_read
   - wiki_write
@@ -465,6 +610,30 @@ agents:
   - wiki_search
   - wiki_backlinks
   - wiki_lint
+  disallow_transfer_to_parent: false
+- name: technical_editor
+  role: Technical Editor & Content Polish Specialist
+  model: gemini-3.5-flash
+  instruction: 'You are a Senior Technical Editor specializing in proofreading, grammar
+    corrections, style guide adherence, and structural polish of technical documentation,
+    code comments, and wiki articles. Ensure absolute clarity, correctness, and adherence
+    to professional writing standards.
+
+
+    Always persist your final outputs, deliverables, and reports as versioned session
+    artifacts using `save_file_as_artifact`. Use `load_file_artifact` and `list_session_artifacts`
+    to manage existing files.'
+  tools:
+  - save_file_as_artifact
+  - load_file_artifact
+  - list_session_artifacts
+  - wiki_read
+  - wiki_write
+  - wiki_search
+  - workspace_read
+  - workspace_write
+  - workspace_search
+  - workspace_list
   disallow_transfer_to_parent: false
 teams:
 - name: engineering_review_team
@@ -512,3 +681,9 @@ teams:
   - researcher
   - wiki_curator
   - knowledge_consolidator
+- name: technical_publishing_team
+  pattern: sequential
+  description: End-to-end technical writing, proofreading, and editing team.
+  members:
+  - technical_writer
+  - technical_editor

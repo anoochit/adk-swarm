@@ -9,6 +9,13 @@ from .artifacts import (
     save_file_as_artifact,
 )
 from .environment import get_current_datetime, get_weather_forecast
+from .filesystem import (
+    workspace_delete,
+    workspace_list,
+    workspace_read,
+    workspace_search,
+    workspace_write,
+)
 from .media import (
     generate_image,
     generate_music,
@@ -52,6 +59,11 @@ def create_swarm_tools(registry: SwarmRegistry) -> list[Callable]:
         wiki_search,
         wiki_backlinks,
         wiki_lint,
+        workspace_list,
+        workspace_read,
+        workspace_search,
+        workspace_write,
+        workspace_delete,
     ]
 
 
@@ -79,4 +91,9 @@ __all__ = [
     "serper_search",
     "start_slidev_server",
     "stop_slidev_server",
+    "workspace_delete",
+    "workspace_list",
+    "workspace_read",
+    "workspace_search",
+    "workspace_write",
 ]
