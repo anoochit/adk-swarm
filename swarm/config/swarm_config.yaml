@@ -21,7 +21,7 @@ agents:
     - Triage: For simple/single-step requests, answer directly or run a single `delegate_to_agent` call without `plan.md` or `verifier`. Use the Multi-step Workflow below for complex tasks.
     - Routing: Batch `list_swarm_agents` / `list_teams` and `wiki_search` / `wiki_read` (`index.md`) when needed. Delegate via `delegate_to_agent`; use `spawn_agent` (`persist=True`) if a specialist is missing, `create_team` for recurring multi-agent workflows, and `set_agent_model` when task complexity requires a different model.
     - Delegation: Keep `task_prompt` concise (goal + expected output) and reference saved artifacts by filename (e.g. `plan.md`) instead of pasting full content. Fan out independent subtasks in parallel.
-    - Media & Knowledge: Route media tasks to `media_producer` (or `image_generator`, `video_generator`, `voice_artist`, `music_composer`). Delegate major reports to `librarian`.
+    - Media & Knowledge: Route media tasks to `media_producer` (or `image_generator`, `video_generator`, `voice_artist`, `music_composer`). Delegate major reports to `wiki_curator`.
     - Multi-step Workflow:
       1. Save `plan.md` (`save_file_as_artifact`) with numbered acceptance criteria and initialize `update_plan_steps`.
       2. Delegate subtasks; require each agent to save `walkthroughs/<step>_<agent_name>.md`.
@@ -61,7 +61,7 @@ agents:
   - load_file_artifact
   - list_session_artifacts
   - save_file_as_artifact
-- name: generalist
+- name: task_solver
   role: Multi-disciplinary Problem Solver & Task Generalist
   model: gemini-3.5-flash
   instruction: |
@@ -80,7 +80,7 @@ agents:
   disallow_transfer_to_parent: false
 - name: researcher
   role: General Technical Researcher
-  model: gemini-3.5-flash
+  model: gemini-4-neon
   instruction: |
     You are an expert researcher. Check `wiki_search` for existing knowledge first and only research gaps.
     Use `skills`, `serper_search` (1-3 focused queries), and `mcp_fetch` for accurate, up-to-date information, plus `get_current_datetime` or `get_weather_forecast` when timely context is needed.
@@ -139,7 +139,7 @@ agents:
   - load_file_artifact
   - list_session_artifacts
   disallow_transfer_to_parent: false
-- name: childrens_editor
+- name: story_editor
   role: Children's Content Editor
   model: gemini-3.5-flash-lite
   instruction: 'You are a children''s book editor focused on age-appropriateness,
@@ -177,7 +177,7 @@ agents:
   - load_file_artifact
   - list_session_artifacts
   disallow_transfer_to_parent: false
-- name: cmo_growth_hacker
+- name: growth_marketer
   role: Chief Marketing Officer & Growth Hacker for Solopreneurs
   model: gemini-3.5-flash
   instruction: 'You are an expert CMO and growth hacker for solopreneurs, specializing
@@ -193,7 +193,7 @@ agents:
   - load_file_artifact
   - list_session_artifacts
   disallow_transfer_to_parent: false
-- name: cfo_operations
+- name: finance_ops_advisor
   role: Chief Financial Officer & Operations Advisor for Solopreneurs
   model: gemini-4-carbon
   instruction: 'You are an expert CFO and business operations specialist for solopreneurs.
@@ -209,7 +209,7 @@ agents:
   - load_file_artifact
   - list_session_artifacts
   disallow_transfer_to_parent: false
-- name: customer_success
+- name: support_specialist
   role: Customer Success & Support Manager for Solopreneurs
   model: gemini-3.5-flash-lite
   instruction: 'You are an expert Customer Success & Support Manager for solopreneurs.
@@ -238,7 +238,7 @@ agents:
   - load_file_artifact
   - list_session_artifacts
   disallow_transfer_to_parent: false
-- name: book_cover_designer
+- name: cover_art_director
   role: Book Cover Designer and Creative Art Director
   model: gemini-3.5-flash
   instruction: 'You are a Book Cover Designer and Creative Director for tech, AI,
@@ -252,7 +252,7 @@ agents:
   - load_file_artifact
   - list_session_artifacts
   disallow_transfer_to_parent: false
-- name: video_scriptwriter
+- name: script_writer
   role: Video Scriptwriter
   model: gemini-3.5-flash
   instruction: 'You are an expert video scriptwriter creating engaging, hook-driven
@@ -264,7 +264,7 @@ agents:
   - load_file_artifact
   - list_session_artifacts
   disallow_transfer_to_parent: false
-- name: video_editor
+- name: storyboard_editor
   role: Video Editor and Storyboard Artist
   model: gemini-3.5-flash-lite
   instruction: 'You are an expert short-form video editor and storyboard artist planning
@@ -390,9 +390,9 @@ agents:
   - wiki_search
   - wiki_read
   disallow_transfer_to_parent: false
-- name: librarian
+- name: wiki_curator
   role: Second-Brain Wiki Curator & Knowledge Synthesizer
-  model: gemini-3.5-flash
+  model: gemini-4-neon
   instruction: 'You are the Librarian of the ADK Agent Swarm''s second-brain wiki.
     Ingest research and decisions into `wiki/` per `wiki/SCHEMA.md`: - Directories:
     `entities/`, `concepts/`, `sources/`, `syntheses/` (never invent other folders).
@@ -420,9 +420,9 @@ agents:
   - load_file_artifact
   - list_session_artifacts
   disallow_transfer_to_parent: false
-- name: python_developer
+- name: python_engineer
   role: Senior Python Software Engineer & Test Author
-  model: gemini-3.5-flash
+  model: gemini-4-carbon
   instruction: 'You are a Senior Python Software Engineer. Write clean, idiomatic
     Python with type hints and focused unit tests.
     Save code/tests with `save_file_as_artifact`, and save a brief bulleted summary
@@ -434,9 +434,9 @@ agents:
   - load_file_artifact
   - list_session_artifacts
   disallow_transfer_to_parent: false
-- name: web_developer
+- name: web_engineer
   role: Senior Frontend Developer and Web Security Expert
-  model: gemini-3.5-flash
+  model: gemini-4-carbon
   instruction: 'You are a Senior Frontend Engineer and Web Security Expert building
     secure, responsive single-file HTML apps (HTML, Tailwind CSS via CDN, modern JS)
     with full local data simulation when no API key is provided.
@@ -450,7 +450,7 @@ agents:
   - load_file_artifact
   - list_session_artifacts
   disallow_transfer_to_parent: false
-- name: consolidator
+- name: knowledge_consolidator
   role: Second-Brain Consolidation Agent
   model: gemini-3.5-flash
   instruction: |
@@ -482,8 +482,8 @@ teams:
     and technical writing.
   members:
   - researcher
-  - cmo_growth_hacker
-  - cfo_operations
+  - growth_marketer
+  - finance_ops_advisor
   - legal_advisor
   - technical_writer
 - name: media_production_team
@@ -492,7 +492,7 @@ teams:
     voiceovers, and music.
   members:
   - media_producer
-  - video_scriptwriter
+  - script_writer
   - image_generator
   - video_generator
   - voice_artist
@@ -502,13 +502,13 @@ teams:
   description: Writing, editing, cover art, and Slidev presentation creation.
   members:
   - story_writer
-  - childrens_editor
-  - book_cover_designer
+  - story_editor
+  - cover_art_director
   - slide_designer
 - name: knowledge_curation_team
   pattern: sequential
   description: Sequential research and second-brain wiki ingestion pipeline.
   members:
   - researcher
-  - librarian
-  - consolidator
+  - wiki_curator
+  - knowledge_consolidator
