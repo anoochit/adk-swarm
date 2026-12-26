@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.1.2] - 2026-12-26
+
+### Changed
+- Updated agent count and wiki operations in architecture and article documentation
+
+### Fixed
+- Improved base64 decoding by normalizing the input string
+
 ## [v0.1.1] - 2026-12-25
 
 ### Added
