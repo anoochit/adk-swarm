@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.2.1] - 2026-12-27
+
+### Fixed
+- Clarified saving behavior for session artifacts in `swarm_config.yaml`
+
 ## [v0.2.0] - 2026-12-26
 
 ### Added
