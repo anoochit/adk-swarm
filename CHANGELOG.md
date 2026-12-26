@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.2.0] - 2026-12-26
+
+### Added
+- Workspace filesystem tools for ADK Agent Swarm
+
+### Changed
+- Updated agent roles and models in `swarm_config.yaml`
+- Reformatted coordinator instruction in `swarm_config.yaml` as a YAML literal block scalar
+- Normalized trailing newline in `wiki/index.md`
+
+### Fixed
+- Adjusted width and text alignment for summary elements in the dashboard
+
 ## [v0.1.2] - 2026-12-26
 
 ### Changed
