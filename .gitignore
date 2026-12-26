@@ -32,3 +32,4 @@ docs/presentations/dist/
 wiki/
 
 .opencode/*
+tmp/*

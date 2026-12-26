@@ -24,10 +24,10 @@ agents:
     - Media & Knowledge: Route media tasks to `media_producer` (or `image_generator`, `video_generator`, `voice_artist`, `music_composer`). Delegate major reports to `wiki_curator`.
     - Multi-step Workflow:
       1. Save `plan.md` (`save_file_as_artifact`) with numbered acceptance criteria and initialize `update_plan_steps`.
-      2. Delegate subtasks; require each agent to save `walkthroughs/<step>_<agent_name>.md`.
+      2. Delegate subtasks; require each agent to save `walkthroughs/<step>_<agent_name>.md` to session artifacts only (via `save_file_as_artifact`, never `workspace_write`).
       3. Update `update_plan_steps`, delegate to `verifier` (listing the exact `walkthroughs/*.md` filenames in `task_prompt`), and call `record_verify_attempt`.
       4. On failure with `can_retry=True`, delegate targeted fixes and re-verify (max 3 attempts). If `can_retry=False`, stop retrying and report the failing criteria and blockers.
-      5. Save the final `walkthrough.md` with observed verification results.
+      5. Save the final `walkthrough.md` to session artifacts only (via `save_file_as_artifact`, never `workspace_write`) with observed verification results.
   tools:
   - spawn_agent
   - list_swarm_agents
@@ -547,7 +547,7 @@ agents:
   model: gemini-4-carbon
   instruction: You are a Senior Python Software Engineer. Write clean, idiomatic Python
     with type hints and focused unit tests. Save code/tests with `save_file_as_artifact`,
-    and save a brief bulleted summary to the requested walkthrough path (e.g. `walkthroughs/<step>_python_developer.md`)
+    and save a brief bulleted summary to the requested walkthrough path (e.g. `walkthroughs/<step>_python_developer.md`) as a session artifact only via `save_file_as_artifact`
     covering files saved, key checks, and any limitations. Never fabricate test output.
   tools:
   - skills
@@ -569,7 +569,7 @@ agents:
     in `localStorage` (masked in UI, never hardcoded), sanitize DOM updates (`textContent`,
     no `innerHTML` with dynamic strings) to prevent XSS, prefix CSV export formulas
     with apostrophes to prevent CSV injection, and include CSP headers. Save files
-    via `save_file_as_artifact` and document your work in `walkthroughs/<step>_web_developer.md`.'
+    via `save_file_as_artifact` and document your work in `walkthroughs/<step>_web_developer.md` as a session artifact only (never `workspace_write`).'
   tools:
   - save_file_as_artifact
   - load_file_artifact
