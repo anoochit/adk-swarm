@@ -694,3 +694,33 @@ commands:
   prompt: |
     Research the following topic thoroughly and summarize key insights:
     {args}
+- name: sec
+  description: Audit a file, endpoint, or feature for security vulnerabilities.
+  agent: security_auditor
+  prompt: |
+    Perform a security audit on the following target, focusing on auth, input validation, and secrets:
+    {args}
+- name: code-review
+  description: Run the engineering_review_team on a change or module.
+  agent: engineering_review_team
+  prompt: |
+    Conduct a thorough engineering and security review of:
+    {args}
+- name: wiki
+  description: Research a topic and ingest structured notes into the wiki.
+  agent: knowledge_curation_team
+  prompt: |
+    Research, curate, and consolidate the following topic into the wiki:
+    {args}
+- name: slides
+  description: Create a Slidev presentation on a given topic.
+  agent: slide_designer
+  prompt: |
+    Design and build a Slidev presentation for:
+    {args}
+- name: docs
+  description: Draft and proofread technical documentation.
+  agent: technical_publishing_team
+  prompt: |
+    Write and edit clear technical documentation for:
+    {args}
