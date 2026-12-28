@@ -13,6 +13,7 @@ services:
       HOST: "0.0.0.0"
       PORT: "8000"
       SERVE_WEB_INTERFACE: ${SERVE_WEB_INTERFACE:-true}
+      ENABLE_DASHBOARD: ${ENABLE_DASHBOARD:-true}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
       SWARM_CONFIG_PATH: ${SWARM_CONFIG_PATH:-/app/swarm/config/swarm_config.yaml}
       SESSION_SERVICE_URI: ${SESSION_SERVICE_URI:-sqlite:////app/.adk/sessions.db}

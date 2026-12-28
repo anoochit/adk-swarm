@@ -49,6 +49,7 @@
 | `ALLOWED_ORIGINS` | `localhost` ports + `*` | `main.py` | Comma-separated CORS allowed origins. |
 | `SWARM_API_KEY` | *(optional)* | `main.py` | When set, enforces `Authorization: Bearer <key>` or `X-API-Key: <key>` authentication on `/api/*`, `/run`, and `/run_sse` routes (non-`OPTIONS` requests). |
 | `SERVE_WEB_INTERFACE` | `true` | `main.py` | Serve ADK DevUI when `"1"`, `"true"`, or `"yes"`. |
+| `ENABLE_DASHBOARD` | `true` | `main.py` | Serve `/dashboard` and its `/api/swarm/*` & `/api/wiki/graph` routes when `"1"`, `"true"`, or `"yes"`. |
 | `HOST` | `0.0.0.0` | `main.py` / Docker | Bind interface for Uvicorn. |
 | `PORT` | `8000` | `main.py` / Docker | Bind port for Uvicorn. |
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `adk` / `adk` / `adk_swarm` | `docker-compose.yaml` | Credentials for optional `--profile postgres` service. |
@@ -80,7 +81,7 @@ Exposed automatically by `google.adk.cli.fast_api.get_fast_api_app`:
 | `POST /run` / `POST /run_sse` | Execute an agent turn (standard JSON or Server-Sent Events stream). |
 | `GET /` | ADK DevUI web interface (when `SERVE_WEB_INTERFACE=true`). |
 
-Custom routes added by `main.py` (ops dashboard & telemetry):
+Custom routes added by `main.py` (ops dashboard & telemetry, enabled when `ENABLE_DASHBOARD=true`):
 
 | Method & Path | Purpose |
 | --- | --- |
