@@ -45,9 +45,9 @@ def test_weather_and_datetime_tools():
 async def test_artifact_tools():
     registry = SwarmRegistry()
     tools = {t.__name__: t for t in create_swarm_tools(registry)}
-    save_tool = tools["save_file_as_artifact"]
-    load_tool = tools["load_file_artifact"]
-    list_tool = tools["list_session_artifacts"]
+    save_tool = tools["save_artifact"]
+    load_tool = tools["load_artifact"]
+    list_tool = tools["list_artifacts"]
 
     artifact_service = InMemoryArtifactService()
     session = Session(id="test_session", app_name="test_app", user_id="test_user")
@@ -149,7 +149,7 @@ async def test_delegate_to_agent_inherits_parent_artifact_scope(tmp_path):
     registry = SwarmRegistry()
     tools = {t.__name__: t for t in create_swarm_tools(registry)}
     delegate_tool = tools["delegate_to_agent"]
-    save_tool = tools["save_file_as_artifact"]
+    save_tool = tools["save_artifact"]
 
     class DummyWorkerAgent(BaseAgent):
         async def _run_async_impl(self, ctx):

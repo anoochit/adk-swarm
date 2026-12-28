@@ -52,7 +52,7 @@ agents:
 
 ## Built-In Roster (28 Agents)
 
-All 28 agents in the default `swarm_config.yaml` (the root `coordinator` plus 27 specialists) include the session artifact tools (`save_file_as_artifact`, `load_file_artifact`, `list_session_artifacts` — the `librarian` only loads/lists, and the `consolidator` is wiki-focused and does not use them) and are assigned a Gemini model matched to their task complexity:
+All 28 agents in the default `swarm_config.yaml` (the root `coordinator` plus 27 specialists) include the session artifact tools (`save_artifact`, `load_artifact`, `list_artifacts` — the `librarian` only loads/lists, and the `consolidator` is wiki-focused and does not use them) and are assigned a Gemini model matched to their task complexity:
 
 | Agent | Category | Model | Role | Extra Tools Beyond Artifacts |
 | --- | --- | --- | --- | --- |
@@ -85,7 +85,7 @@ All 28 agents in the default `swarm_config.yaml` (the root `coordinator` plus 27
 | `librarian` | Knowledge Curation | `gemini-3.5-flash` | Second-Brain Wiki Curator & Knowledge Synthesizer | `mcp_fetch`, `wiki_read`, `wiki_write`, `wiki_delete`, `wiki_list`, `wiki_search`, `wiki_backlinks`, `wiki_lint` |
 | `consolidator` | Knowledge Curation | `gemini-3.5-flash` | Second-Brain Wiki Consolidator & Knowledge Synthesizer | `wiki_read`, `wiki_write`, `wiki_delete`, `wiki_list`, `wiki_search`, `wiki_backlinks` |
 
-> **Note:** The `librarian` manages existing wiki files with `load_file_artifact` / `list_session_artifacts` rather than creating new ones with `save_file_as_artifact`.
+> **Note:** The `librarian` manages existing wiki files with `load_artifact` / `list_artifacts` rather than creating new ones with `save_artifact`.
 >
 > **Plan / verify workflow:** The `coordinator` drives multi-step tasks by saving `plan.md`, tracking progress with `update_plan_steps`, delegating subtasks that each save `walkthroughs/<agent_name>.md`, and then calling `record_verify_attempt` after the independent `verifier` returns a `PASS`/`FAIL` — retrying targeted fixes (max 3 attempts) before writing the final `walkthrough.md`.
 

@@ -65,7 +65,7 @@ Load these resources on demand with `load_skill_resource`:
    - Use `.pdf-card` (neutral `#F8FAFC`), `.pdf-card-white` (elevated white), and `.pdf-card-blue` (highlighted `#EFF6FF`) consistently.
 
 5. **Persist Deliverables, Live Preview & Export**:
-   - Always save every generated source file using `save_file_as_artifact`:
+   - Always save every generated source file using `save_artifact`:
      - `slides.md` (`mime_type="text/markdown"`)
      - `style.css` (`mime_type="text/css"`) — when creating a full deck
      - `global-bottom.vue` (`mime_type="text/plain"`) — customized with the deck's short uppercase footer label

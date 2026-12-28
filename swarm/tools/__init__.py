@@ -4,9 +4,9 @@ from collections.abc import Callable
 
 from ..registry import SwarmRegistry
 from .artifacts import (
-    list_session_artifacts,
-    load_file_artifact,
-    save_file_as_artifact,
+    list_artifacts,
+    load_artifact,
+    save_artifact,
 )
 from .environment import get_current_datetime, get_weather_forecast
 from .filesystem import (
@@ -40,9 +40,9 @@ def create_swarm_tools(registry: SwarmRegistry) -> list[Callable]:
     """Factory returning orchestration, artifact, environment, and media tools for a SwarmRegistry."""
     return [
         *create_orchestration_tools(registry),
-        save_file_as_artifact,
-        load_file_artifact,
-        list_session_artifacts,
+        save_artifact,
+        load_artifact,
+        list_artifacts,
         get_weather_forecast,
         get_current_datetime,
         export_slidev_deck,
@@ -85,9 +85,9 @@ __all__ = [
     "wiki_search",
     "wiki_write",
     "get_weather_forecast",
-    "list_session_artifacts",
-    "load_file_artifact",
-    "save_file_as_artifact",
+    "list_artifacts",
+    "load_artifact",
+    "save_artifact",
     "serper_search",
     "start_slidev_server",
     "stop_slidev_server",

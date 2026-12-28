@@ -34,17 +34,17 @@ DEFAULT_MCP_STDIO_TIMEOUT = 60.0
 DEFAULT_MCP_HTTP_TIMEOUT = 30.0
 
 DEFAULT_ARTIFACT_TOOLS = [
-    "save_file_as_artifact",
-    "load_file_artifact",
-    "list_session_artifacts",
+    "save_artifact",
+    "load_artifact",
+    "list_artifacts",
 ]
 
 # Appended to every dynamically spawned agent's instruction (unless the
 # coordinator already wrote it) so spawned agents know to persist deliverables.
 DEFAULT_ARTIFACT_INSTRUCTION = (
     "Always persist your final outputs, deliverables, and reports as versioned "
-    "session artifacts using `save_file_as_artifact`. Use `load_file_artifact` "
-    "and `list_session_artifacts` to manage existing files."
+    "session artifacts using `save_artifact`. Use `load_artifact` "
+    "and `list_artifacts` to manage existing files."
 )
 
 
@@ -61,6 +61,7 @@ class SwarmRegistry:
         self.agents: dict[str, Agent] = {}
         self.teams: dict[str, BaseAgent] = {}
         self.team_metadata: dict[str, dict[str, Any]] = {}
+        self.commands: dict[str, dict[str, Any]] = {}
         self.tool_catalog: dict[str, Any] = {}
         self.mcp_toolsets: dict[str, Any] = {}
         self.root_agent_name: str | None = None
@@ -286,7 +287,55 @@ class SwarmRegistry:
                 persist=False,
             )
 
+        self.commands = {}
+        for cmd_item in data.get("commands", []):
+            cmd_name = str(cmd_item["name"]).lstrip("/")
+            self.commands[cmd_name] = {
+                "name": cmd_name,
+                "description": cmd_item.get("description", ""),
+                "prompt": cmd_item.get("prompt", ""),
+                "agent": cmd_item.get("agent"),
+            }
+
         return root_agent or next(iter(self.agents.values()))
+
+    def get_command(self, name: str) -> dict[str, Any] | None:
+        """Return a registered custom command by name (with or without leading '/')."""
+        return self.commands.get(name.lstrip("/"))
+
+    def list_commands(self) -> list[dict[str, Any]]:
+        """Return all registered custom commands."""
+        return list(self.commands.values())
+
+    def expand_command(self, text: str) -> tuple[str, str | None]:
+        """Expand a '/command [args]' string using registered custom commands.
+
+        Returns (expanded_prompt, target_agent_or_team). If the input is not a
+        known slash command, returns (text, None) unchanged.
+        """
+        stripped = text.strip()
+        if not stripped.startswith("/"):
+            return text, None
+
+        parts = stripped[1:].split(maxsplit=1)
+        if not parts:
+            return text, None
+
+        cmd_name = parts[0]
+        args = parts[1].strip() if len(parts) > 1 else ""
+        cmd = self.commands.get(cmd_name)
+        if not cmd:
+            return text, None
+
+        template = cmd.get("prompt", "").strip()
+        if "{args}" in template:
+            expanded = template.replace("{args}", args).strip()
+        elif args:
+            expanded = f"{template}\n\n{args}".strip()
+        else:
+            expanded = template
+
+        return expanded, cmd.get("agent")
 
     def _persist_agent_to_yaml(
         self,
@@ -424,7 +473,7 @@ class SwarmRegistry:
         # artifacts (it always receives the artifact tools below). Skip if the
         # coordinator already included such an instruction to avoid duplication.
         final_instruction = instruction.strip()
-        if "save_file_as_artifact" not in final_instruction:
+        if "save_artifact" not in final_instruction:
             final_instruction = f"{final_instruction}\n\n{DEFAULT_ARTIFACT_INSTRUCTION}"
 
         final_tools = list(tool_names) if tool_names is not None else []

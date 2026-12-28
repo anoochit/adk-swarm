@@ -79,7 +79,7 @@ Ask the coordinator to delegate a task that creates a deliverable:
 What happens behind the scenes:
 
 1. `coordinator` calls `delegate_to_agent(agent_name="researcher", task_prompt="...")`.
-2. The delegated `researcher` runs inside the parent session's artifact scope and calls `save_file_as_artifact(filename="db_comparison.md", content="...", mime_type="text/markdown")`.
+2. The delegated `researcher` runs inside the parent session's artifact scope and calls `save_artifact(filename="db_comparison.md", content="...", mime_type="text/markdown")`.
 3. `delegate_to_agent` propagates the `artifact_delta` back to the parent session so `db_comparison.md` is immediately visible in the DevUI **Artifacts** panel and persisted under `.adk/artifacts/`.
 
 ---
@@ -93,7 +93,7 @@ Now ask for a specialty that is not in the default roster:
 What happens:
 
 1. `coordinator` calls `spawn_agent(name="db_architect", role="...", instruction="...", persist=True)`.
-2. `SwarmRegistry` automatically equips `db_architect` with the three session artifact tools (`save_file_as_artifact`, `load_file_artifact`, `list_session_artifacts`), appends `DEFAULT_ARTIFACT_INSTRUCTION`, links it to `coordinator.sub_agents`, and writes the new agent entry to `swarm/config/swarm_config.yaml`.
+2. `SwarmRegistry` automatically equips `db_architect` with the three session artifact tools (`save_artifact`, `load_artifact`, `list_artifacts`), appends `DEFAULT_ARTIFACT_INSTRUCTION`, links it to `coordinator.sub_agents`, and writes the new agent entry to `swarm/config/swarm_config.yaml`.
 3. `coordinator` delegates the schema design task to `db_architect`, which saves `saas_schema.sql` as a versioned session artifact.
 
 Open `swarm/config/swarm_config.yaml` and scroll to the bottom — you will see `db_architect` persisted there, ready for all future restarts.

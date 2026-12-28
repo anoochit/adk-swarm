@@ -44,7 +44,7 @@ Use this skill when evaluating the security posture of a new service or architec
 2. **STRIDE Analysis**: Evaluate Spoofing, Tampering, Repudiation, Information Disclosure,
    Denial of Service, and Elevation of Privilege per component.
 3. **Prioritized Mitigations**: Rank findings by likelihood and impact with concrete remediations.
-4. **Deliverable**: Save the report as `threat_model.md` using `save_file_as_artifact`.
+4. **Deliverable**: Save the report as `threat_model.md` using `save_artifact`.
 ```
 
 ---
@@ -59,9 +59,9 @@ Assign `skills` to any agent in [swarm/config/swarm_config.yaml](../../swarm/con
 - name: security_auditor
   tools:
     - skills
-    - save_file_as_artifact
-    - load_file_artifact
-    - list_session_artifacts
+    - save_artifact
+    - load_artifact
+    - list_artifacts
 ```
 
 *(By default, `generalist`, `researcher`, `slide_designer`, `technical_writer`, and `python_developer` already have `skills` assigned.)*

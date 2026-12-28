@@ -78,7 +78,7 @@ flowchart TD
 - **Dual Delegation Options**:
   - Direct execution via `delegate_to_agent(agent_name, task_prompt)` runner dispatch — delegated workers inherit the parent session's `app_name`, `user_id`, `session_id`, and `artifact_service`, and propagate `artifact_delta` back so worker deliverables appear immediately in the parent session.
   - Native ADK sub-agent transfer hierarchies (all non-root agents are linked as `sub_agents` of the coordinator).
-- **Session-Scoped Versioned Artifacts**: Full set of tools for saving, loading, and listing session deliverables (`save_file_as_artifact`, `load_file_artifact`, `list_session_artifacts`) across conversation rounds.
+- **Session-Scoped Versioned Artifacts**: Full set of tools for saving, loading, and listing session deliverables (`save_artifact`, `load_artifact`, `list_artifacts`) across conversation rounds.
 - **Automatic Context Compaction**: Configures ADK's `EventsCompactionConfig(compaction_interval=5, overlap_size=1)` on the `App` to keep long multi-turn sessions compact.
 - **Native Agent Skills Support**: Agents can discover and execute standard Agent Skills (`swarm/skills/<skill-name>/SKILL.md`, plus optional `references/` and `assets/`) using Google ADK's native `SkillToolset` (progressive disclosure via `list_skills`, `load_skill`, and `load_skill_resource`). Includes `market-research` and `slidev-presentation` skills.
 - **Model Context Protocol (MCP) Integration**: Loads external tool servers from `swarm/config/mcp.json` (overridable via `SWARM_MCP_CONFIG_PATH`) — local stdio servers (`uvx`, `npx`) and remote SSE/HTTP servers — and exposes each under `mcp_<server_name>` (and `<server_name>`) in the tool catalog. Shipped with a `fetch` web-extraction server assigned to `researcher`.
@@ -117,7 +117,7 @@ adk-swarm/
 │   └── tools/
 │       ├── __init__.py             # Tool catalog re-exports & create_swarm_tools factory
 │       ├── orchestration.py        # spawn_agent, list_swarm_agents, delegate_to_agent, set_agent_model, create_team, list_teams
-│       ├── artifacts.py            # save_file_as_artifact, load_file_artifact, list_session_artifacts
+│       ├── artifacts.py            # save_artifact, load_artifact, list_artifacts
 │       ├── media.py                # generate_image, generate_video, generate_voice, generate_music
 │       ├── slidev.py               # export_slidev_deck, start_slidev_server, stop_slidev_server
 │       ├── search.py               # google_search, serper_search
@@ -335,9 +335,9 @@ All tools are modular (organized under `swarm/tools/`) and can be assigned to an
 | | `create_team` | `name`, `members`, `pattern="supervisor"`, `description=""`, `instruction=""`, `max_iterations=3`, `persist=True` | Creates a new agent team (`supervisor`, `sequential`, `parallel`, or `loop`) at runtime and optionally persists it to `swarm_config.yaml`. |
 | | `list_teams` | _(none)_ | Returns all configured and runtime-created agent teams with their patterns and members. |
 | | `set_agent_model` | `agent_name`, `model`, `persist=True` | Dynamically changes the active LLM model of an agent at runtime, rebuilding its fallback chain and updating `swarm_config.yaml`. |
-| **Artifact Management** | `save_file_as_artifact` | `filename`, `content`, `mime_type` | Saves text, markdown, or code as a versioned session artifact. |
-| | `load_file_artifact` | `filename`, `version=None` | Loads a saved artifact from the current session (latest or specific version). |
-| | `list_session_artifacts` | _(none)_ | Lists all artifact files created during the active session. |
+| **Artifact Management** | `save_artifact` | `filename`, `content`, `mime_type` | Saves text, markdown, or code as a versioned session artifact. |
+| | `load_artifact` | `filename`, `version=None` | Loads a saved artifact from the current session (latest or specific version). |
+| | `list_artifacts` | _(none)_ | Lists all artifact files created during the active session. |
 | **Second-Brain Wiki** | `wiki_read` | `path` | Reads a Markdown page from `wiki/` by relative path. |
 | | `wiki_write` | `path`, `content`, `summary="Updated page"` | Creates or updates a Markdown page in `wiki/` and appends to `wiki/log.md`. |
 | | `wiki_list` | `folder=""` | Lists Markdown pages in `wiki/` or a subfolder. |
@@ -447,9 +447,9 @@ agents:
       - list_swarm_agents
       - delegate_to_agent
       - set_agent_model
-      - save_file_as_artifact
-      - load_file_artifact
-      - list_session_artifacts
+      - save_artifact
+      - load_artifact
+      - list_artifacts
       - get_weather_forecast
       - get_current_datetime
 
@@ -464,9 +464,9 @@ agents:
       - mcp_fetch
       - get_current_datetime
       - get_weather_forecast
-      - save_file_as_artifact
-      - load_file_artifact
-      - list_session_artifacts
+      - save_artifact
+      - load_artifact
+      - list_artifacts
     disallow_transfer_to_parent: false
 ```
 
@@ -497,7 +497,7 @@ The coordinator calls `spawn_agent`:
   "name": "db_architect",
   "role": "PostgreSQL Database Architect",
   "instruction": "You design optimized, normalized, and performant SQL database schemas...",
-  "tool_names": ["save_file_as_artifact", "load_file_artifact", "list_session_artifacts"],
+  "tool_names": ["save_artifact", "load_artifact", "list_artifacts"],
   "persist": true
 }
 ```
@@ -511,7 +511,7 @@ The agent is instantly usable in the session, linked into the coordinator's sub-
 The coordinator calls:
 
 1. `delegate_to_agent(agent_name="researcher", task_prompt="Research 2026 quantum computing breakthroughs...")`
-2. Researcher analyzes the breakthroughs and saves the findings via `save_file_as_artifact(filename="quantum_2026.md", content="...")`.
+2. Researcher analyzes the breakthroughs and saves the findings via `save_artifact(filename="quantum_2026.md", content="...")`.
 3. The result is stored as a session artifact and available for downstream specialist review.
 
 ### 3. Running a Business Task with Pre-built Specialists
@@ -524,13 +524,13 @@ The coordinator delegates to `cmo_growth_hacker` (marketing plan, using `serper_
 
 > _"Create a 10-slide technical presentation about Zero-Trust Architecture for Kubernetes with a Mermaid diagram, run the Slidev preview server so I can view it, and export it to PDF."_
 
-The coordinator delegates to `slide_designer`, which loads the `slidev-presentation` skill (`SKILL.md`, `references/slide-patterns.md`, and Swiss-Technical starter assets), saves `slides.md` and companion files via `save_file_as_artifact`, calls `start_slidev_server` to return the live Slidev URL (plus presenter and overview links) in chat, and calls `export_slidev_deck` to persist `slides.pdf` as a session artifact. When you are done previewing, ask to stop the server and `slide_designer` calls `stop_slidev_server`.
+The coordinator delegates to `slide_designer`, which loads the `slidev-presentation` skill (`SKILL.md`, `references/slide-patterns.md`, and Swiss-Technical starter assets), saves `slides.md` and companion files via `save_artifact`, calls `start_slidev_server` to return the live Slidev URL (plus presenter and overview links) in chat, and calls `export_slidev_deck` to persist `slides.pdf` as a session artifact. When you are done previewing, ask to stop the server and `slide_designer` calls `stop_slidev_server`.
 
 ### 5. Generating Multi-Media Assets (Image, Video, Voice, Music)
 
 > _"Produce a 10-second launch teaser for our AI coffee roaster: generate a hero image, animate it into a short video, record an energetic voiceover, and compose an upbeat lo-fi backing track."_
 
-The coordinator delegates to `media_producer` (or individual specialists `image_generator`, `video_generator`, `voice_artist`, `music_composer`), which creates the hero visual via `generate_image`, passes it as `reference_image_artifact` into `generate_video`, synthesizes narration with `generate_voice`, composes the backing score with `generate_music`, and saves a production manifest via `save_file_as_artifact`.
+The coordinator delegates to `media_producer` (or individual specialists `image_generator`, `video_generator`, `voice_artist`, `music_composer`), which creates the hero visual via `generate_image`, passes it as `reference_image_artifact` into `generate_video`, synthesizes narration with `generate_voice`, composes the backing score with `generate_music`, and saves a production manifest via `save_artifact`.
 
 ---
 

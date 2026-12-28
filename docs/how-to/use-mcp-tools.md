@@ -93,9 +93,9 @@ agents:
       - skills
       - serper_search
       - mcp_fetch
-      - save_file_as_artifact
-      - load_file_artifact
-      - list_session_artifacts
+      - save_artifact
+      - load_artifact
+      - list_artifacts
 ```
 
 ---

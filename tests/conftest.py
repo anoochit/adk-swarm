@@ -19,16 +19,16 @@ agents:
     tools:
       - "spawn_agent"
       - "list_swarm_agents"
-      - "save_file_as_artifact"
-      - "load_file_artifact"
-      - "list_session_artifacts"
+      - "save_artifact"
+      - "load_artifact"
+      - "list_artifacts"
 
   - name: "researcher"
     role: "Researcher"
     instruction: "You research topics."
     tools:
       - "test_tool"
-      - "save_file_as_artifact"
+      - "save_artifact"
 """
     config_file = tmp_path / "test_swarm.yaml"
     config_file.write_text(config_content, encoding="utf-8")

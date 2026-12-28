@@ -6,7 +6,7 @@ from google.adk.tools import ToolContext
 from google.genai import types as genai_types
 
 
-async def save_file_as_artifact(
+async def save_artifact(
     filename: str,
     content: str,
     mime_type: str = "text/plain",
@@ -40,7 +40,7 @@ async def save_file_as_artifact(
         return {"status": "error", "message": f"Failed saving artifact: {e!s}"}
 
 
-async def load_file_artifact(
+async def load_artifact(
     filename: str,
     version: int | None = None,
     tool_context: ToolContext | None = None,
@@ -74,7 +74,7 @@ async def load_file_artifact(
         return {"status": "error", "message": f"Failed loading artifact: {e!s}"}
 
 
-async def list_session_artifacts(
+async def list_artifacts(
     tool_context: ToolContext | None = None,
 ) -> dict[str, Any]:
     """Lists the names of all artifacts attached to the current session."""

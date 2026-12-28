@@ -26,4 +26,4 @@ Use this skill when you are asked to analyze an industry, emerging technology, c
    - **Threats**: Commoditization, incumbent retaliation, macroeconomic headwinds.
 
 4. **Deliverable Generation**:
-   - Save the finalized research report as a structured markdown file using `save_file_as_artifact`.
+   - Save the finalized research report as a structured markdown file using `save_artifact`.

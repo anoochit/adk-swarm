@@ -18,13 +18,13 @@ You can add a new specialist agent either **declaratively** in YAML (best for ve
     and recommend clear chart types.
 
     Always persist your final outputs, deliverables, and reports as versioned
-    session artifacts using `save_file_as_artifact`.
+    session artifacts using `save_artifact`.
   tools:
     - serper_search
     - get_current_datetime
-    - save_file_as_artifact
-    - load_file_artifact
-    - list_session_artifacts
+    - save_artifact
+    - load_artifact
+    - list_artifacts
   disallow_transfer_to_parent: false
 ```
 
@@ -46,8 +46,8 @@ The coordinator calls `spawn_agent(...)` which delegates to `SwarmRegistry.spawn
 - **`persist=False` (ephemeral)**: Registers the agent for the current process lifetime only without modifying `swarm_config.yaml`.
 
 Every dynamically spawned agent automatically receives:
-- `save_file_as_artifact`, `load_file_artifact`, and `list_session_artifacts` (if registered in the tool catalog).
-- `DEFAULT_ARTIFACT_INSTRUCTION` appended to its system prompt (unless `save_file_as_artifact` is already mentioned).
+- `save_artifact`, `load_artifact`, and `list_artifacts` (if registered in the tool catalog).
+- `DEFAULT_ARTIFACT_INSTRUCTION` appended to its system prompt (unless `save_artifact` is already mentioned).
 
 ---
 

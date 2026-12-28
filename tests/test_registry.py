@@ -68,7 +68,7 @@ def test_spawn_runtime_agent_permanent_persistence(sample_config):
         name="crypto_analyst",
         role="Crypto Market Analyst",
         instruction="Analyze cryptographic tokens and protocols.",
-        tool_names=["save_file_as_artifact"],
+        tool_names=["save_artifact"],
         persist=True,
     )
     assert new_agent.name == "crypto_analyst"
@@ -129,17 +129,17 @@ def test_spawned_agent_gets_artifact_instruction(sample_config):
         instruction="Write reports.",
         persist=False,
     )
-    assert "save_file_as_artifact" in agent.instruction
+    assert "save_artifact" in agent.instruction
     assert DEFAULT_ARTIFACT_INSTRUCTION in agent.instruction
 
     # 2. Instruction that already mentions the tool -> no duplication
     agent2 = registry.spawn_runtime_agent(
         name="already_persists",
         role="Specialist",
-        instruction="Write reports and save them with save_file_as_artifact.",
+        instruction="Write reports and save them with save_artifact.",
         persist=False,
     )
-    assert agent2.instruction.count("save_file_as_artifact") == 1
+    assert agent2.instruction.count("save_artifact") == 1
 
     # 3. Augmented instruction is persisted to YAML when persist=True
     registry.spawn_runtime_agent(

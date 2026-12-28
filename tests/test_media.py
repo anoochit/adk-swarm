@@ -354,4 +354,4 @@ def test_media_agents_configured_in_swarm_yaml():
         assert agent_name in sub_names
         agent_tool_names = {getattr(t, "__name__", str(t)) for t in agent.tools}
         assert required_tools <= agent_tool_names
-        assert "save_file_as_artifact" in agent_tool_names
+        assert "save_artifact" in agent_tool_names

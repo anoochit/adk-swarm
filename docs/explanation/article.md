@@ -129,7 +129,7 @@ Agents are defined declaratively in YAML — name, role, instruction, model, and
 
 ### 2. Shared Tool Catalog with Late Binding
 
-Tools are registered by name in a central catalog *before* agents are loaded. When an agent definition references `tools: [serper_search, save_file_as_artifact, mcp_fetch]`, the registry resolves those strings to actual Python callables, Agent Skills (`SkillToolset`), or MCP tools (`McpToolset`) at load time. This decouples tool implementation and external server transport details from agent definition and allows the same tool to be shared across many agents. Standard MCP servers configured in `swarm/config/mcp.json` are automatically mapped into the catalog under `mcp_<server_name>`.
+Tools are registered by name in a central catalog *before* agents are loaded. When an agent definition references `tools: [serper_search, save_artifact, mcp_fetch]`, the registry resolves those strings to actual Python callables, Agent Skills (`SkillToolset`), or MCP tools (`McpToolset`) at load time. This decouples tool implementation and external server transport details from agent definition and allows the same tool to be shared across many agents. Standard MCP servers configured in `swarm/config/mcp.json` are automatically mapped into the catalog under `mcp_<server_name>`.
 
 ### 3. The Coordinator is an Agent, Not a Router
 
@@ -167,7 +167,7 @@ agents:
       You are the Coordinator of an ADK Agent Swarm.
       ...
       Multi-step Workflow:
-      1. Save `plan.md` (`save_file_as_artifact`) and initialize `update_plan_steps`.
+      1. Save `plan.md` (`save_artifact`) and initialize `update_plan_steps`.
       2. Delegate subtasks; require each agent to save `walkthroughs/<agent_name>.md`.
       3. Update `update_plan_steps`, then delegate to `verifier` and call `record_verify_attempt`.
       4. On failure with `can_retry=True`, delegate targeted fixes and re-verify (max 3 attempts).
@@ -181,9 +181,9 @@ agents:
       - delegate_to_agent
       - update_plan_steps
       - record_verify_attempt
-      - save_file_as_artifact
+      - save_artifact
       - load_file_as_artifact
-      - list_session_artifacts
+      - list_artifacts
       - get_weather_forecast
       - get_current_datetime
       - wiki_read
@@ -201,8 +201,8 @@ agents:
       return a concise PASS or FAIL status...
     tools:
       - load_file_as_artifact
-      - list_session_artifacts
-      - save_file_as_artifact
+      - list_artifacts
+      - save_artifact
 
   - name: researcher
     role: General Technical Researcher
@@ -217,9 +217,9 @@ agents:
       - mcp_fetch
       - get_current_datetime
       - get_weather_forecast
-      - save_file_as_artifact
-      - load_file_artifact
-      - list_session_artifacts
+      - save_artifact
+      - load_artifact
+      - list_artifacts
     disallow_transfer_to_parent: false
 ```
 
@@ -406,7 +406,7 @@ Coordinator calls: spawn_agent(
     name="db_architect",
     role="PostgreSQL Database Architect",
     instruction="You design optimized, normalized database schemas...",
-    tool_names=["save_file_as_artifact"],
+    tool_names=["save_artifact"],
     persist=True
 )
 ```
@@ -432,18 +432,18 @@ sequenceDiagram
     R-->>C: Return Agent instance
 ```
 
-The `spawn_runtime_agent` method also **auto-equips artifact tools** (`save_file_as_artifact`, `load_file_artifact`, `list_session_artifacts`) and appends `DEFAULT_ARTIFACT_INSTRUCTION` (unless `save_file_as_artifact` is already mentioned) on every new agent, ensuring all specialists know to persist deliverables without explicit configuration:
+The `spawn_runtime_agent` method also **auto-equips artifact tools** (`save_artifact`, `load_artifact`, `list_artifacts`) and appends `DEFAULT_ARTIFACT_INSTRUCTION` (unless `save_artifact` is already mentioned) on every new agent, ensuring all specialists know to persist deliverables without explicit configuration:
 
 ```python
 DEFAULT_ARTIFACT_TOOLS = [
-    "save_file_as_artifact",
-    "load_file_artifact",
-    "list_session_artifacts",
+    "save_artifact",
+    "load_artifact",
+    "list_artifacts",
 ]
 
 def spawn_runtime_agent(self, name, role, instruction, tool_names=None, persist=True):
     final_instruction = instruction.strip()
-    if "save_file_as_artifact" not in final_instruction:
+    if "save_artifact" not in final_instruction:
         final_instruction = f"{final_instruction}\n\n{DEFAULT_ARTIFACT_INSTRUCTION}"
 
     final_tools = list(tool_names) if tool_names else []
@@ -515,7 +515,7 @@ Because all specialist agents are wired as `sub_agents` of the coordinator, ADK'
 Every agent in the swarm can produce **versioned artifacts** — files stored within the ADK session that survive across conversation turns:
 
 ```python
-async def save_file_as_artifact(filename, content, mime_type="text/plain",
+async def save_artifact(filename, content, mime_type="text/plain",
                                  tool_context=None):
     part = genai_types.Part(
         inline_data=genai_types.Blob(
@@ -531,9 +531,9 @@ The artifact system supports:
 
 | Operation | Tool | Description |
 | ----------- | ------ | ------------- |
-| **Create/Update** | `save_file_as_artifact` | Saves content with automatic version numbering |
-| **Read** | `load_file_artifact` | Retrieves by filename, optionally at a specific version |
-| **Index** | `list_session_artifacts` | Lists all artifact filenames in the session |
+| **Create/Update** | `save_artifact` | Saves content with automatic version numbering |
+| **Read** | `load_artifact` | Retrieves by filename, optionally at a specific version |
+| **Index** | `list_artifacts` | Lists all artifact filenames in the session |
 
 Artifacts are stored using ADK's `ArtifactService` — in-memory during unit tests (`InMemoryArtifactService`), or persisted on the local filesystem under `.adk/artifacts/` when running the FastAPI server (`main.py`, configurable via `ARTIFACT_SERVICE_URI`). Each save increments the version counter, creating a full history of revisions.
 

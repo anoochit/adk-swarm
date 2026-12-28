@@ -22,7 +22,7 @@ def spawn_agent(
 ```
 
 - Creates and registers a new specialist agent via `registry.spawn_runtime_agent(...)`.
-- Automatically equips `DEFAULT_ARTIFACT_TOOLS` and appends `DEFAULT_ARTIFACT_INSTRUCTION` (if `save_file_as_artifact` is not already in `instruction`).
+- Automatically equips `DEFAULT_ARTIFACT_TOOLS` and appends `DEFAULT_ARTIFACT_INSTRUCTION` (if `save_artifact` is not already in `instruction`).
 - Appends `{"name", "role", "persisted"}` to `tool_context.session.state["swarm:workers"]` when `tool_context.session` is present.
 - **Returns (success)**: `{"status": "success", "message": ..., "agent": {"name", "role", "tools"}}`
 - **Returns (error)**: `{"status": "error", "message": ...}` (e.g., duplicate agent name).
@@ -130,10 +130,10 @@ Records the outcome of an independent `verifier` review in the plan/verify workf
 
 ### Artifact Tools ([swarm/tools/artifacts.py](../../swarm/tools/artifacts.py))
 
-#### `save_file_as_artifact`
+#### `save_artifact`
 
 ```python
-async def save_file_as_artifact(
+async def save_artifact(
     filename: str,
     content: str,
     mime_type: str = "text/plain",
@@ -144,10 +144,10 @@ async def save_file_as_artifact(
 - Encodes `content` as UTF-8 bytes inside `genai_types.Part(inline_data=Blob(...))` and saves via `await tool_context.save_artifact(...)`.
 - **Returns (success)**: `{"status": "success", "message": ..., "filename": filename, "version": version}`
 
-#### `load_file_artifact`
+#### `load_artifact`
 
 ```python
-async def load_file_artifact(
+async def load_artifact(
     filename: str,
     version: int | None = None,
     tool_context: ToolContext | None = None,
@@ -157,10 +157,10 @@ async def load_file_artifact(
 - Loads latest version (or specific integer `version`) via `await tool_context.load_artifact(...)`.
 - **Returns (success)**: `{"status": "success", "filename": filename, "content": content}`
 
-#### `list_session_artifacts`
+#### `list_artifacts`
 
 ```python
-async def list_session_artifacts(
+async def list_artifacts(
     tool_context: ToolContext | None = None,
 ) -> dict[str, Any]
 ```
@@ -362,8 +362,8 @@ Loaded dynamically from [swarm/config/mcp.json](../../swarm/config/mcp.json) via
 
 | Method / Constant | Signature | Description |
 | --- | --- | --- |
-| `DEFAULT_ARTIFACT_TOOLS` | `list[str]` | `["save_file_as_artifact", "load_file_artifact", "list_session_artifacts"]` |
-| `DEFAULT_ARTIFACT_INSTRUCTION` | `str` | Instruction appended to spawned agents unless `save_file_as_artifact` is already mentioned. |
+| `DEFAULT_ARTIFACT_TOOLS` | `list[str]` | `["save_artifact", "load_artifact", "list_artifacts"]` |
+| `DEFAULT_ARTIFACT_INSTRUCTION` | `str` | Instruction appended to spawned agents unless `save_artifact` is already mentioned. |
 | `register_tool` | `(name: str, tool_fn_or_obj: Any) -> None` | Register a single callable or toolset in `tool_catalog`. |
 | `register_tools` | `(tools_dict: dict[str, Any]) -> None` | Bulk-register tools into `tool_catalog`. |
 | `load_skills_toolset` | `(skills_dir: str \| Path = "skills") -> SkillToolset \| None` | Discover `*/SKILL.md` skills and register them under `"skills"`. |

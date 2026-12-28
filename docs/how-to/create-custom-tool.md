@@ -71,9 +71,9 @@ Add `"calculate_mrr_growth"` to any agent's `tools:` list in [swarm/config/swarm
     - calculate_mrr_growth
     - serper_search
     - get_current_datetime
-    - save_file_as_artifact
-    - load_file_artifact
-    - list_session_artifacts
+    - save_artifact
+    - load_artifact
+    - list_artifacts
 ```
 
 ---
