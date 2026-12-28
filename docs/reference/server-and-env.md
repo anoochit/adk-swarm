@@ -47,6 +47,7 @@
 | `MEMORY_SERVICE_URI` | `sqlite:///<root>/.adk/memory.db` | `main.py` | ADK memory service backend URI. |
 | `ARTIFACT_SERVICE_URI` | `file:///<root>/.adk/artifacts` | `main.py` | ADK artifact service backend URI. |
 | `ALLOWED_ORIGINS` | `localhost` ports + `*` | `main.py` | Comma-separated CORS allowed origins. |
+| `SWARM_API_KEY` | *(optional)* | `main.py` | When set, enforces `Authorization: Bearer <key>` or `X-API-Key: <key>` authentication on `/api/*`, `/run`, and `/run_sse` routes (non-`OPTIONS` requests). |
 | `SERVE_WEB_INTERFACE` | `true` | `main.py` | Serve ADK DevUI when `"1"`, `"true"`, or `"yes"`. |
 | `HOST` | `0.0.0.0` | `main.py` / Docker | Bind interface for Uvicorn. |
 | `PORT` | `8000` | `main.py` / Docker | Bind port for Uvicorn. |

@@ -114,6 +114,31 @@ All 28 agents in the default `swarm_config.yaml` (the root `coordinator` plus 27
 
 ---
 
+## Configured Commands
+
+`swarm_config.yaml` supports a top-level `commands:` list for defining reusable slash-style task shortcuts that route prompts to a specific agent or team:
+
+| Command | Agent / Team | Description |
+| --- | --- | --- |
+| `review` | `code_reviewer` | Run a code and security review on a target file, diff, or topic. |
+| `research` | `researcher` | Research a topic and save structured findings to the wiki. |
+| `sec` | `security_auditor` | Audit a file, endpoint, or feature for security vulnerabilities. |
+| `code-review` | `engineering_review_team` | Run the `engineering_review_team` on a change or module. |
+| `wiki` | `knowledge_curation_team` | Research a topic and ingest structured notes into the wiki. |
+| `slides` | `slide_designer` | Create a Slidev presentation on a given topic. |
+| `docs` | `technical_publishing_team` | Draft and proofread technical documentation. |
+
+### `commands[]` Item Schema
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | `string` | Yes | Unique command name. |
+| `description` | `string` | No | Human-readable summary of what the command does. |
+| `agent` | `string` | Yes | Target agent or team name that executes the command. |
+| `prompt` | `string` | Yes | Prompt template supporting `{args}` placeholder substitution. |
+
+---
+
 ## MCP Server Configuration (`swarm/config/mcp.json`)
 
 Default location: [swarm/config/mcp.json](../../swarm/config/mcp.json)  
