@@ -132,3 +132,22 @@ def test_wiki_graph_endpoint():
         assert e["source"] != e["target"]
     indexed = {e["target"] for e in data["edges"] if e["source"] == "index"}
     assert "concepts/model_routing_proxies" in indexed
+
+
+def test_default_cors_excludes_wildcard():
+    from main import DEFAULT_ALLOWED_ORIGINS
+
+    assert "*" not in DEFAULT_ALLOWED_ORIGINS
+
+
+def test_api_key_auth_middleware(monkeypatch):
+    client = TestClient(fastapi_app)
+    monkeypatch.setenv("SWARM_API_KEY", "test-secret-key")
+
+    assert client.get("/api/swarm/roster").status_code == 401
+    assert client.get("/api/swarm/roster", headers={"X-API-Key": "wrong"}).status_code == 401
+    assert (
+        client.get("/api/swarm/roster", headers={"Authorization": "Bearer test-secret-key"}).status_code
+        == 200
+    )
+    assert client.get("/api/swarm/roster", headers={"X-API-Key": "test-secret-key"}).status_code == 200

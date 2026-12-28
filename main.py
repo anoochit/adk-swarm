@@ -44,7 +44,7 @@ ARTIFACT_SERVICE_URI = os.environ.get(
     ARTIFACTS_DIR.resolve().as_uri(),
 )
 
-# CORS: allow localhost and any domain (overridable via comma-separated ALLOWED_ORIGINS)
+# CORS: allow localhost by default (overridable via comma-separated ALLOWED_ORIGINS)
 DEFAULT_ALLOWED_ORIGINS = [
     "http://localhost",
     "http://localhost:3000",
@@ -52,7 +52,6 @@ DEFAULT_ALLOWED_ORIGINS = [
     "http://localhost:8080",
     "http://127.0.0.1",
     "http://127.0.0.1:8000",
-    "*",
 ]
 _env_origins = os.environ.get("ALLOWED_ORIGINS")
 ALLOWED_ORIGINS = (
@@ -75,6 +74,25 @@ app: FastAPI = get_fast_api_app(
     allow_origins=ALLOWED_ORIGINS,
     web=SERVE_WEB_INTERFACE,
 )
+
+
+@app.middleware("http")
+async def api_key_auth_middleware(request, call_next):
+    """Enforce Bearer / X-API-Key auth on API and agent-run routes when SWARM_API_KEY is set."""
+    expected_key = os.environ.get("SWARM_API_KEY", "").strip()
+    if expected_key and request.method != "OPTIONS":
+        path = request.url.path
+        if path.startswith("/api/") or path in {"/run", "/run_sse"}:
+            import hmac
+            from fastapi.responses import JSONResponse
+
+            auth_header = request.headers.get("authorization", "")
+            bearer_token = auth_header[7:].strip() if auth_header.lower().startswith("bearer ") else ""
+            api_key = request.headers.get("x-api-key", "").strip()
+            provided = bearer_token or api_key
+            if not provided or not hmac.compare_digest(provided, expected_key):
+                return JSONResponse(status_code=401, content={"detail": "Unauthorized"})
+    return await call_next(request)
 
 
 # ---------------------------------------------------------------------------

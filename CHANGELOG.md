@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.2.2] - 2026-12-28
+
+### Security
+- Added optional `SWARM_API_KEY` authentication middleware (`Authorization: Bearer` / `X-API-Key`) for `/api/*`, `/run`, and `/run_sse` in `main.py`
+- Removed wildcard `"*"` from `DEFAULT_ALLOWED_ORIGINS` in `main.py`
+- Changed `spawn_agent` in `swarm/tools/orchestration.py` to default `persist=False`
+- Added security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`) in `Caddyfile`
+- Bound `adk-swarm` and `jaeger` ports to `127.0.0.1` and required `POSTGRES_PASSWORD` in `docker-compose.yaml`
+
 ## [v0.2.1] - 2026-12-27
 
 ### Fixed

@@ -18,7 +18,7 @@ def create_orchestration_tools(registry: SwarmRegistry) -> list[Callable]:
         role: str,
         instruction: str,
         tool_names: list[str] | None = None,
-        persist: bool = True,
+        persist: bool = False,
         tool_context: ToolContext | None = None,
     ) -> dict[str, Any]:
         """Creates a new specialist agent in the swarm dynamically at runtime.
