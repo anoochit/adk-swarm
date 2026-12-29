@@ -100,6 +100,8 @@ flowchart TD
 ```
 adk-swarm/
 ├── main.py                         # FastAPI server (get_fast_api_app + SQLite + file artifacts + CORS)
+├── dashboard/
+│   └── index.html                  # Self-contained Ops Dashboard UI (served at /dashboard)
 ├── swarm/                          # Self-contained ADK agent package
 │   ├── __init__.py                 # Exports 'app' and 'root_agent' for ADK CLI discovery
 │   ├── agent.py                    # App factory wiring registry, tools, skills & compaction
@@ -121,17 +123,25 @@ adk-swarm/
 │       ├── media.py                # generate_image, generate_video, generate_voice, generate_music
 │       ├── slidev.py               # export_slidev_deck, start_slidev_server, stop_slidev_server
 │       ├── search.py               # google_search, serper_search
-│       ├── wiki.py                 # wiki_read, wiki_write, wiki_list, wiki_search, wiki_backlinks, wiki_lint
+│       ├── filesystem.py           # workspace_list, workspace_read, workspace_search, workspace_write, workspace_delete
+│       ├── wiki.py                 # wiki_read, wiki_write, wiki_delete, wiki_list, wiki_search, wiki_backlinks, wiki_lint
 │       └── environment.py          # get_weather_forecast, get_current_datetime
 ├── wiki/                           # Second-brain LLM Wiki (git-tracked: index.md, log.md, SCHEMA.md, entities/, concepts/, sources/)
 ├── tests/
 │   ├── conftest.py                 # Shared pytest fixtures
-│   ├── test_registry.py            # Registry, dynamic spawning, persistence & skills tests
-│   ├── test_model_fallback.py      # FallbackModel failover, delegation recovery & runtime model switching
-│   ├── test_tools.py               # Artifact, Slidev, Serper search, weather & datetime tool tests
-│   ├── test_media.py               # Multi-media generation (image, video, voice, music) & agent tests
+│   ├── test_commands.py            # Slash command config & routing tests
+│   ├── test_dashboard.py           # Ops dashboard & telemetry API tests
+│   ├── test_filesystem_tools.py    # Workspace filesystem tool & path-safety tests
 │   ├── test_mcp.py                 # MCP toolset loading (stdio/SSE/HTTP), timeouts & catalog resolution
-│   └── test_server.py              # FastAPI server, storage URIs, compaction & CORS tests
+│   ├── test_media.py               # Multi-media generation (image, video, voice, music) & agent tests
+│   ├── test_model_fallback.py      # FallbackModel failover, delegation recovery & runtime model switching
+│   ├── test_registry.py            # Registry, dynamic spawning, persistence & skills tests
+│   ├── test_search.py              # Google Search & Serper search tool tests
+│   ├── test_server.py              # FastAPI server, storage URIs, compaction & CORS tests
+│   ├── test_teams.py               # Agent team creation & pattern tests
+│   ├── test_tools.py               # Artifact, Slidev, Serper search, weather & datetime tool tests
+│   ├── test_wiki.py                # Wiki structure & knowledge base tests
+│   └── test_wiki_tools.py          # Wiki read/write/search/backlinks/lint tool tests
 ├── docs/                           # Diátaxis technical documentation & presentations
 │   ├── README.md                   # Documentation hub (Tutorials, How-To, Reference, Explanation)
 │   ├── tutorials/                  # Hands-on learning guides (getting-started.md)
@@ -252,6 +262,7 @@ Supporting telemetry APIs (also usable standalone):
 - `GET /api/swarm/roster` — full agent roster with instructions
 - `GET /api/swarm/skills` — discovered `SKILL.md` packages
 - `GET /api/swarm/mcp` — MCP config with secret header values redacted
+- `GET /api/wiki/graph` — wiki knowledge graph nodes and edges
 
 #### Option E: Docker & Docker Compose (Universal Deployment)
 
@@ -289,6 +300,8 @@ docker compose --profile full up -d            # All services together
 | `ARTIFACT_SERVICE_URI` | `file:///.../.adk/artifacts` | ADK artifact store URI used by `main.py`. |
 | `ALLOWED_ORIGINS` | localhost + `*` | Comma-separated CORS origins for `main.py`. |
 | `SERVE_WEB_INTERFACE` | `true` | Toggle serving the ADK DevUI from `main.py` (`true`/`1`/`yes`). |
+| `ENABLE_DASHBOARD` | `true` | Toggle serving `/dashboard` and `/api/swarm/*` / `/api/wiki/graph` endpoints from `main.py`. |
+| `SWARM_API_KEY` | _(optional)_ | Enable Bearer / `X-API-Key` authentication on API and agent-run routes in `main.py`. |
 | `HOST` / `PORT` | `0.0.0.0` / `8000` | Bind host and port when running `python main.py`. |
 
 ---
@@ -321,6 +334,20 @@ Need a specialist that isn't listed? Just ask the coordinator to spawn one — i
 | `content_publishing_team` | `supervisor` | `story_writer`, `childrens_editor`, `book_cover_designer`, `slide_designer` | Writing, editing, cover art, and Slidev presentation creation. |
 | `knowledge_curation_team` | `sequential` | `researcher`, `librarian` | Sequential research and second-brain wiki ingestion pipeline. |
 
+### Configured Slash Commands
+
+`swarm/config/swarm_config.yaml` also defines 7 reusable slash commands under `commands:` that route prompts directly to a target agent or team:
+
+| Command | Target | Purpose |
+| --- | --- | --- |
+| `/review` | `code_reviewer` | Run a code and security review on a target file, diff, or topic. |
+| `/research` | `researcher` | Research a topic and save structured findings to the wiki. |
+| `/sec` | `security_auditor` | Audit a file, endpoint, or feature for security vulnerabilities. |
+| `/code-review` | `engineering_review_team` | Run the engineering review team on a change or module. |
+| `/wiki` | `knowledge_curation_team` | Research a topic and ingest structured notes into the wiki. |
+| `/slides` | `slide_designer` | Create a Slidev presentation on a given topic. |
+| `/docs` | `technical_publishing_team` | Draft and proofread technical documentation. |
+
 ---
 
 ## Tool Catalog Reference
@@ -340,10 +367,16 @@ All tools are modular (organized under `swarm/tools/`) and can be assigned to an
 | | `list_artifacts` | _(none)_ | Lists all artifact files created during the active session. |
 | **Second-Brain Wiki** | `wiki_read` | `path` | Reads a Markdown page from `wiki/` by relative path. |
 | | `wiki_write` | `path`, `content`, `summary="Updated page"` | Creates or updates a Markdown page in `wiki/` and appends to `wiki/log.md`. |
+| | `wiki_delete` | `path`, `summary="Deleted page"` | Deletes a Markdown page from `wiki/` and logs the removal. |
 | | `wiki_list` | `folder=""` | Lists Markdown pages in `wiki/` or a subfolder. |
 | | `wiki_search` | `query` | Ranked search across `wiki/**/*.md` by keyword, frontmatter `tag`, and/or folder. |
 | | `wiki_backlinks` | `path` | Finds all wiki pages linking to `path` via `[[wikilinks]]`. |
 | | `wiki_lint` | _(none)_ | Audits `wiki/` for missing frontmatter, unindexed pages, and broken wikilinks. |
+| **Workspace Filesystem** | `workspace_list` | `path="."`, `max_depth=2` | Lists files and directories in the workspace safely. |
+| | `workspace_read` | `path`, `start_line=1`, `end_line=None` | Reads a text file from the workspace with optional line range. |
+| | `workspace_search` | `query`, `path="."`, `max_results=30` | Searches for a text pattern across workspace files. |
+| | `workspace_write` | `path`, `content`, `overwrite=True` | Writes or overwrites a file in the workspace. |
+| | `workspace_delete` | `path` | Deletes a file from the workspace. |
 | **Agent Skills** | `skills` | _(managed)_ | Native `SkillToolset` exposing `list_skills`, `load_skill`, and `load_skill_resource` loaded from `swarm/skills/`. |
 | **Model Context Protocol (MCP)** | `mcp_<server_name>` or `<server_name>` | _(managed)_ | Native `McpToolset` loaded from `swarm/config/mcp.json`. Connects to local stdio (`uvx`, `npx`) or remote SSE/HTTP MCP servers. |
 | **Slidev Presentations** | `export_slidev_deck` | `slides_artifact="slides.md"`, `output_filename=None`, `with_clicks=False` | Exports a Slidev Markdown artifact to **PDF** (`application/pdf`) and saves it as a session artifact. |
@@ -556,12 +589,18 @@ uv run pytest -v
 
 The modular test suite under [`tests/`](tests/) validates:
 
+- **`tests/test_commands.py`** — Slash command configuration and routing tests.
+- **`tests/test_dashboard.py`** — Ops dashboard UI serving and `/api/swarm/*` / `/api/wiki/graph` telemetry endpoint tests.
+- **`tests/test_filesystem_tools.py`** — Workspace filesystem tools (`workspace_list`, `workspace_read`, `workspace_search`, `workspace_write`, `workspace_delete`) and path-safety tests.
 - **`tests/test_registry.py`** — YAML parsing and sub-agent hierarchy wiring, dynamic spawning with permanent disk persistence, ephemeral spawning (`persist=False`), automatic `DEFAULT_ARTIFACT_INSTRUCTION` injection, and Agent Skills discovery via `SkillToolset`.
 - **`tests/test_model_fallback.py`** — Multi-tiered model resilience: automatic `FallbackModel` resolution and in-flight 429/500 retriable failover, delegation runtime error recovery to `default_model`, dynamic `set_agent_model` tool execution, and YAML configuration updates.
+- **`tests/test_search.py`** — Google Search (`google_search`) and Serper search (`serper_search`) tool tests.
+- **`tests/test_teams.py`** — Agent team creation (`create_team`, `list_teams`) and `supervisor` / `sequential` / `parallel` / `loop` pattern tests.
 - **`tests/test_tools.py`** — Versioned artifact creation/listing/retrieval, delegated agent inheritance of parent session/artifact scope and `artifact_delta` propagation, `export_slidev_deck` validation and mocked PDF export, `start_slidev_server` / `stop_slidev_server` lifecycle and hot-reload reuse, `serper_search` error handling and mocked API responses, and weather/datetime tools (including invalid-timezone fallback).
 - **`tests/test_media.py`** — Validation and mocked end-to-end tests for `generate_image` (Imagen & Gemini), `generate_video` (Veo text-to-video & image-to-video polling), `generate_voice` (single- and multi-speaker WAV wrapping), `generate_music` (Lyria RealTime stereo WAV streaming), and YAML wiring of the 5 media specialist agents.
 - **`tests/test_mcp.py`** — MCP configuration loading (missing file, invalid JSON, stdio, SSE/HTTP transports, `disabled` servers), default/custom timeouts, agent-level MCP tool resolution, and graceful `close_mcp_toolsets()` shutdown.
 - **`tests/test_server.py`** — FastAPI server app discovery and session lifecycle, SQLite & filesystem storage URIs, `EventsCompactionConfig`, and CORS headers.
+- **`tests/test_wiki.py`** & **`tests/test_wiki_tools.py`** — Second-brain wiki structure and `wiki_read` / `wiki_write` / `wiki_delete` / `wiki_list` / `wiki_search` / `wiki_backlinks` / `wiki_lint` tool tests.
 
 ---
 
