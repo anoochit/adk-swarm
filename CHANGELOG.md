@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.2.3] - 2026-12-29
+
+### Added
+- `ENABLE_DASHBOARD` environment variable (default `true`) in `main.py`, `.env.example`, `docker-compose.yaml`, and `docs/reference/server-and-env.md` to enable/disable `/dashboard` and its telemetry API routes
+
 ## [v0.2.2] - 2026-12-28
 
 ### Security
