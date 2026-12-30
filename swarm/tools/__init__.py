@@ -25,6 +25,7 @@ from .media import (
 from .orchestration import create_orchestration_tools
 from .search import create_google_search_tool, serper_search
 from .slidev import export_slidev_deck, start_slidev_server, stop_slidev_server
+from .ui import render_chart, render_kpi_cards
 from .wiki import (
     wiki_backlinks,
     wiki_delete,
@@ -64,6 +65,8 @@ def create_swarm_tools(registry: SwarmRegistry) -> list[Callable]:
         workspace_search,
         workspace_write,
         workspace_delete,
+        render_kpi_cards,
+        render_chart,
     ]
 
 
@@ -87,6 +90,8 @@ __all__ = [
     "get_weather_forecast",
     "list_artifacts",
     "load_artifact",
+    "render_chart",
+    "render_kpi_cards",
     "save_artifact",
     "serper_search",
     "start_slidev_server",

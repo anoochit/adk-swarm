@@ -9,7 +9,7 @@ Master catalog of all knowledge pages in the swarm's second brain.
 *No active pages.*
 
 ## Sources
-*No active pages.*
+- [[sources/multi_agent_orchestration_patterns|Multi-Agent Orchestration Patterns]] — Comparison of supervisor, sequential, parallel, and loop orchestration patterns with pros, cons, use cases, and production guardrails.
 
 ## Syntheses
 *No active pages.*

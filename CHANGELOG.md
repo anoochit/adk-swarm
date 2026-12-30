@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.2.4] - 2026-12-30
+
+### Added
+- Generative UI tools (`render_kpi_cards`, `render_chart`) in `swarm/tools/ui.py` for rendering KPI summary cards and interactive charts (`bar`, `line`, `area`, `pie`) in the chat UI
+- `document-export` skill (`swarm/skills/document-export/SKILL.md`) for generating and exporting downloadable PDF, DOCX, XLSX, CSV, and HTML files
+
+### Changed
+- Updated `coordinator` instructions in `swarm/config/swarm_config.yaml` with fenced `kpi` and `chart` JSON visualization rules
+- Trimmed unused `workspace_*` tools from `coordinator` and `get_weather_forecast` from `generalist` and `researcher` in `swarm/config/swarm_config.yaml`
+
 ## [v0.2.3] - 2026-12-29
 
 ### Added
