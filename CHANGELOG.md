@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Context size guardrails (`before_model_guard` and `on_model_error_guard`) in `swarm/context_guard.py`, wired into all `SwarmRegistry` agents to proactively trim oversized `LlmRequest` payloads and gracefully handle `400 INVALID_ARGUMENT` token-limit errors
+
+### Fixed
+- Initialized `SkillToolset` with `UnsafeLocalCodeExecutor` in `swarm/registry.py` so skill script execution is enabled without missing `code_executor` warnings
+
 ## [v0.2.5] - 2026-12-30
 
 ### Added

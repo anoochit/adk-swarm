@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 import yaml
 from google.adk.agents import Agent, BaseAgent, LoopAgent, ParallelAgent, SequentialAgent
+from google.adk.code_executors import UnsafeLocalCodeExecutor
 from google.adk.models import FallbackModel
 from google.adk.skills import load_skills_from_dir
 from google.adk.tools.skill_toolset import SkillToolset
@@ -129,7 +130,7 @@ class SwarmRegistry:
 
         try:
             skills = load_skills_from_dir(p)
-            toolset = SkillToolset(skills=skills)
+            toolset = SkillToolset(skills=skills, code_executor=UnsafeLocalCodeExecutor())
             self.register_tool("skills", toolset)
             return toolset
         except Exception as e:
