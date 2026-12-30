@@ -18,7 +18,7 @@
 `swarm/agent.py` exports `app` (`google.adk.apps.App`) and `root_agent` (`coordinator`), re-exported by [swarm/\_\_init\_\_.py](../../swarm/__init__.py):
 
 - **App name**: `"swarm"`
-- **Events compaction**: `EventsCompactionConfig(compaction_interval=5, overlap_size=1)`
+- **Events compaction**: `EventsCompactionConfig(compaction_interval=5, overlap_size=1)` (`compaction_interval=3` when `token_saver: true` in `swarm_config.yaml`)
 - **Default config path**: `swarm/config/swarm_config.yaml` (overridable via `SWARM_CONFIG_PATH`)
 - **Default MCP config path**: `swarm/config/mcp.json` (overridable via `SWARM_MCP_CONFIG_PATH`)
 - **Default skills directory**: `swarm/skills/`

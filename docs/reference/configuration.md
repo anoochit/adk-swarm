@@ -13,9 +13,10 @@ swarm:
   name: adk_swarm
   default_model: gemini-3.5-flash
   fallback_models:
-    - gemini-3.8-flash
     - gemini-3.5-flash
+    - gemini-3.5-flash-lite
   auto_fallback: true
+  token_saver: true
   shared_state:
     task_board: []
     active_workers: []
@@ -32,6 +33,7 @@ agents:
 | `default_model` | `string` | `gemini-3.5-flash` | Default Gemini model assigned to agents that omit `model` or during error recovery. |
 | `fallback_models` | `list[string]` | `[default_model]` | Global list of fallback models tried sequentially upon retriable errors (HTTP 429, 500, 502, 503, 504). |
 | `auto_fallback` | `bool` | `true` | If `true`, automatically assigns `FallbackModel` to every agent whose primary model differs from `default_model`. |
+| `token_saver` | `bool` | `false` | If `true`, defaults `thinking_budget` to `0` for agents without an explicit budget and tightens `EventsCompactionConfig` `compaction_interval` to `3`. |
 | `shared_state` | `object` | `{}` | Optional metadata dictionary stored in `SwarmRegistry.config_metadata`. |
 
 ### `agents[]` Item Schema
@@ -43,6 +45,7 @@ agents:
 | `is_root` | `bool` | No | `false` | Marks the entry-point agent (`root_agent`). All other agents become its `sub_agents`. |
 | `model` | `string` | No | `swarm.default_model` | Gemini model ID for this agent. |
 | `fallback_models` | `list[string]` | No | `swarm.fallback_models` *(if auto_fallback)* | Optional per-agent list of fallback models tried sequentially when the primary model fails. |
+| `thinking_budget` | `int` | No | `0` *(if `token_saver: true`)* | Optional Gemini thinking token budget (`0` disables thinking for faster routing/verification). |
 | `instruction` | `string` | No | `""` | System prompt governing the agent's behavior. |
 | `tools` | `list[string]` | No | `[]` | Tool names resolved from `SwarmRegistry.tool_catalog` (Python tools, `skills`, or MCP servers such as `mcp_fetch`). Unknown names are skipped. |
 | `disallow_transfer_to_parent` | `bool` | No | `false` | ADK constraint preventing transfer back to parent agent. |

@@ -81,7 +81,7 @@ The same versioned `ArtifactService` also stores binary outputs produced by `swa
 
 ### 7. Context Compaction, Guardrails & Local-First Persistence
 
-Long multi-agent conversations quickly inflate token usage. `swarm/agent.py` enables ADK's `EventsCompactionConfig(compaction_interval=5, overlap_size=1)` on the `App` so older turns are summarized periodically while keeping a 1-turn overlap for continuity.
+Long multi-agent conversations quickly inflate token usage. `swarm/agent.py` enables ADK's `EventsCompactionConfig(compaction_interval=5, overlap_size=1)` on the `App` (tightened to `compaction_interval=3` when `token_saver: true` is set in `swarm_config.yaml`) so older turns are summarized periodically while keeping a 1-turn overlap for continuity.
 
 In addition, `swarm/context_guard.py` attaches `before_model_guard` and `on_model_error_guard` callbacks to every `Agent` created by `SwarmRegistry`:
 - **`before_model_guard`** proactively trims oversized `LlmRequest` payloads (truncating large parts in older turns and dropping oldest middle turns when exceeding the 3.2M-character budget) while preserving the initial prompt and recent turns.
