@@ -13,6 +13,8 @@ from google.adk.models import FallbackModel
 from google.adk.skills import load_skills_from_dir
 from google.adk.tools.skill_toolset import SkillToolset
 
+from .context_guard import before_model_guard, on_model_error_guard
+
 try:
     from mcp import StdioServerParameters
     from google.adk.tools import McpToolset
@@ -258,6 +260,8 @@ class SwarmRegistry:
                 tools=resolved_tools,
                 disallow_transfer_to_parent=item.get("disallow_transfer_to_parent", False),
                 disallow_transfer_to_peers=item.get("disallow_transfer_to_peers", False),
+                before_model_callback=before_model_guard,
+                on_model_error_callback=on_model_error_guard,
             )
             self.agents[name] = agent
 
@@ -495,6 +499,8 @@ class SwarmRegistry:
             instruction=final_instruction,
             description=role,
             tools=resolved_tools,
+            before_model_callback=before_model_guard,
+            on_model_error_callback=on_model_error_guard,
         )
         self.agents[name] = new_agent
 
@@ -607,6 +613,8 @@ class SwarmRegistry:
                 description=desc,
                 instruction=team_instruction,
                 sub_agents=member_agents,
+                before_model_callback=before_model_guard,
+                on_model_error_callback=on_model_error_guard,
             )
         elif pattern == "sequential":
             team = SequentialAgent(
