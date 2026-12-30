@@ -46,7 +46,6 @@ agents:
   - get_current_datetime
   - wiki_read
   - wiki_search
-  - wiki_list
   - wiki_backlinks
 - name: verifier
   role: Independent Plan & Walkthrough Verifier
