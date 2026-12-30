@@ -8,10 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `token_saver` configuration flag in `swarm/registry.py`, `swarm/agent.py`, and `swarm/config/swarm_config.yaml` (defaults `thinking_budget` to `0` for agents without an explicit budget and tightens `EventsCompactionConfig` `compaction_interval` from `5` to `3`)
 - `PATCH /apps/{app_name}/users/{user_id}/sessions/{session_id}/state` endpoint in `main.py` to merge state keys into an existing ADK session via `EventActions.state_delta`
 - Per-agent `thinking_budget` configuration in `swarm/registry.py` and `swarm/config/swarm_config.yaml` (set to `0` on `coordinator` and `verifier` for faster routing and verification)
 - `delegate_parallel` orchestration tool in `swarm/tools/orchestration.py` to fan out independent subtasks concurrently via `asyncio.gather`
 - Context size guardrails (`before_model_guard` and `on_model_error_guard`) in `swarm/context_guard.py`, wired into all `SwarmRegistry` agents to proactively trim oversized `LlmRequest` payloads and gracefully handle `400 INVALID_ARGUMENT` token-limit errors
+
+### Changed
+- Updated `swarm/config/swarm_config.yaml` with `token_saver: true`, `fallback_models` (`gemini-3.5-flash`, `gemini-3.5-flash-lite`), and `gemini-3.5-flash` on specialist agents
 
 ### Fixed
 - Concurrency-safe model fallback in `delegate_to_agent` (`swarm/tools/orchestration.py`) using `agent.model_copy(update={"model": registry.default_model})` instead of mutating `agent.model` in place
@@ -49,6 +53,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [v0.2.1] - 2026-12-27
 
+### Changed
+- Updated `swarm/config/swarm_config.yaml` with `token_saver: true`, `fallback_models` (`gemini-3.5-flash`, `gemini-3.5-flash-lite`), and `gemini-3.5-flash` on specialist agents
+
 ### Fixed
 - Clarified saving behavior for session artifacts in `swarm_config.yaml`
 
@@ -62,6 +69,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reformatted coordinator instruction in `swarm_config.yaml` as a YAML literal block scalar
 - Normalized trailing newline in `wiki/index.md`
 
+### Changed
+- Updated `swarm/config/swarm_config.yaml` with `token_saver: true`, `fallback_models` (`gemini-3.5-flash`, `gemini-3.5-flash-lite`), and `gemini-3.5-flash` on specialist agents
+
 ### Fixed
 - Adjusted width and text alignment for summary elements in the dashboard
 
@@ -69,6 +79,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Updated agent count and wiki operations in architecture and article documentation
+
+### Changed
+- Updated `swarm/config/swarm_config.yaml` with `token_saver: true`, `fallback_models` (`gemini-3.5-flash`, `gemini-3.5-flash-lite`), and `gemini-3.5-flash` on specialist agents
 
 ### Fixed
 - Improved base64 decoding by normalizing the input string
@@ -103,6 +116,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`technical_writer`**: added `wiki_search` before writing docs
 - `researcher` now checks `wiki_search` first and writes findings directly to `sources/` via `wiki_write`
 - `technical_writer` now checks `wiki_search` for existing coverage before writing docs
+
+### Changed
+- Updated `swarm/config/swarm_config.yaml` with `token_saver: true`, `fallback_models` (`gemini-3.5-flash`, `gemini-3.5-flash-lite`), and `gemini-3.5-flash` on specialist agents
 
 ### Fixed
 - `wiki/log.md` reset to clean header-only state
@@ -142,6 +158,9 @@ second-brain wiki.
 ### Changed
 - Coordinator model updated to `gemini-4-neon` in `swarm_config.yaml`
 - Event rendering logic improved to handle additional event data
+
+### Changed
+- Updated `swarm/config/swarm_config.yaml` with `token_saver: true`, `fallback_models` (`gemini-3.5-flash`, `gemini-3.5-flash-lite`), and `gemini-3.5-flash` on specialist agents
 
 ### Fixed
 - Unused variables removed from `renderOverview` in `index.html`

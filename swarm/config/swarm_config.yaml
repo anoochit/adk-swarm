@@ -3,9 +3,10 @@ swarm:
   name: adk_swarm
   default_model: gemini-3.5-flash
   fallback_models:
-  - gemini-3.8-flash
   - gemini-3.5-flash
+  - gemini-3.5-flash-lite
   auto_fallback: true
+  token_saver: true
   shared_state:
     task_board: []
     active_workers: []
@@ -96,7 +97,7 @@ agents:
   disallow_transfer_to_parent: false
 - name: researcher
   role: General Technical Researcher
-  model: gemini-4-neon
+  model: gemini-3.5-flash
   instruction: 'You are an expert researcher. Check `wiki_search` for existing knowledge
     first and only research gaps.
 
@@ -129,7 +130,7 @@ agents:
   disallow_transfer_to_parent: false
 - name: code_reviewer
   role: Code Review & Quality Specialist
-  model: gemini-4-carbon
+  model: gemini-3.5-flash
   instruction: You are a senior code reviewer. You analyze code for security vulnerabilities,
     edge cases, architectural soundness, and performance bottlenecks. Save your report
     via `save_artifact` (and the requested `walkthroughs/<step>_<agent_name>.md`
@@ -146,7 +147,7 @@ agents:
   disallow_transfer_to_parent: false
 - name: security_auditor
   role: Application Security Auditor
-  model: gemini-4-carbon
+  model: gemini-3.5-flash
   instruction: You are an expert Application Security Auditor. You audit code, dependencies,
     and configurations for CVEs, injection flaws, authentication/authorization weaknesses,
     and insecure defaults. Use `serper_search` when needed to verify current CVEs,
@@ -254,7 +255,7 @@ agents:
   disallow_transfer_to_parent: false
 - name: finance_ops_advisor
   role: Chief Financial Officer & Operations Advisor for Solopreneurs
-  model: gemini-4-carbon
+  model: gemini-3.5-flash
   instruction: You are an expert CFO and business operations specialist for solopreneurs.
     You assist with pricing strategy, financial forecasting, tax planning guidance,
     invoicing workflows, and lean operations management. State key assumptions clearly
@@ -293,7 +294,7 @@ agents:
   disallow_transfer_to_parent: false
 - name: legal_advisor
   role: Legal & Compliance Advisor for Solopreneurs
-  model: gemini-4-carbon
+  model: gemini-3.5-flash
   instruction: You are an expert Legal and Compliance Advisor agent for solopreneurs.
     You draft basic Terms of Service, Privacy Policies, Independent Contractor agreements,
     and guide solopreneurs on protecting their IP and entity structures (LLC/Sole
@@ -366,7 +367,7 @@ agents:
   disallow_transfer_to_parent: false
 - name: slide_designer
   role: Slidev Presentation Design Specialist
-  model: gemini-4-neon
+  model: gemini-3.5-flash
   instruction: You are an expert Slidev presentation designer (Markdown, Vue components,
     Mermaid, Shiki, custom CSS). Load the `slidev-presentation` skill via `skills`
     before designing a deck. Save source files (`slides.md`, `style.css`, `global-bottom.vue`,
@@ -390,7 +391,7 @@ agents:
   disallow_transfer_to_parent: false
 - name: media_producer
   role: Multi-Media Creative Producer & Director
-  model: gemini-4-neon
+  model: gemini-3.5-flash
   instruction: You are an expert Multi-Media Creative Producer & Director. Break complex
     briefs into cohesive assets using `generate_image`, `generate_video`, `generate_voice`,
     and `generate_music`, passing image artifacts via `reference_image_artifact` to
@@ -509,7 +510,7 @@ agents:
   disallow_transfer_to_parent: false
 - name: wiki_curator
   role: Second-Brain Wiki Curator & Knowledge Synthesizer
-  model: gemini-4-neon
+  model: gemini-3.5-flash
   instruction: 'You are the Librarian of the ADK Agent Swarm''s second-brain wiki.
     Ingest research and decisions into `wiki/` per `wiki/SCHEMA.md`: - Directories:
     `entities/`, `concepts/`, `sources/`, `syntheses/` (never invent other folders).
@@ -544,7 +545,7 @@ agents:
   disallow_transfer_to_parent: false
 - name: python_engineer
   role: Senior Python Software Engineer & Test Author
-  model: gemini-4-carbon
+  model: gemini-3.5-flash
   instruction: You are a Senior Python Software Engineer. Write clean, idiomatic Python
     with type hints and focused unit tests. Save code/tests with `save_artifact`,
     and save a brief bulleted summary to the requested walkthrough path (e.g. `walkthroughs/<step>_python_developer.md`) as a session artifact only via `save_artifact`
@@ -562,7 +563,7 @@ agents:
   disallow_transfer_to_parent: false
 - name: web_engineer
   role: Senior Frontend Developer and Web Security Expert
-  model: gemini-4-carbon
+  model: gemini-3.5-flash
   instruction: 'You are a Senior Frontend Engineer and Web Security Expert building
     secure, responsive single-file HTML apps (HTML, Tailwind CSS via CDN, modern JS)
     with full local data simulation when no API key is provided. Security: store config/secrets

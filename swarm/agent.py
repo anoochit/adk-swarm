@@ -44,11 +44,12 @@ def _build() -> tuple[SwarmRegistry, App]:
     config_path = Path(os.environ.get("SWARM_CONFIG_PATH", str(DEFAULT_CONFIG_PATH)))
     registry.load_from_config(str(config_path))
 
+    compaction_interval = 3 if getattr(registry, "token_saver", False) else 5
     app = App(
         name="swarm",
         root_agent=registry.agents[registry.root_agent_name],
         events_compaction_config=EventsCompactionConfig(
-            compaction_interval=5,
+            compaction_interval=compaction_interval,
             overlap_size=1,
         ),
     )

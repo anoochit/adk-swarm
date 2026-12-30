@@ -239,6 +239,7 @@ class SwarmRegistry:
         elif self.default_model not in self.fallback_models:
             self.fallback_models = [self.default_model]
         self.auto_fallback = swarm_cfg.get("auto_fallback", self.auto_fallback)
+        self.token_saver = bool(swarm_cfg.get("token_saver", False))
         self.config_metadata = swarm_cfg
 
         agents_data = data.get("agents", [])
@@ -254,6 +255,8 @@ class SwarmRegistry:
             resolved_model = self._resolve_agent_model(primary_model, agent_fallbacks)
 
             thinking_budget = item.get("thinking_budget")
+            if thinking_budget is None and self.token_saver:
+                thinking_budget = 0
             gen_config = None
             if thinking_budget is not None:
                 from google.genai import types as genai_types
