@@ -16,7 +16,7 @@ Use this skill whenever the user asks to generate, export, download, or save a *
 2. **Deliver via `save_artifact`**:
    - Always save the final file using `save_artifact` with the matching extension (`.pdf`, `.docx`, `.xlsx`, `.csv`, `.html`) so the user can preview or download it in the UI.
    - **Text formats (`csv`, `html`)**: Generate the content directly and pass it to `save_artifact`.
-   - **Binary formats (`pdf`, `docx`, `xlsx`)**: Write a Python script (via `workspace_write` + shell execution), verify the output file exists and is non-empty, then save it with `save_artifact`.
+   - **Binary formats (`pdf`, `docx`, `xlsx`)**: Prefer the bundled helper scripts in `scripts/` (`export_xlsx.py`, `export_docx.py`, `export_pdf.py`) via shell execution, or write a custom Python script (via `workspace_write` + shell execution) for bespoke layouts. Verify the output file exists and is non-empty, then save it with `save_artifact`.
 3. **File naming**: Use clear, descriptive, lowercase-with-hyphens filenames (e.g., `q4-sales-report.pdf`, `customer-export.csv`).
 
 ## Format Guidelines
@@ -51,6 +51,11 @@ Use this skill whenever the user asks to generate, export, download, or save a *
   - **`weasyprint`** (HTML/CSS → PDF): Best for rich layouts, modern typography, tables, and multi-script text (Thai/Unicode). Use `@page` CSS rules for margins, page size (`A4` / `Letter`), and running page numbers (`@bottom-right { content: counter(page) " / " counter(pages); }`).
   - **`reportlab`**: Best for programmatic PDFs or environments where `weasyprint` system dependencies (GTK/Pango/Cairo) are unavailable. Register a TrueType Unicode font (`TTFont`) if non-ASCII characters are present.
 - **Quality**: Ensure sufficient page margins, clear visual hierarchy, no clipped tables, and page numbers on multi-page reports.
+
+## Bundled Helper Scripts (`scripts/`)
+- **`scripts/export_xlsx.py`**: Reads JSON (`{"sheets": [{"name", "headers", "rows", "number_formats"}]}`) from `--input` or stdin and writes a styled `.xlsx` to `--output`.
+- **`scripts/export_docx.py`**: Reads JSON (`{"title", "font", "blocks": [...]}`) from `--input` or stdin and writes a `.docx` with Unicode/Thai `w:rFonts` XML attributes to `--output`.
+- **`scripts/export_pdf.py`**: Reads HTML from `--input` or stdin and writes a `.pdf` to `--output` using `weasyprint` (with `reportlab` fallback).
 
 ## Pre-Delivery Checklist
 - [ ] Non-ASCII / Thai characters render without garbling or missing-glyph boxes (`□□□`).
