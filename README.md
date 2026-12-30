@@ -76,7 +76,8 @@ flowchart TD
 - **Dynamic Runtime Agent Spawning**: When the coordinator encounters a problem requiring a missing specialty, it invokes `spawn_agent` to construct and equip a new specialist agent on the fly. Spawned agents are automatically equipped with the session artifact tools and instructed to persist deliverables as artifacts.
 - **Automatic Disk Persistence**: Spawned agents are automatically appended back to `swarm/config/swarm_config.yaml` (`persist=True` by default) so that dynamic agents survive application restarts.
 - **Dual Delegation Options**:
-  - Direct execution via `delegate_to_agent(agent_name, task_prompt)` runner dispatch — delegated workers inherit the parent session's `app_name`, `user_id`, `session_id`, and `artifact_service`, and propagate `artifact_delta` back so worker deliverables appear immediately in the parent session.
+  - Direct execution via `delegate_to_agent(agent_name, task_prompt)` and concurrent fan-out via `delegate_parallel(tasks)` — delegated workers inherit the parent session's `app_name`, `user_id`, `session_id`, and `artifact_service`, and propagate `artifact_delta` back so worker deliverables appear immediately in the parent session.
+  - Per-agent `thinking_budget` configuration in `swarm_config.yaml` to minimize reasoning latency on routing and verification agents.
   - Native ADK sub-agent transfer hierarchies (all non-root agents are linked as `sub_agents` of the coordinator).
 - **Session-Scoped Versioned Artifacts**: Full set of tools for saving, loading, and listing session deliverables (`save_artifact`, `load_artifact`, `list_artifacts`) across conversation rounds.
 - **Automatic Context Compaction & Guardrails**: Configures ADK's `EventsCompactionConfig(compaction_interval=5, overlap_size=1)` on the `App` to keep long multi-turn sessions compact, paired with `before_model_guard` and `on_model_error_guard` in `swarm/context_guard.py` to proactively trim oversized requests and gracefully handle `400 INVALID_ARGUMENT` token-limit errors.
@@ -120,7 +121,7 @@ adk-swarm/
 │   │       └── assets/             # Swiss-Technical style.css, global-bottom.vue, package.json
 │   └── tools/
 │       ├── __init__.py             # Tool catalog re-exports & create_swarm_tools factory
-│       ├── orchestration.py        # spawn_agent, list_swarm_agents, delegate_to_agent, set_agent_model, create_team, list_teams
+│       ├── orchestration.py        # spawn_agent, list_swarm_agents, delegate_to_agent, delegate_parallel, set_agent_model, create_team, list_teams
 │       ├── artifacts.py            # save_artifact, load_artifact, list_artifacts
 │       ├── media.py                # generate_image, generate_video, generate_voice, generate_music
 │       ├── slidev.py               # export_slidev_deck, start_slidev_server, stop_slidev_server

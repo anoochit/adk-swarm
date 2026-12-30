@@ -1,5 +1,6 @@
 """Swarm orchestration tools bound to a SwarmRegistry instance."""
 
+import asyncio
 from collections.abc import Callable
 from typing import Any
 
@@ -188,10 +189,9 @@ def create_orchestration_tools(registry: SwarmRegistry) -> list[Callable]:
                 and getattr(current_model, "model", None) != registry.default_model
             )
             if is_fallback_candidate and registry.default_model:
-                original_model = agent.model
+                fallback_agent = agent.model_copy(update={"model": registry.default_model})
                 try:
-                    agent.model = registry.default_model
-                    output_text = await _execute_runner(agent)
+                    output_text = await _execute_runner(fallback_agent)
                     return {
                         "status": "success",
                         "agent": agent_name,
@@ -203,7 +203,6 @@ def create_orchestration_tools(registry: SwarmRegistry) -> list[Callable]:
                         ),
                     }
                 except Exception as fallback_exc:
-                    agent.model = original_model
                     return {
                         "status": "error",
                         "agent": agent_name,
@@ -332,11 +331,62 @@ def create_orchestration_tools(registry: SwarmRegistry) -> list[Callable]:
             "summary": summary,
         }
 
+    async def delegate_parallel(
+        tasks: list[dict[str, str]],
+        tool_context: ToolContext | None = None,
+    ) -> dict[str, Any]:
+        """Dispatches multiple independent subtasks to swarm agents concurrently.
+
+        Args:
+            tasks: List of task dicts, each with 'agent_name' and 'task_prompt'.
+        """
+        if not tasks:
+            return {"status": "error", "message": "No tasks provided to delegate_parallel."}
+
+        async def _run_one(item: dict[str, str]) -> dict[str, Any]:
+            name = item.get("agent_name", "")
+            prompt = item.get("task_prompt", "")
+            if not name or not prompt:
+                return {
+                    "status": "error",
+                    "agent": name,
+                    "message": "Each task must include 'agent_name' and 'task_prompt'.",
+                }
+            return await delegate_to_agent(
+                agent_name=name,
+                task_prompt=prompt,
+                tool_context=tool_context,
+            )
+
+        raw_results = await asyncio.gather(
+            *(_run_one(t) for t in tasks),
+            return_exceptions=True,
+        )
+        results: list[dict[str, Any]] = []
+        for idx, res in enumerate(raw_results):
+            if isinstance(res, Exception):
+                results.append(
+                    {
+                        "status": "error",
+                        "agent": tasks[idx].get("agent_name", ""),
+                        "message": str(res),
+                    }
+                )
+            else:
+                results.append(res)
+
+        all_ok = all(r.get("status") == "success" for r in results)
+        return {
+            "status": "success" if all_ok else "partial_error",
+            "results": results,
+        }
+
     return [
         spawn_agent,
         list_swarm_agents,
         set_agent_model,
         delegate_to_agent,
+        delegate_parallel,
         create_team,
         list_teams,
         update_plan_steps,

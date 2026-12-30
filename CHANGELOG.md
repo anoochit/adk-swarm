@@ -8,9 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Per-agent `thinking_budget` configuration in `swarm/registry.py` and `swarm/config/swarm_config.yaml` (set to `0` on `coordinator` and `verifier` for faster routing and verification)
+- `delegate_parallel` orchestration tool in `swarm/tools/orchestration.py` to fan out independent subtasks concurrently via `asyncio.gather`
 - Context size guardrails (`before_model_guard` and `on_model_error_guard`) in `swarm/context_guard.py`, wired into all `SwarmRegistry` agents to proactively trim oversized `LlmRequest` payloads and gracefully handle `400 INVALID_ARGUMENT` token-limit errors
 
 ### Fixed
+- Concurrency-safe model fallback in `delegate_to_agent` (`swarm/tools/orchestration.py`) using `agent.model_copy(update={"model": registry.default_model})` instead of mutating `agent.model` in place
 - Initialized `SkillToolset` with `UnsafeLocalCodeExecutor` in `swarm/registry.py` so skill script execution is enabled without missing `code_executor` warnings
 
 ## [v0.2.5] - 2026-12-30

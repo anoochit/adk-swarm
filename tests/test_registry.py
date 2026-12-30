@@ -212,3 +212,14 @@ def test_slidev_skill_and_slide_designer_config():
     assert any("SkillToolset" in type(t).__name__ for t in slide_designer.tools)
     tool_names = {getattr(t, "__name__", "") for t in slide_designer.tools}
     assert {"export_slidev_deck", "start_slidev_server", "stop_slidev_server"} <= tool_names
+
+
+def test_thinking_budget_config_loaded():
+    from swarm.agent import registry
+
+    coordinator = registry.agents["coordinator"]
+    verifier = registry.agents["verifier"]
+    assert coordinator.generate_content_config is not None
+    assert coordinator.generate_content_config.thinking_config.thinking_budget == 0
+    assert verifier.generate_content_config is not None
+    assert verifier.generate_content_config.thinking_config.thinking_budget == 0

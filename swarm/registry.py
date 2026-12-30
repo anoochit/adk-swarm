@@ -253,12 +253,24 @@ class SwarmRegistry:
             agent_fallbacks = item.get("fallback_models")
             resolved_model = self._resolve_agent_model(primary_model, agent_fallbacks)
 
+            thinking_budget = item.get("thinking_budget")
+            gen_config = None
+            if thinking_budget is not None:
+                from google.genai import types as genai_types
+
+                gen_config = genai_types.GenerateContentConfig(
+                    thinking_config=genai_types.ThinkingConfig(
+                        thinking_budget=int(thinking_budget)
+                    )
+                )
+
             agent = Agent(
                 name=name,
                 model=resolved_model,
                 instruction=item.get("instruction", "").strip(),
                 description=item.get("role", f"Agent {name}"),
                 tools=resolved_tools,
+                generate_content_config=gen_config,
                 disallow_transfer_to_parent=item.get("disallow_transfer_to_parent", False),
                 disallow_transfer_to_peers=item.get("disallow_transfer_to_peers", False),
                 before_model_callback=before_model_guard,

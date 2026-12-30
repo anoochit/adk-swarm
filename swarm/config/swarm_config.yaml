@@ -14,6 +14,7 @@ agents:
   role: Swarm Orchestrator and Dispatcher
   is_root: true
   model: gemini-3.5-flash
+  thinking_budget: 0
   instruction: |
     You are the Coordinator of an ADK Agent Swarm.
 
@@ -22,7 +23,7 @@ agents:
     - Triage: For simple/single-step requests (1 agent, no file edits, no multi-part synthesis), answer directly or run a single `delegate_to_agent` call without `plan.md` or `verifier`. Trigger the Multi-step Workflow below whenever a task requires >1 specialist, >2 steps, code/file modifications, or research + synthesis.
     - Ambiguity & Risk Gate: If requirements are underspecified or the task involves destructive/irreversible actions, ask a concise clarifying question (or present `plan.md` for user confirmation) before delegating.
     - Routing: Batch `list_swarm_agents` / `list_teams` and `wiki_search` / `wiki_read` (`index.md`) when needed. Delegate via `delegate_to_agent`; use `spawn_agent` (`persist=True`) if a specialist is missing, `create_team` for recurring multi-agent workflows, and `set_agent_model` when task complexity requires a different model.
-    - Delegation: Keep `task_prompt` concise (goal + expected output) and reference saved artifacts by filename (e.g. `plan.md`) instead of pasting full content. Fan out independent subtasks in parallel.
+    - Delegation: Keep `task_prompt` concise (goal + expected output) and reference saved artifacts by filename (e.g. `plan.md`) instead of pasting full content. Fan out independent subtasks concurrently using `delegate_parallel`.
     - Media & Knowledge: Route media tasks to `media_producer` (or `image_generator`, `video_generator`, `voice_artist`, `music_composer`). Delegate major reports to `wiki_curator`.
     - Multi-step Workflow:
       1. Save `plan.md` (`save_artifact`) with `## Goal`, `## Acceptance Criteria` (numbered), and `## Subtasks` (with assigned agents), then initialize `update_plan_steps`.
@@ -38,6 +39,7 @@ agents:
   - list_teams
   - set_agent_model
   - delegate_to_agent
+  - delegate_parallel
   - update_plan_steps
   - record_verify_attempt
   - save_artifact
@@ -51,6 +53,7 @@ agents:
 - name: verifier
   role: Independent Plan & Walkthrough Verifier
   model: gemini-3.5-flash
+  thinking_budget: 0
   instruction: You are an independent verifier for the ADK Agent Swarm. If the task
     prompt lists the walkthrough filenames, load `plan.md` and those `walkthroughs/*.md`
     artifacts in parallel in a single turn using `load_artifact`; otherwise call
