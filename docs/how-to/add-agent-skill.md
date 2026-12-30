@@ -51,7 +51,7 @@ Use this skill when evaluating the security posture of a new service or architec
 
 ## Step 2: Assign the `skills` Toolset to Agents
 
-At startup, `swarm/agent.py` calls `registry.load_skills_toolset(DEFAULT_SKILLS_DIR)`, which scans `swarm/skills/` for subdirectories containing `SKILL.md` and registers a single `SkillToolset` under the tool name `skills`.
+At startup, `swarm/agent.py` calls `registry.load_skills_toolset(DEFAULT_SKILLS_DIR)`, which scans `swarm/skills/` for subdirectories containing `SKILL.md` and registers a single `SkillToolset` (initialized with `UnsafeLocalCodeExecutor` for script execution) under the tool name `skills`.
 
 Assign `skills` to any agent in [swarm/config/swarm_config.yaml](../../swarm/config/swarm_config.yaml):
 

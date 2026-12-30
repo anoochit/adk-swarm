@@ -79,9 +79,13 @@ Dynamically spawned agents can easily forget to persist outputs if the coordinat
 
 The same versioned `ArtifactService` also stores binary outputs produced by `swarm/tools/media.py` (`image/png`, `video/mp4`, `audio/wav` from Imagen, Veo, Gemini TTS, and Lyria RealTime) and `swarm/tools/slidev.py` (`application/pdf` via `export_slidev_deck`). In addition, `swarm/tools/slidev.py` stages session Slidev artifacts into per-session live preview servers (`start_slidev_server` / `stop_slidev_server`) with Vite HMR hot-reload so agents can return clickable preview URLs directly in chat. Because artifacts are session-scoped, specialists can chain binary outputs — for example, `media_producer` or `video_generator` can render a keyframe with `generate_image` and pass its filename directly to `generate_video(..., reference_image_artifact=...)`.
 
-### 7. Context Compaction & Local-First Persistence
+### 7. Context Compaction, Guardrails & Local-First Persistence
 
 Long multi-agent conversations quickly inflate token usage. `swarm/agent.py` enables ADK's `EventsCompactionConfig(compaction_interval=5, overlap_size=1)` on the `App` so older turns are summarized periodically while keeping a 1-turn overlap for continuity.
+
+In addition, `swarm/context_guard.py` attaches `before_model_guard` and `on_model_error_guard` callbacks to every `Agent` created by `SwarmRegistry`:
+- **`before_model_guard`** proactively trims oversized `LlmRequest` payloads (truncating large parts in older turns and dropping oldest middle turns when exceeding the 3.2M-character budget) while preserving the initial prompt and recent turns.
+- **`on_model_error_guard`** catches `400 INVALID_ARGUMENT` token-limit errors (exceeding `1,048,576` tokens) and returns a graceful `LlmResponse` instead of crashing the swarm.
 
 For storage, `main.py` defaults to zero-config local persistence (`.adk/sessions.db`, `.adk/memory.db`, `.adk/artifacts/`) via standard ADK service URIs (`SESSION_SERVICE_URI`, `MEMORY_SERVICE_URI`, `ARTIFACT_SERVICE_URI`), allowing seamless promotion to PostgreSQL (`postgresql+asyncpg://`) or GCS (`gs://`) in Docker or cloud deployments without code changes.
 
