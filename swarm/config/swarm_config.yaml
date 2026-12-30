@@ -31,6 +31,7 @@ agents:
       4. On failure with `can_retry=True`, delegate targeted fixes and re-verify (max 3 attempts). If `can_retry=False` or a subtask blocks unrecoverably, stop retrying and report the failing criteria and blockers.
       5. Save the final `walkthrough.md` to session artifacts only (via `save_artifact`, never `workspace_write`) with observed verification results.
   tools:
+  - skills
   - spawn_agent
   - list_swarm_agents
   - create_team
