@@ -1,6 +1,6 @@
 ---
 name: slidev-presentation
-description: Create polished, developer-focused presentation slide decks using Slidev (Markdown, Vue components, Mermaid diagrams, Shiki code blocks, and a Swiss-Technical CSS theme).
+description: Create polished, developer-focused presentation slide decks using Slidev (Markdown, Vue components, Mermaid diagrams, Shiki code blocks, and a Swiss-Technical CSS theme). Use whenever asked to create, design, or refine a presentation, pitch deck, tech talk, or Slidev slide deck.
 ---
 
 # Slidev Presentation Skill
@@ -60,6 +60,8 @@ Load these resources on demand with `load_skill_resource`:
 
 4. **Design & Overflow Guardrails**:
    - Keep text scannable: 1 clear takeaway per slide, concise card copy (1–2 lines per item), no wall-of-text paragraphs.
+   - Keep code blocks concise (≤ 12–15 lines) and use Slidev line highlighting (e.g., `` ```ts {2-4|6} ``) instead of dumping full files.
+   - Keep Mermaid diagrams focused (≤ 8–10 nodes) so `{scale: ...}` remains legible.
    - Escape `&` as `&amp;` inside raw HTML headings/blocks (`<div>`, `<h3>`, etc.).
    - Use `.kicker` (blue) and `.kicker.kicker-teal` (teal) to signal section transitions.
    - Use `.pdf-card` (neutral `#F8FAFC`), `.pdf-card-white` (elevated white), and `.pdf-card-blue` (highlighted `#EFF6FF`) consistently.
@@ -76,3 +78,10 @@ Load these resources on demand with `load_skill_resource`:
    - When the user asks for a rendered **PDF** output (and `export_slidev_deck` is available):
      - Call `export_slidev_deck(slides_artifact="slides.md")` to generate and save `slides.pdf` (`application/pdf`), or pass `with_clicks=True` to export every `v-click` step as its own page.
    - In your final response, summarize the slide outline, list all saved artifact filenames, include the live Slidev URL if started, and provide quick-start local commands (`npm install`, `npm run dev`, `npm run build`, `npm run export`).
+
+## Pre-Delivery Checklist
+- [ ] Valid Slidev headmatter and `---` slide separators throughout.
+- [ ] Consecutive slides vary layouts and use `.kicker` / `.kicker-teal` section labels.
+- [ ] `&` escaped as `&amp;` inside raw HTML blocks; code blocks and Mermaid diagrams fit without overflow.
+- [ ] Presenter notes (`<!-- ... -->`) included at the bottom of every slide.
+- [ ] All generated files saved via `save_artifact` with matching MIME types.
