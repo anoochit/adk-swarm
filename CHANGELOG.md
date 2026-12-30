@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.2.5] - 2026-12-30
+
+### Added
+- Document export support for `.docx`, `.pdf`, and `.xlsx` formats with structured JSON payloads
+- Enhanced `document-export` and `market-research` skill workflows with detailed instructions and schema compliance
+
 ## [v0.2.4] - 2026-12-30
 
 ### Added
@@ -137,8 +143,15 @@ second-brain wiki.
 ### Added
 - Initial presentation markdown for ADK Agent Swarm documentation
 
-[Unreleased]: https://github.com/anoochit/adk-swarm/compare/v0.3.1...HEAD
-[v0.3.1]: https://github.com/anoochit/adk-swarm/compare/v0.0.3...v0.3.1
+[Unreleased]: https://github.com/anoochit/adk-swarm/compare/v0.2.5...HEAD
+[v0.2.5]: https://github.com/anoochit/adk-swarm/compare/v0.2.4...v0.2.5
+[v0.2.4]: https://github.com/anoochit/adk-swarm/compare/v0.2.3...v0.2.4
+[v0.2.3]: https://github.com/anoochit/adk-swarm/compare/v0.2.2...v0.2.3
+[v0.2.2]: https://github.com/anoochit/adk-swarm/compare/v0.2.1...v0.2.2
+[v0.2.1]: https://github.com/anoochit/adk-swarm/compare/v0.2.0...v0.2.1
+[v0.2.0]: https://github.com/anoochit/adk-swarm/compare/v0.1.2...v0.2.0
+[v0.1.2]: https://github.com/anoochit/adk-swarm/compare/v0.1.1...v0.1.2
+[v0.1.1]: https://github.com/anoochit/adk-swarm/compare/v0.0.3...v0.1.1
 [v0.0.3]: https://github.com/anoochit/adk-swarm/compare/v0.0.2...v0.0.3
 [v0.0.2]: https://github.com/anoochit/adk-swarm/compare/v0.0.1...v0.0.2
 [v0.0.1]: https://github.com/anoochit/adk-swarm/releases/tag/v0.0.1
