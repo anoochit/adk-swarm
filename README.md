@@ -246,6 +246,8 @@ uv run python main.py
 uv run uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
+It also exposes `PATCH /apps/{app_name}/users/{user_id}/sessions/{session_id}/state` (accepting `{"state": {...}}`) to merge keys into an existing session's state via `EventActions.state_delta`.
+
 ##### Ops Dashboard
 
 `main.py` serves a self-contained operations dashboard at **http://localhost:8000/dashboard** — no build step, no CDN, vanilla HTML/CSS/JS (`dashboard/index.html`). It also works standalone: open the file directly via `file://` and it defaults to `http://localhost:8000` as the API base (override with `?api=http://host:port` or the ⚙ settings dialog; the choice persists in `localStorage`).
