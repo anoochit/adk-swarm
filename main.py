@@ -6,9 +6,12 @@ from pathlib import Path
 import re
 
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from google.adk.cli.fast_api import get_fast_api_app
+from google.adk.events import Event, EventActions
+from google.adk.sessions.sqlite_session_service import SqliteSessionService
+from pydantic import BaseModel
 import uvicorn
 import yaml
 
@@ -233,6 +236,48 @@ if ENABLE_DASHBOARD:
         redacted = _redact_mcp_headers(data)
         servers = redacted.get("mcpServers", {}) if isinstance(redacted, dict) else {}
         return {"mcpServers": servers}
+
+
+class SessionStatePatch(BaseModel):
+    state: dict[str, object]
+
+
+@app.patch("/apps/{app_name}/users/{user_id}/sessions/{session_id}/state")
+async def patch_session_state(
+    app_name: str,
+    user_id: str,
+    session_id: str,
+    payload: SessionStatePatch,
+) -> dict:
+    """Merge state keys into an existing ADK session via EventActions.state_delta."""
+    session_service = getattr(app.state, "session_service", None)
+    if session_service is None:
+        db_path = SESSION_SERVICE_URI.removeprefix("sqlite:///")
+        session_service = SqliteSessionService(db_path=db_path)
+
+    session = await session_service.get_session(
+        app_name=app_name,
+        user_id=user_id,
+        session_id=session_id,
+    )
+    if session is None:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    event = Event(
+        invocation_id=f"state-patch-{os.urandom(4).hex()}",
+        author="user",
+        actions=EventActions(state_delta=payload.state),
+    )
+    await session_service.append_event(session=session, event=event)
+    updated = await session_service.get_session(
+        app_name=app_name,
+        user_id=user_id,
+        session_id=session_id,
+    )
+    return {
+        "id": updated.id if updated else session_id,
+        "state": updated.state if updated else {**session.state, **payload.state},
+    }
 
 
 if __name__ == "__main__":
