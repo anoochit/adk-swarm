@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Updated `swarm/config/swarm_config.yaml` with `token_saver: true`, `fallback_models` (`gemini-3.5-flash`, `gemini-3.5-flash-lite`), and `gemini-3.5-flash` on specialist agents
+- Removed unnecessary workspace tool permissions (`workspace_list`, `workspace_read`, `workspace_search`, `workspace_write`, `workspace_delete`) from agent configurations in `swarm/config/swarm_config.yaml`
 
 ### Fixed
 - Concurrency-safe model fallback in `delegate_to_agent` (`swarm/tools/orchestration.py`) using `agent.model_copy(update={"model": registry.default_model})` instead of mutating `agent.model` in place
