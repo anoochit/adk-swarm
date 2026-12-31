@@ -89,11 +89,6 @@ agents:
   - save_artifact
   - load_artifact
   - list_artifacts
-  - workspace_list
-  - workspace_read
-  - workspace_search
-  - workspace_write
-  - workspace_delete
   disallow_transfer_to_parent: false
 - name: researcher
   role: General Technical Researcher
@@ -124,9 +119,6 @@ agents:
   - wiki_search
   - wiki_read
   - wiki_write
-  - workspace_list
-  - workspace_read
-  - workspace_search
   disallow_transfer_to_parent: false
 - name: code_reviewer
   role: Code Review & Quality Specialist
@@ -142,8 +134,6 @@ agents:
   - workspace_list
   - workspace_read
   - workspace_search
-  - workspace_write
-  - workspace_delete
   disallow_transfer_to_parent: false
 - name: security_auditor
   role: Application Security Auditor
@@ -162,8 +152,6 @@ agents:
   - workspace_list
   - workspace_read
   - workspace_search
-  - workspace_write
-  - workspace_delete
   disallow_transfer_to_parent: false
 - name: story_writer
   role: Children's Story Author
@@ -176,11 +164,6 @@ agents:
   - save_artifact
   - load_artifact
   - list_artifacts
-  - workspace_list
-  - workspace_read
-  - workspace_search
-  - workspace_write
-  - workspace_delete
   disallow_transfer_to_parent: false
 - name: story_editor
   role: Children's Content Editor
@@ -193,11 +176,6 @@ agents:
   - save_artifact
   - load_artifact
   - list_artifacts
-  - workspace_list
-  - workspace_read
-  - workspace_search
-  - workspace_write
-  - workspace_delete
   disallow_transfer_to_parent: false
 - name: docker_engineer
   role: Docker & Containerization Engineer
@@ -247,11 +225,6 @@ agents:
   - save_artifact
   - load_artifact
   - list_artifacts
-  - workspace_list
-  - workspace_read
-  - workspace_search
-  - workspace_write
-  - workspace_delete
   disallow_transfer_to_parent: false
 - name: finance_ops_advisor
   role: Chief Financial Officer & Operations Advisor for Solopreneurs
@@ -268,11 +241,6 @@ agents:
   - save_artifact
   - load_artifact
   - list_artifacts
-  - workspace_list
-  - workspace_read
-  - workspace_search
-  - workspace_write
-  - workspace_delete
   disallow_transfer_to_parent: false
 - name: support_specialist
   role: Customer Success & Support Manager for Solopreneurs
@@ -286,11 +254,6 @@ agents:
   - save_artifact
   - load_artifact
   - list_artifacts
-  - workspace_list
-  - workspace_read
-  - workspace_search
-  - workspace_write
-  - workspace_delete
   disallow_transfer_to_parent: false
 - name: legal_advisor
   role: Legal & Compliance Advisor for Solopreneurs
@@ -308,11 +271,6 @@ agents:
   - save_artifact
   - load_artifact
   - list_artifacts
-  - workspace_list
-  - workspace_read
-  - workspace_search
-  - workspace_write
-  - workspace_delete
   disallow_transfer_to_parent: false
 - name: cover_art_director
   role: Book Cover Designer and Creative Art Director
@@ -326,11 +284,6 @@ agents:
   - save_artifact
   - load_artifact
   - list_artifacts
-  - workspace_list
-  - workspace_read
-  - workspace_search
-  - workspace_write
-  - workspace_delete
   disallow_transfer_to_parent: false
 - name: script_writer
   role: Video Scriptwriter
@@ -342,11 +295,6 @@ agents:
   - save_artifact
   - load_artifact
   - list_artifacts
-  - workspace_list
-  - workspace_read
-  - workspace_search
-  - workspace_write
-  - workspace_delete
   disallow_transfer_to_parent: false
 - name: storyboard_editor
   role: Video Editor and Storyboard Artist
@@ -359,11 +307,6 @@ agents:
   - save_artifact
   - load_artifact
   - list_artifacts
-  - workspace_list
-  - workspace_read
-  - workspace_search
-  - workspace_write
-  - workspace_delete
   disallow_transfer_to_parent: false
 - name: slide_designer
   role: Slidev Presentation Design Specialist
@@ -383,11 +326,6 @@ agents:
   - save_artifact
   - load_artifact
   - list_artifacts
-  - workspace_list
-  - workspace_read
-  - workspace_search
-  - workspace_write
-  - workspace_delete
   disallow_transfer_to_parent: false
 - name: media_producer
   role: Multi-Media Creative Producer & Director
@@ -406,11 +344,6 @@ agents:
   - save_artifact
   - load_artifact
   - list_artifacts
-  - workspace_list
-  - workspace_read
-  - workspace_search
-  - workspace_write
-  - workspace_delete
   disallow_transfer_to_parent: false
 - name: image_generator
   role: Visual & Image Generation Specialist
@@ -426,11 +359,6 @@ agents:
   - save_artifact
   - load_artifact
   - list_artifacts
-  - workspace_list
-  - workspace_read
-  - workspace_search
-  - workspace_write
-  - workspace_delete
   disallow_transfer_to_parent: false
 - name: video_generator
   role: AI Video Generation Specialist
@@ -447,11 +375,6 @@ agents:
   - save_artifact
   - load_artifact
   - list_artifacts
-  - workspace_list
-  - workspace_read
-  - workspace_search
-  - workspace_write
-  - workspace_delete
   disallow_transfer_to_parent: false
 - name: voice_artist
   role: Voiceover & Speech Synthesis Specialist
@@ -467,11 +390,6 @@ agents:
   - save_artifact
   - load_artifact
   - list_artifacts
-  - workspace_list
-  - workspace_read
-  - workspace_search
-  - workspace_write
-  - workspace_delete
   disallow_transfer_to_parent: false
 - name: music_composer
   role: AI Music & Soundscape Composer
@@ -486,11 +404,6 @@ agents:
   - save_artifact
   - load_artifact
   - list_artifacts
-  - workspace_list
-  - workspace_read
-  - workspace_search
-  - workspace_write
-  - workspace_delete
   disallow_transfer_to_parent: false
 - name: technical_writer
   role: Technical Writer & Documentation Specialist
@@ -537,11 +450,6 @@ agents:
   - wiki_delete
   - load_artifact
   - list_artifacts
-  - workspace_list
-  - workspace_read
-  - workspace_search
-  - workspace_write
-  - workspace_delete
   disallow_transfer_to_parent: false
 - name: python_engineer
   role: Senior Python Software Engineer & Test Author
@@ -624,10 +532,6 @@ agents:
   - wiki_read
   - wiki_write
   - wiki_search
-  - workspace_read
-  - workspace_write
-  - workspace_search
-  - workspace_list
   disallow_transfer_to_parent: false
 teams:
 - name: engineering_review_team
