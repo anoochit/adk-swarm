@@ -49,6 +49,8 @@ agents:
   - get_weather_forecast
   - get_current_datetime
   - wiki_read
+  - wiki_write
+  - wiki_delete
   - wiki_search
   - wiki_backlinks
 - name: verifier
