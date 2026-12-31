@@ -9,7 +9,7 @@ A flexible, production-ready **Agent Swarm Architecture** built upon the **Googl
 
 It provides declarative agent definitions via YAML, dynamic runtime agent generation with automatic on-disk persistence, session-scoped versioned artifacts, native Agent Skills support, Model Context Protocol (MCP) server integrations, multi-media generation (image, video, voice, and music), Slidev live preview server & PDF export, and real-time environment intelligence (live web search, weather, and timezone timestamps).
 
-The default configuration ships with **24 registered agents** (root `coordinator` + 23 specialists) spanning orchestration, engineering, research, knowledge curation, children's content, solopreneur business ops, and creative/multi-media production — all editable in a single `swarm/config/swarm_config.yaml`.
+The default configuration ships with **29 registered agents** (root `coordinator` + 28 specialists) spanning orchestration, engineering, research, knowledge curation, children's content, solopreneur business ops, and creative/multi-media production — all editable in a single `swarm/config/swarm_config.yaml`.
 
 ---
 
@@ -85,13 +85,13 @@ flowchart TD
 - **Model Context Protocol (MCP) Integration**: Loads external tool servers from `swarm/config/mcp.json` (overridable via `SWARM_MCP_CONFIG_PATH`) — local stdio servers (`uvx`, `npx`) and remote SSE/HTTP servers — and exposes each under `mcp_<server_name>` (and `<server_name>`) in the tool catalog. Shipped with a `fetch` web-extraction server assigned to `researcher`.
 - **Slidev Live Preview & PDF Export**: `slide_designer` pairs the `slidev-presentation` skill with `start_slidev_server`, `stop_slidev_server`, and `export_slidev_deck` to author Slidev decks, launch a live hot-reloading preview server returning clickable URLs in chat, and export decks directly to **PDF** (`slidev export`) as versioned session artifacts.
 - **Multi-Media Generation (Image, Video, Voice, Music)**: Built-in `google-genai` tools (`generate_image`, `generate_video`, `generate_voice`, `generate_music`) powered by Imagen, Veo, Gemini TTS, and Lyria RealTime — saving generated PNG/JPEG, MP4, and WAV files directly as versioned session artifacts.
-- **Tiered Gemini Model Routing & 3-Tier Resilience**: Each specialist in `swarm/config/swarm_config.yaml` is assigned an appropriate Gemini model (`gemini-4-carbon`, `gemini-4-neon`, `gemini-3.8-flash`, or `gemini-3.5-flash-lite`) matched to its reasoning depth and latency profile. Built-in 3-tier resilience ensures zero downtime:
+- **Tiered Gemini Model Routing & 3-Tier Resilience**: Each specialist in `swarm/config/swarm_config.yaml` is assigned an appropriate Gemini model (`gemini-3.5-flash` or `gemini-3.5-flash-lite`, with `token_saver: true` enabled by default) matched to its reasoning depth and latency profile. Built-in 3-tier resilience ensures zero downtime:
   1. **Transparent in-flight failover** via ADK's `FallbackModel` on retriable HTTP errors (429 rate limit, 500, 502, 503, 504).
   2. **Delegation recovery** in `delegate_to_agent` retrying with `swarm.default_model` if a specialist model fails.
   3. **Runtime model switching** via `set_agent_model` allowing live updates with automatic YAML persistence.
 - **Live Real-World Tools**: Equips agents with Google Search (`google_search`), Serper Google Search (`serper_search`), live weather (`get_weather_forecast`), and accurate datetime/timezone data (`get_current_datetime`).
 - **Second-Brain LLM Wiki (`wiki/`)**: Persistent, git-tracked Markdown knowledge base (`wiki/index.md`, `wiki/log.md`, `wiki/SCHEMA.md`, plus `wiki/entities/`, `wiki/concepts/`, and `wiki/sources/` pages) curated by the `librarian` specialist using `wiki_read`, `wiki_write`, `wiki_delete`, `wiki_list`, `wiki_search`, `wiki_backlinks`, and `wiki_lint` (overridable via `SWARM_WIKI_DIR`).
-- **Pre-built Specialist Workforce**: 24 registered agents (the root `coordinator` plus 23 specialists) for engineering, security, research, knowledge curation, content creation, solopreneur operations, and creative/multi-media production.
+- **Pre-built Specialist Workforce**: 29 registered agents (the root `coordinator` plus 28 specialists) for engineering, security, research, knowledge curation, content creation, solopreneur operations, and creative/multi-media production.
 - **ADK Native Tooling & FastAPI Server**: Out-of-the-box support for `adk run` (terminal REPL), `adk web` (browser visual playground), `adk api_server`, and a configured FastAPI server (`main.py`) with SQLite session/memory persistence, local filesystem artifacts, and CORS.
 
 ---
@@ -108,7 +108,7 @@ adk-swarm/
 │   ├── agent.py                    # App factory wiring registry, tools, skills & compaction
 │   ├── registry.py                 # SwarmRegistry: manages tools, parses YAML, spawns agents
 │   ├── config/
-│   │   ├── swarm_config.yaml       # Declarative swarm configuration and persisted agents (24 registered agents)
+│   │   ├── swarm_config.yaml       # Declarative swarm configuration and persisted agents (29 registered agents)
 │   │   └── mcp.json                # MCP server definitions (stdio / SSE / HTTP), shipped with 'fetch'
 │   ├── skills/
 │   │   ├── document-export/
@@ -313,17 +313,17 @@ docker compose --profile full up -d            # All services together
 
 ## Included Specialist Agents
 
-The default `swarm/config/swarm_config.yaml` uses `gemini-3.8-flash` as `swarm.default_model` and assigns each specialist an appropriate Gemini tier:
+The default `swarm/config/swarm_config.yaml` uses `gemini-3.5-flash` as `swarm.default_model` (with `token_saver: true`) and assigns each specialist an appropriate Gemini tier:
 
 | Category | Agents | Assigned Models |
 | --- | --- | --- |
-| **Orchestration** | `coordinator` _(root)_, `generalist` | `gemini-4-neon`, `gemini-3.8-flash` |
-| **Research & Docs** | `researcher`, `technical_writer` | `gemini-3.8-flash` |
-| **Engineering & Ops** | `code_reviewer`, `security_auditor`, `docker_engineer`, `linux_admin` | `gemini-4-carbon` (review/security), `gemini-3.8-flash` (infra) |
-| **Children's Content** | `story_writer`, `childrens_editor` | `gemini-3.8-flash`, `gemini-3.5-flash-lite` |
-| **Solopreneur Business** | `cmo_growth_hacker`, `cfo_operations`, `customer_success`, `legal_advisor` | `gemini-4-carbon` (CFO/legal), `gemini-3.8-flash` (CMO), `gemini-3.5-flash-lite` (support) |
-| **Creative & Media** | `book_cover_designer`, `video_scriptwriter`, `video_editor`, `slide_designer` | `gemini-4-neon` (slides), `gemini-3.8-flash` (cover/script), `gemini-3.5-flash-lite` (editor) |
-| **Multi-Media Generation** | `media_producer`, `image_generator`, `video_generator`, `voice_artist`, `music_composer` | `gemini-4-neon` (producer), `gemini-3.8-flash` (image/video/voice/music) |
+| **Orchestration** | `coordinator` _(root)_, `verifier`, `task_solver` | `gemini-3.5-flash` |
+| **Research & Docs** | `researcher`, `technical_writer`, `technical_editor`, `wiki_curator`, `knowledge_consolidator` | `gemini-3.5-flash`, `gemini-3.5-flash-lite` |
+| **Engineering & Ops** | `code_reviewer`, `security_auditor`, `docker_engineer`, `linux_admin`, `python_engineer`, `web_engineer` | `gemini-3.5-flash` |
+| **Children's Content** | `story_writer`, `story_editor` | `gemini-3.5-flash`, `gemini-3.5-flash-lite` |
+| **Solopreneur Business** | `growth_marketer`, `finance_ops_advisor`, `support_specialist`, `legal_advisor` | `gemini-3.5-flash`, `gemini-3.5-flash-lite` |
+| **Creative & Media** | `cover_art_director`, `script_writer`, `storyboard_editor`, `slide_designer` | `gemini-3.5-flash`, `gemini-3.5-flash-lite` |
+| **Multi-Media Generation** | `media_producer`, `image_generator`, `video_generator`, `voice_artist`, `music_composer` | `gemini-3.5-flash` |
 
 Need a specialist that isn't listed? Just ask the coordinator to spawn one — it persists to YAML automatically (see [Example Usage Scenarios](#example-usage-scenarios)).
 
